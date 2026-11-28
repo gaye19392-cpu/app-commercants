@@ -10,7 +10,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 |---|---|---|
 | 0 | Architecture, base de données, design system | ✅ terminée |
 | 1 | Backend : connexion Supabase, synchronisation, socle | ✅ terminée |
-| 2 | Application mobile : navigation, connexion, hors ligne, onboarding | à venir |
+| 2 | Application mobile : navigation, connexion, hors ligne, onboarding | ✅ terminée |
 | 3 | Module 1 : ventes, dépenses, bénéfice | à venir |
 | 4 | Module 2 : carnet de dettes | à venir |
 | 5 | Modules 3 et 4 : stock, reçus PDF | à venir |
@@ -23,7 +23,7 @@ Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est 
 
 ```
 backend/   API FastAPI, modèles SQLAlchemy, migrations Alembic, tests
-mobile/    application Expo (Phase 0 : schéma SQLite local et tokens)
+mobile/    application Expo (Android et iOS)
 design/    tokens.json (couleurs, typographie, espacements) et captures Figma
 docs/      documentation technique
 ```
@@ -64,6 +64,30 @@ docker run -d --name pg-test -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/
 
 ```bash
 cd backend && TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/commercants_test uv run pytest
+```
+
+## Lancer l'application mobile
+
+Configuration de Google, Apple et du numéro de téléphone : [docs/connexion-google-apple.md](docs/connexion-google-apple.md).
+
+```bash
+cd mobile && npm install && cp .env.example .env
+```
+
+```bash
+npx eas-cli@latest build --profile development --platform android
+```
+
+Puis, une fois l'APK installé sur le téléphone :
+
+```bash
+npx expo start --dev-client
+```
+
+Tests et vérifications de l'application :
+
+```bash
+cd mobile && npm run typecheck && npx eslint . && npx jest
 ```
 
 ## Design system

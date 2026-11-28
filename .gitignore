@@ -27,3 +27,12 @@ GoogleService-Info.plist
 # Système
 .DS_Store
 Thumbs.db
+
+# Expo
+.expo/
+expo-env.d.ts
+mobile/android/
+mobile/ios/
+*.apk
+*.aab
+*.ipa

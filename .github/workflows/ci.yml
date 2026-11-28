@@ -49,7 +49,11 @@ jobs:
           cache-dependency-path: mobile/package-lock.json
       - run: npm ci
       - run: npm run typecheck
+      - run: npx eslint .
+      - run: npx jest --ci
+      - name: Traductions (mêmes clés en français et en wolof)
+        run: npm run i18n:check
       - name: Les tokens générés sont à jour avec design/tokens.json
         run: npm run tokens && git diff --exit-code src/theme/tokens.ts
       - name: Les migrations SQLite sont à jour avec le schéma
-        run: npx drizzle-kit generate && git diff --exit-code src/db/migrations
+        run: npm run db:generate && git diff --exit-code src/db/migrations

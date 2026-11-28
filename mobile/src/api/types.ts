@@ -1,0 +1,69 @@
+/** Types de l'API (voir docs/api.md). */
+export type Language = "fr" | "wo" | "both";
+export type UsageMode = "icons" | "voice" | "text";
+export type MainDifficulty = "debts" | "profit" | "stock" | "customers" | "financing";
+export type ActivityType = "food" | "clothing" | "tailoring" | "restaurant" | "phones" | "services" | "other";
+
+export type UserOut = {
+  id: string;
+  phone: string | null;
+  email: string | null;
+  full_name: string | null;
+  avatar_url: string | null;
+  auth_providers: string[];
+  language: Language;
+  usage_mode: UsageMode;
+  main_difficulty: MainDifficulty | null;
+  consent_version: string | null;
+  consent_at: string | null;
+  consent_required: boolean;
+};
+
+export type ShopOut = {
+  id: string;
+  name: string;
+  activity_type: ActivityType;
+  zone: string | null;
+  city: string | null;
+  phone: string | null;
+  employees_count: number;
+  is_public: boolean;
+  slug: string | null;
+  currency: string;
+  version: number;
+  latitude: number | null;
+  longitude: number | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type BootstrapOut = { user: UserOut; shops: ShopOut[]; created: boolean; consent_version: string };
+
+export type ShopCreate = {
+  id: string;
+  name: string;
+  activity_type: ActivityType;
+  zone?: string | null;
+  city?: string | null;
+  phone?: string | null;
+};
+
+export type SyncChange = {
+  table: string;
+  op: "upsert" | "delete";
+  id: string;
+  base_version?: number;
+  fields?: string[];
+  data: Record<string, unknown>;
+};
+
+export type PushIn = { batch_id: string; shop_id: string; device_id: string; changes: SyncChange[] };
+export type PushOut = {
+  batch_id: string;
+  accepted: string[];
+  rejected: { table: string; id: string; code: string; message: string }[];
+  conflicts: { table: string; id: string; fields: string[]; server_version: number }[];
+  replayed: boolean;
+};
+export type PulledRow = { table: string; id: string; server_seq: number; deleted: boolean; data: Record<string, unknown> };
+export type PullOut = { changes: PulledRow[]; next_cursor: number; has_more: boolean; server_time: string };

@@ -1,0 +1,63 @@
+/**
+ * Configuration Expo. Les identifiants viennent des variables d'environnement (.env à la
+ * racine de mobile/, voir .env.example du dépôt) : rien de secret n'est écrit ici.
+ */
+import type { ConfigContext, ExpoConfig } from "expo/config";
+
+const IOS_BUNDLE_ID = process.env.APP_IOS_BUNDLE_ID ?? "sn.moncommerce.app";
+const ANDROID_PACKAGE = process.env.APP_ANDROID_PACKAGE ?? "sn.moncommerce.app";
+// Schéma inversé du client OAuth iOS de Google (com.googleusercontent.apps.XXXX).
+const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+
+export default ({ config }: ConfigContext): ExpoConfig => ({
+  ...config,
+  name: "Mon Commerce",
+  slug: "mon-commerce",
+  scheme: "moncommerce",
+  version: "0.2.0",
+  orientation: "portrait",
+  icon: "./assets/icon.png",
+  userInterfaceStyle: "automatic",
+  backgroundColor: "#FBF8F3",
+  ios: {
+    bundleIdentifier: IOS_BUNDLE_ID,
+    supportsTablet: true,
+    usesAppleSignIn: true,
+    infoPlist: {
+      NSFaceIDUsageDescription: "Pour ouvrir l'application avec votre visage.",
+      ITSAppUsesNonExemptEncryption: false,
+    },
+  },
+  android: {
+    package: ANDROID_PACKAGE,
+    adaptiveIcon: {
+      backgroundColor: "#1B7F4C",
+      foregroundImage: "./assets/android-icon-foreground.png",
+      backgroundImage: "./assets/android-icon-background.png",
+      monochromeImage: "./assets/android-icon-monochrome.png",
+    },
+    predictiveBackGestureEnabled: false,
+    permissions: ["USE_BIOMETRIC", "USE_FINGERPRINT"],
+  },
+  web: { favicon: "./assets/favicon.png", output: "single" },
+  plugins: [
+    "expo-router",
+    "expo-sqlite",
+    "expo-secure-store",
+    "expo-localization",
+    "expo-font",
+    "expo-apple-authentication",
+    [
+      "expo-local-authentication",
+      { faceIDPermission: "Pour ouvrir l'application avec votre visage." },
+    ],
+    ["expo-splash-screen", { image: "./assets/splash-icon.png", backgroundColor: "#FBF8F3", imageWidth: 160 }],
+    // Android 8 (API 26) minimum comme demandé ; iOS 16.4 = minimum imposé par Expo SDK 58.
+    ["expo-build-properties", { android: { minSdkVersion: 26 }, ios: { deploymentTarget: "16.4" } }],
+    ...(GOOGLE_IOS_URL_SCHEME
+      ? [["@react-native-google-signin/google-signin", { iosUrlScheme: GOOGLE_IOS_URL_SCHEME }] as [string, object]]
+      : ["@react-native-google-signin/google-signin"]),
+  ],
+  experiments: { typedRoutes: true },
+  extra: { router: {} },
+});

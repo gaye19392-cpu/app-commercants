@@ -1,0 +1,84 @@
+/** Préférences de l'utilisateur et progression de l'onboarding (persistées localement). */
+import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
+
+import { kvStorage } from "@/lib/storage";
+
+export type Language = "fr" | "wo" | "both";
+export type UsageMode = "icons" | "voice" | "text";
+export type MainDifficulty = "debts" | "profit" | "stock" | "customers" | "financing";
+export type ColorSchemePref = "system" | "light" | "dark";
+
+export type OnboardingStep =
+  | "language"
+  | "sign-in"
+  | "pin"
+  | "usage-mode"
+  | "difficulty"
+  | "tutorial"
+  | "shop"
+  | "done";
+
+type SettingsState = {
+  language: Language | null; // null = pas encore choisie (premier lancement)
+  usageMode: UsageMode;
+  mainDifficulty: MainDifficulty | null;
+  colorScheme: ColorSchemePref;
+  wifiOnlySync: boolean;
+  biometricsEnabled: boolean;
+  onboardingStep: OnboardingStep;
+  deviceId: string | null;
+  setLanguage: (language: Language) => void;
+  setUsageMode: (mode: UsageMode) => void;
+  setMainDifficulty: (difficulty: MainDifficulty) => void;
+  setColorScheme: (scheme: ColorSchemePref) => void;
+  setWifiOnlySync: (value: boolean) => void;
+  setBiometricsEnabled: (value: boolean) => void;
+  setOnboardingStep: (step: OnboardingStep) => void;
+  setDeviceId: (id: string) => void;
+  reset: () => void;
+};
+
+const initial = {
+  language: null,
+  usageMode: "icons" as UsageMode,
+  mainDifficulty: null,
+  colorScheme: "system" as ColorSchemePref,
+  wifiOnlySync: false,
+  biometricsEnabled: false,
+  onboardingStep: "language" as OnboardingStep,
+  deviceId: null,
+};
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      ...initial,
+      setLanguage: (language) => set({ language }),
+      setUsageMode: (usageMode) => set({ usageMode }),
+      setMainDifficulty: (mainDifficulty) => set({ mainDifficulty }),
+      setColorScheme: (colorScheme) => set({ colorScheme }),
+      setWifiOnlySync: (wifiOnlySync) => set({ wifiOnlySync }),
+      setBiometricsEnabled: (biometricsEnabled) => set({ biometricsEnabled }),
+      setOnboardingStep: (onboardingStep) => set({ onboardingStep }),
+      setDeviceId: (deviceId) => set({ deviceId }),
+      // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
+      reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
+    }),
+    {
+      name: "settings",
+      version: 1,
+      storage: createJSONStorage(() => kvStorage),
+      partialize: (s) => ({
+        language: s.language,
+        usageMode: s.usageMode,
+        mainDifficulty: s.mainDifficulty,
+        colorScheme: s.colorScheme,
+        wifiOnlySync: s.wifiOnlySync,
+        biometricsEnabled: s.biometricsEnabled,
+        onboardingStep: s.onboardingStep,
+        deviceId: s.deviceId,
+      }),
+    },
+  ),
+);

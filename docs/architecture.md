@@ -296,3 +296,17 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 - Les migrations ont été testées sur PostgreSQL 16 + PostGIS en local et sur une base qui reproduit Supabase (schéma `extensions`, rôles `anon` et `authenticated`). L'installation sur le vrai projet se fait avec `supabase/schema_initial.sql`.
 - Les libellés wolof sont encore des « [wolof] » provisoires, à faire valider par un locuteur natif.
 - Le schéma de la Marketplace n'est pas encore conçu.
+
+## 9. Phase 2 : choix et écarts assumés
+
+| Sujet | Décision |
+|---|---|
+| **iOS minimum** | **16.4** et non 15 : c'est le minimum imposé par Expo SDK 58. Android reste à 8.0 (API 26). |
+| **TanStack Query** | Non utilisé. L'application lit ses données dans SQLite (`useLiveQuery` de Drizzle, mis à jour en direct) et le serveur n'est joint que par la synchronisation. Un cache de requêtes serveur n'apporterait rien et alourdirait l'application. |
+| **Code secret** | Dérivé avec **scrypt** (N = 2¹⁴), et non argon2 : argon2 en JavaScript pur est trop lent sur un téléphone d'entrée de gamme. Il reste dans le Keychain ou le Keystore et ne quitte jamais le téléphone. Après 5 erreurs, attente croissante. |
+| **Session** | Session Supabase chiffrée dans le Keychain ou le Keystore, découpée en morceaux de moins de 2 Ko (limite de SecureStore). |
+| **Voix** | Synthèse vocale du téléphone en français (`expo-speech`). Le wolof n'existe dans aucune synthèse vocale : un fournisseur « enregistrements audio » viendra le remplacer, l'interface `VoiceProvider` est prête. |
+| **Wolof** | `wo.json` contient toutes les clés, vides. Le français s'affiche tant qu'une traduction manque. `npm run i18n:check -- --list` liste les 171 textes à faire traduire par un locuteur natif. |
+| **Illustrations** | Découpées dans les captures Figma, en basse résolution. À remplacer par des exports Figma en 2x ou 3x dans `mobile/assets/illustrations/`, sous les mêmes noms. |
+| **Écrans 17-18 et modules 1 à 4** | Les tuiles de l'accueil mènent à un écran « Bientôt » ; les vrais écrans arrivent en Phases 3 à 5. L'accueil lit déjà les vraies données locales (ventes, dépenses, dettes, stock). |
+| **Mode démonstration** | `EXPO_PUBLIC_DEMO=1` : données d'exemple des maquettes, sans compte ni réseau. Activé dans les profils EAS `development` et `preview`, jamais en `production`. |

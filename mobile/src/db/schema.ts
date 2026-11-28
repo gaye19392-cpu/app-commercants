@@ -63,6 +63,8 @@ export const shops = sqliteTable("shops", {
   currency: text("currency").notNull().default("XOF"),
   version: integer("version").notNull().default(1),
   updatedAt: text("updated_at").notNull().default(now),
+  /** Faux tant que la boutique créée hors ligne n'a pas été envoyée au serveur (POST /shops). */
+  serverSynced: integer("server_synced", { mode: "boolean" }).notNull().default(false),
 });
 
 // ---------------------------------------------------------------- Modules 1 à 4 (MVP)
@@ -262,6 +264,8 @@ export const outbox = sqliteTable(
     payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
     /** Version de la ligne connue du téléphone avant ce changement (détection de conflit). */
     baseVersion: integer("base_version"),
+    /** Champs réellement modifiés (noms serveur), pour la fusion champ par champ. */
+    fields: text("fields", { mode: "json" }).$type<string[]>(),
     createdAt: text("created_at").notNull().default(now),
     /** Lot en cours d'envoi : réutilisé tel quel en cas de coupure (idempotence). */
     batchId: text("batch_id"),

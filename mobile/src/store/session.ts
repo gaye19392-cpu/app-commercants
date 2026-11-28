@@ -1,0 +1,190 @@
+/**
+ * Session de l'utilisateur : connexion Supabase, profil, boutique, verrouillage par PIN.
+ *
+ * Le profil et la boutique sont gardés dans SQLite : l'application s'ouvre hors ligne
+ * (avec le PIN) dès qu'une première connexion a réussi.
+ */
+import { eq } from "drizzle-orm";
+import { Platform } from "react-native";
+import { create } from "zustand";
+
+import { api, ApiError, type BootstrapOut, type ShopOut, type UserOut } from "@/api";
+import { hasPin, clearPin } from "@/auth/pin";
+import { signOutEverywhere } from "@/auth/providers";
+import { supabase } from "@/auth/supabase";
+import { db } from "@/db/client";
+import { setState, wipeLocalData } from "@/db/local";
+import { profile, shops } from "@/db/schema";
+import { config } from "@/lib/config";
+import { newId } from "@/lib/ids";
+
+import { useSettings, type MainDifficulty, type UsageMode } from "./settings";
+
+export type LocalProfile = typeof profile.$inferSelect;
+export type LocalShop = typeof shops.$inferSelect;
+
+type SessionState = {
+  status: "loading" | "signedOut" | "signedIn";
+  locked: boolean;
+  profile: LocalProfile | null;
+  shop: LocalShop | null;
+  init: () => Promise<void>;
+  completeSignIn: () => Promise<void>;
+  createShop: (input: { name: string; activityType: LocalShop["activityType"]; zone: string | null }) => Promise<void>;
+  updatePreferences: (patch: { usageMode?: UsageMode; mainDifficulty?: MainDifficulty }) => void;
+  lock: () => void;
+  unlock: () => void;
+  forgotPin: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+function loadLocal() {
+  const p = db.select().from(profile).get() ?? null;
+  const s = db.select().from(shops).get() ?? null;
+  return { profile: p, shop: s };
+}
+
+function saveProfile(user: UserOut, authUserId: string) {
+  const row = {
+    id: user.id,
+    authUserId,
+    phone: user.phone,
+    email: user.email,
+    fullName: user.full_name,
+    avatarUrl: user.avatar_url,
+    authProviders: user.auth_providers,
+    language: user.language,
+    usageMode: user.usage_mode,
+    mainDifficulty: user.main_difficulty,
+    consentVersion: user.consent_version,
+    consentAt: user.consent_at,
+  };
+  db.insert(profile).values(row).onConflictDoUpdate({ target: profile.id, set: row }).run();
+}
+
+function saveShop(shop: ShopOut, ownerId: string) {
+  const row = {
+    id: shop.id,
+    ownerId,
+    name: shop.name,
+    activityType: shop.activity_type,
+    zone: shop.zone,
+    city: shop.city,
+    phone: shop.phone,
+    isPublic: shop.is_public,
+    slug: shop.slug,
+    currency: shop.currency,
+    version: shop.version,
+    updatedAt: shop.updated_at,
+    serverSynced: true,
+  };
+  db.insert(shops).values(row).onConflictDoUpdate({ target: shops.id, set: row }).run();
+}
+
+export function deviceId(): string {
+  const settings = useSettings.getState();
+  if (settings.deviceId) return settings.deviceId;
+  const id = `${Platform.OS}-${newId()}`;
+  settings.setDeviceId(id);
+  return id;
+}
+
+export const useSession = create<SessionState>()((set, get) => ({
+  status: "loading",
+  locked: false,
+  profile: null,
+  shop: null,
+
+  async init() {
+    const { data } = await supabase.auth.getSession();
+    const local = loadLocal();
+    const signedIn = Boolean(data.session && local.profile);
+    set({
+      ...local,
+      status: signedIn ? "signedIn" : "signedOut",
+      locked: signedIn && (await hasPin()),
+    });
+    supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_OUT" && get().status === "signedIn") set({ status: "signedOut" });
+    });
+  },
+
+  /** Après Google, Apple ou code SMS : profil sur le serveur, puis copie locale. */
+  async completeSignIn() {
+    const { data } = await supabase.auth.getSession();
+    const authUserId = data.session?.user.id;
+    if (!authUserId) throw new ApiError(401, "unauthorized", "Pas de session");
+    let boot: BootstrapOut = await api.bootstrap();
+
+    // Un autre compte que celui des données locales : on repart de zéro sur ce téléphone.
+    const local = loadLocal();
+    if (local.profile && local.profile.id !== boot.user.id) wipeLocalData();
+
+    // Le commerçant a lu la mention « En continuant, vous acceptez… » sous les boutons.
+    if (boot.user.consent_required) {
+      boot = { ...boot, user: await api.giveConsent(boot.consent_version) };
+    }
+    saveProfile(boot.user, authUserId);
+    for (const shop of boot.shops) saveShop(shop, boot.user.id);
+    void api
+      .registerDevice({ id: deviceId(), platform: Platform.OS === "ios" ? "ios" : "android", app_version: config.appVersion })
+      .catch(() => undefined);
+
+    const settings = useSettings.getState();
+    if (boot.shops.length > 0 && !local.profile) {
+      // Nouveau téléphone d'un commerçant existant : on reprend ses préférences.
+      settings.setUsageMode(boot.user.usage_mode);
+      if (boot.user.main_difficulty) settings.setMainDifficulty(boot.user.main_difficulty);
+    }
+    set({ ...loadLocal(), status: "signedIn", locked: false });
+    const pinExists = await hasPin();
+    settings.setOnboardingStep(
+      !pinExists ? "pin" : boot.shops.length > 0 || get().shop ? "done" : "usage-mode",
+    );
+  },
+
+  async createShop({ name, activityType, zone }) {
+    const owner = get().profile;
+    if (!owner) throw new Error("Profil absent");
+    const id = newId();
+    db.insert(shops)
+      .values({ id, ownerId: owner.id, name, activityType, zone, phone: owner.phone, serverSynced: false })
+      .run();
+    set({ shop: db.select().from(shops).where(eq(shops.id, id)).get() ?? null });
+    // Envoi immédiat si possible ; sinon la synchronisation s'en chargera (même UUID).
+    try {
+      saveShop(await api.createShop({ id, name, activity_type: activityType, zone }), owner.id);
+      set({ shop: db.select().from(shops).where(eq(shops.id, id)).get() ?? null });
+    } catch (e) {
+      if (!(e instanceof ApiError) || !e.retryable) throw e;
+    }
+  },
+
+  updatePreferences(patch) {
+    const settings = useSettings.getState();
+    if (patch.usageMode) settings.setUsageMode(patch.usageMode);
+    if (patch.mainDifficulty) settings.setMainDifficulty(patch.mainDifficulty);
+    // Envoyé au serveur à la prochaine synchronisation (fonctionne hors ligne).
+    setState("profile_dirty", "1");
+  },
+
+  lock: () => set({ locked: true }),
+  unlock: () => set({ locked: false }),
+
+  /** PIN oublié : on se reconnecte (mêmes données si c'est le même compte). */
+  async forgotPin() {
+    await signOutEverywhere();
+    await clearPin();
+    useSettings.getState().setOnboardingStep("sign-in");
+    set({ status: "signedOut", locked: false });
+  },
+
+  async signOut() {
+    await signOutEverywhere();
+    await clearPin();
+    wipeLocalData();
+    useSettings.getState().reset();
+    useSettings.getState().setOnboardingStep("sign-in");
+    set({ status: "signedOut", locked: false, profile: null, shop: null });
+  },
+}));

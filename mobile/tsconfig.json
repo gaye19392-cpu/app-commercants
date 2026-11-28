@@ -1,15 +1,10 @@
 {
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "Bundler",
     "strict": true,
     "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "skipLibCheck": true,
-    "resolveJsonModule": true,
-    "types": ["node"],
+    "types": ["node", "jest"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "scripts", "drizzle.config.ts"]
+  "include": ["src", "scripts", "drizzle.config.ts", "app.config.ts", "jest.setup.ts", ".expo/types/**/*.ts", "expo-env.d.ts"]
 }

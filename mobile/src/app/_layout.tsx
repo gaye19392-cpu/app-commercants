@@ -1,0 +1,124 @@
+/**
+ * Racine : polices, migrations SQLite, thème, langue, session, synchronisation.
+ * Les gardes (Stack.Protected) envoient automatiquement l'utilisateur au bon endroit :
+ * parcours d'accueil, écran de verrouillage ou application.
+ */
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+  useFonts,
+} from "@expo-google-fonts/inter";
+import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
+import { Stack } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect, useRef, useState } from "react";
+import { AppState, View } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { SafeAreaProvider } from "react-native-safe-area-context";
+
+import { AppText } from "@/components";
+import { hasPin } from "@/auth/pin";
+import { db, migrations } from "@/db/client";
+import { applyLanguage } from "@/i18n";
+import { useSession } from "@/store/session";
+import { useSettings } from "@/store/settings";
+import { startSyncController } from "@/sync/controller";
+import { ThemeProvider, useTheme } from "@/theme";
+
+void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+/** Verrouillage automatique après 2 minutes en arrière-plan. */
+const LOCK_AFTER_MS = 2 * 60_000;
+
+function Navigator() {
+  const theme = useTheme();
+  const status = useSession((s) => s.status);
+  const locked = useSession((s) => s.locked);
+  const shop = useSession((s) => s.shop);
+  const step = useSettings((s) => s.onboardingStep);
+  const inApp = status === "signedIn" && step === "done" && Boolean(shop);
+
+  return (
+    <>
+      <StatusBar style={theme.scheme === "dark" ? "light" : "dark"} />
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
+        <Stack.Protected guard={!inApp && !locked}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
+        <Stack.Protected guard={locked}>
+          <Stack.Screen name="lock" options={{ gestureEnabled: false }} />
+        </Stack.Protected>
+        <Stack.Protected guard={inApp && !locked}>
+          <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="sale/new" />
+          <Stack.Screen name="expense/new" />
+          <Stack.Screen name="debt/credit" />
+          <Stack.Screen name="debt/payment" />
+        </Stack.Protected>
+        <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
+      </Stack>
+    </>
+  );
+}
+
+function Boot() {
+  const theme = useTheme();
+  const [fontsLoaded] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
+  const { success: migrated, error: migrationError } = useMigrations(db, migrations);
+  const [sessionReady, setSessionReady] = useState(false);
+  const language = useSettings((s) => s.language);
+  const backgroundSince = useRef<number | null>(null);
+
+  useEffect(() => applyLanguage(language), [language]);
+
+  useEffect(() => {
+    if (!migrated) return;
+    void useSession.getState().init().finally(() => setSessionReady(true));
+    return startSyncController();
+  }, [migrated]);
+
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "background") backgroundSince.current = Date.now();
+      if (state === "active" && backgroundSince.current) {
+        const away = Date.now() - backgroundSince.current;
+        backgroundSince.current = null;
+        if (away > LOCK_AFTER_MS && useSession.getState().status === "signedIn") {
+          void hasPin().then((pin) => pin && useSession.getState().lock());
+        }
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const ready = fontsLoaded && migrated && sessionReady;
+  useEffect(() => {
+    if (ready || migrationError) void SplashScreen.hideAsync().catch(() => undefined);
+  }, [ready, migrationError]);
+
+  if (migrationError) {
+    return (
+      <View style={{ flex: 1, justifyContent: "center", padding: 24, backgroundColor: theme.colors.background }}>
+        <AppText variant="h2">Erreur de démarrage</AppText>
+        <AppText color="textSecondary">{migrationError.message}</AppText>
+      </View>
+    );
+  }
+  if (!ready) return null;
+  return <Navigator />;
+}
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ThemeProvider>
+          <Boot />
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
+  );
+}

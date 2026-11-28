@@ -1,7 +1,7 @@
 {
   "version": "6",
   "dialect": "sqlite",
-  "id": "03922725-eac2-4c31-9efc-cbd5f2719c09",
+  "id": "c2239eb4-76cc-4697-9a97-856040d5175c",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "contributions": {
@@ -640,6 +640,13 @@
         "base_version": {
           "name": "base_version",
           "type": "integer",
+          "primaryKey": false,
+          "notNull": false,
+          "autoincrement": false
+        },
+        "fields": {
+          "name": "fields",
+          "type": "text",
           "primaryKey": false,
           "notNull": false,
           "autoincrement": false
@@ -1604,6 +1611,14 @@
           "notNull": true,
           "autoincrement": false,
           "default": "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))"
+        },
+        "server_synced": {
+          "name": "server_synced",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "autoincrement": false,
+          "default": false
         }
       },
       "indexes": {},

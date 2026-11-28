@@ -94,6 +94,7 @@ CREATE TABLE `outbox` (
 	`op` text NOT NULL,
 	`payload` text NOT NULL,
 	`base_version` integer,
+	`fields` text,
 	`created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
 	`batch_id` text,
 	`attempts` integer DEFAULT 0 NOT NULL,
@@ -237,7 +238,8 @@ CREATE TABLE `shops` (
 	`slug` text,
 	`currency` text DEFAULT 'XOF' NOT NULL,
 	`version` integer DEFAULT 1 NOT NULL,
-	`updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL
+	`updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,
+	`server_synced` integer DEFAULT false NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE `sync_state` (
