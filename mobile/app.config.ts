@@ -13,6 +13,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
   name: "Mon Commerce",
   slug: "mon-commerce",
+  owner: "xaviergaye",
   scheme: "moncommerce",
   version: "0.2.0",
   orientation: "portrait",
@@ -71,5 +72,6 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       : ["@react-native-google-signin/google-signin"]),
   ],
   experiments: { typedRoutes: true },
-  extra: { router: {} },
+  // Projet EAS (expo.dev/accounts/xaviergaye/projects/mon-commerce) : identifiant public.
+  extra: { router: {}, eas: { projectId: "f0f0bae0-2136-4fa2-a1fb-c684cc5a28a9" } },
 });
