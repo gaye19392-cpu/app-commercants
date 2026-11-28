@@ -33,6 +33,18 @@ L'offre gratuite de Render suffit pour les tests et la soutenance. Limite : sans
 
 Si la page affiche une erreur, ouvrez l'onglet **Logs** du service sur Render et envoyez une capture des dernières lignes.
 
+### Variante : Render est lié à un autre compte GitHub
+
+Le dépôt est public : Render peut le lire sans connexion GitHub.
+
+1. **New +**, puis **Web Service**, onglet **Public Git Repository**. Collez `https://github.com/gaye19392-cpu/app-commercants` et cliquez sur **Connect**.
+2. Remplissez : **Name** `mon-commerce-api`, **Language** `Docker`, **Region** `Frankfurt`, **Root Directory** vide, **Instance Type** `Free`.
+3. **Advanced** : **Dockerfile Path** `./backend/Dockerfile`, **Docker Build Context Directory** `./backend`, **Health Check Path** `/health`.
+4. **Environment Variables** : les 4 valeurs du tableau ci-dessus, plus `ENVIRONMENT` = `production`, `SMS_PROVIDER` = `log` et `RATE_LIMIT_STORAGE_URI` = `memory://`.
+5. **Deploy Web Service**, puis vérifiez `/health` comme à l'étape 6.
+
+Sans connexion GitHub, Render ne se met pas à jour tout seul : après une nouvelle version, ouvrez le service et cliquez sur **Manual Deploy**, puis **Deploy latest commit**.
+
 ---
 
 ## Étape 2 : construire l'application Android (fichier APK)
