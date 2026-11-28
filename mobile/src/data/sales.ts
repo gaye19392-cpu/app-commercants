@@ -1,0 +1,163 @@
+/**
+ * Ventes et dépenses : écritures locales (hors ligne) + file d'envoi.
+ *
+ * - Une vente et ses lignes sont écrites dans UNE transaction.
+ * - Le stock local baisse tout de suite (le serveur refait le calcul de son côté).
+ * - « Annuler » ne supprime jamais rien : une écriture d'annulation (reverses_id) est créée,
+ *   et le stock est remis.
+ */
+import { and, eq, sql } from "drizzle-orm";
+
+import { db } from "@/db/client";
+import { saveManyLocal, type LocalWrite } from "@/db/local";
+import { expenses, products, saleItems, sales } from "@/db/schema";
+import { newId, nowIso } from "@/lib/ids";
+import { deviceId } from "@/store/session";
+
+export type PaymentMethod = "cash" | "wave" | "orange_money" | "credit";
+export type ExpenseCategory = "goods" | "transport" | "rent" | "electricity" | "salary" | "food" | "school" | "other";
+export type Wallet = "business" | "personal";
+
+export type CartLine = { productId: string; label: string; qty: number; unitPrice: number; unitCost: number };
+
+export function cartTotal(lines: CartLine[]): number {
+  return lines.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
+}
+
+export function recordSale(input: {
+  shopId: string;
+  total: number;
+  method: PaymentMethod;
+  lines?: CartLine[];
+  customerId?: string | null;
+}): string {
+  const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
+  const total = lines.length ? cartTotal(lines) : input.total;
+  if (!Number.isInteger(total) || total <= 0) throw new Error("Montant invalide");
+  const saleId = newId();
+  const device = deviceId();
+  const writes: LocalWrite[] = [
+    {
+      table: "sales",
+      row: {
+        id: saleId,
+        shopId: input.shopId,
+        total,
+        paymentMethod: input.method,
+        soldAt: nowIso(),
+        customerId: input.customerId ?? null,
+        deviceId: device,
+      },
+    },
+    ...lines.map<LocalWrite>((l) => ({
+      table: "sale_items",
+      row: {
+        id: newId(),
+        shopId: input.shopId,
+        saleId,
+        productId: l.productId,
+        label: l.label,
+        qty: l.qty,
+        unitPrice: l.unitPrice,
+        unitCost: l.unitCost,
+        deviceId: device,
+      },
+    })),
+  ];
+  saveManyLocal(writes, (tx) => {
+    for (const l of lines) {
+      tx.update(products)
+        .set({ stockQty: sql`${products.stockQty} - ${l.qty}` })
+        .where(eq(products.id, l.productId))
+        .run();
+    }
+  });
+  return saleId;
+}
+
+/** Annule une vente (bouton « Annuler » du message de confirmation). Sans effet si déjà annulée. */
+export function cancelSale(saleId: string): string | null {
+  const original = db.select().from(sales).where(eq(sales.id, saleId)).get();
+  if (!original || original.reversesId) return null;
+  const already = db.select({ id: sales.id }).from(sales).where(eq(sales.reversesId, saleId)).get();
+  if (already) return null;
+  const items = db.select().from(saleItems).where(eq(saleItems.saleId, saleId)).all();
+  const reversalId = newId();
+  saveManyLocal(
+    [
+      {
+        table: "sales",
+        row: {
+          id: reversalId,
+          shopId: original.shopId,
+          total: original.total,
+          paymentMethod: original.paymentMethod,
+          soldAt: nowIso(),
+          customerId: original.customerId,
+          reversesId: saleId,
+          deviceId: deviceId(),
+        },
+      },
+    ],
+    (tx) => {
+      for (const item of items) {
+        if (!item.productId) continue;
+        tx.update(products)
+          .set({ stockQty: sql`${products.stockQty} + ${item.qty}` })
+          .where(and(eq(products.id, item.productId), eq(products.shopId, original.shopId)))
+          .run();
+      }
+    },
+  );
+  return reversalId;
+}
+
+export function recordExpense(input: {
+  shopId: string;
+  amount: number;
+  category: ExpenseCategory;
+  wallet: Wallet;
+  note?: string | null;
+}): string {
+  if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error("Montant invalide");
+  const id = newId();
+  saveManyLocal([
+    {
+      table: "expenses",
+      row: {
+        id,
+        shopId: input.shopId,
+        amount: input.amount,
+        category: input.category,
+        wallet: input.wallet,
+        note: input.note?.trim() || null,
+        spentAt: nowIso(),
+        deviceId: deviceId(),
+      },
+    },
+  ]);
+  return id;
+}
+
+export function cancelExpense(expenseId: string): string | null {
+  const original = db.select().from(expenses).where(eq(expenses.id, expenseId)).get();
+  if (!original || original.reversesId) return null;
+  if (db.select({ id: expenses.id }).from(expenses).where(eq(expenses.reversesId, expenseId)).get()) return null;
+  const id = newId();
+  saveManyLocal([
+    {
+      table: "expenses",
+      row: {
+        id,
+        shopId: original.shopId,
+        amount: original.amount,
+        category: original.category,
+        wallet: original.wallet,
+        spentAt: nowIso(),
+        reversesId: expenseId,
+        deviceId: deviceId(),
+      },
+    },
+  ]);
+  return id;
+}

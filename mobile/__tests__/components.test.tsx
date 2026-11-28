@@ -5,6 +5,7 @@ import { Button } from "@/components/Button";
 import { ChoiceCard } from "@/components/ChoiceCard";
 import { NumPad } from "@/components/NumPad";
 import { PinPad } from "@/components/PinPad";
+import { ChipGroup, UndoBanner, WeekBars } from "@/components/Sales";
 import { ThemeProvider } from "@/theme";
 
 jest.mock("@/i18n", () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
@@ -50,5 +51,41 @@ describe("composants du design system", () => {
     expect(card.props.accessibilityState).toMatchObject({ selected: true });
     await fireEvent.press(card);
     expect(onPress).toHaveBeenCalled();
+  });
+});
+
+
+describe("composants des ventes", () => {
+  it("ChipGroup : un seul moyen de paiement sélectionné", async () => {
+    const onChange = jest.fn();
+    await wrap(
+      <ChipGroup value="cash" onChange={onChange} options={[{ value: "cash", label: "Espèces" }, { value: "wave", label: "Wave" }]} />,
+    );
+    expect(screen.getByRole("radio", { name: "Espèces" }).props.accessibilityState).toMatchObject({ selected: true });
+    await fireEvent.press(screen.getByRole("radio", { name: "Wave" }));
+    expect(onChange).toHaveBeenCalledWith("wave");
+  });
+
+  it("UndoBanner : « Annuler » puis disparition automatique", async () => {
+    jest.useFakeTimers();
+    const onUndo = jest.fn();
+    const onHide = jest.fn();
+    await wrap(<UndoBanner message="Vente enregistrée" undoLabel="Annuler" onUndo={onUndo} onHide={onHide} durationMs={5000} />);
+    await fireEvent.press(screen.getByTestId("undo"));
+    expect(onUndo).toHaveBeenCalled();
+    jest.advanceTimersByTime(5000);
+    expect(onHide).toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  it("WeekBars : le graphique est lisible par un lecteur d'écran", async () => {
+    await wrap(
+      <WeekBars
+        salesLabel="Ventes"
+        expensesLabel="Dépenses"
+        data={[{ date: "2026-11-28", initial: "S", sales: 42000, expenses: 23500 }]}
+      />,
+    );
+    expect(screen.getByLabelText(/Ventes \/ Dépenses : S 42.000.F/)).toBeTruthy();
   });
 });

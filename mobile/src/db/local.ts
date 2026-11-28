@@ -22,34 +22,54 @@ function toServerColumns(table: SyncedTableName, row: Record<string, unknown>) {
   return out;
 }
 
+export type LocalWrite = {
+  table: SyncedTableName;
+  row: Row & { shopId: string };
+  changedFields?: string[];
+  baseVersion?: number | null;
+};
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+function writeOne(tx: Tx, w: LocalWrite): void {
+  const t = SYNCED_TABLES[w.table];
+  const values = { ...w.row, updatedAt: nowIso() };
+  tx.insert(t)
+    .values(values as never)
+    .onConflictDoUpdate({ target: t.id, set: values as never })
+    .run();
+  const fields = w.changedFields?.map((f) => Object.keys(toServerColumns(w.table, { [f]: null }))[0]!);
+  tx.insert(outbox)
+    .values({
+      tableName: w.table,
+      rowId: w.row.id,
+      op: "upsert",
+      payload: toServerColumns(w.table, values),
+      baseVersion: w.baseVersion ?? null,
+      fields: fields ?? null,
+    })
+    .run();
+}
+
 /**
- * Crée ou modifie une ligne localement et la met dans la file d'envoi.
- * `changedFields` (noms camelCase) sert à la fusion champ par champ côté serveur.
+ * Enregistre plusieurs lignes d'un coup (ex. une vente et ses lignes), dans UNE transaction :
+ * tout est écrit, ou rien. `extra` permet d'ajouter des mises à jour locales (stock) dans
+ * la même transaction.
  */
+export function saveManyLocal(writes: LocalWrite[], extra?: (tx: Tx) => void): void {
+  db.transaction((tx) => {
+    for (const w of writes) writeOne(tx, w);
+    extra?.(tx);
+  });
+}
+
+/** Crée ou modifie une ligne localement et la met dans la file d'envoi. */
 export function saveLocal(
   table: SyncedTableName,
   row: Row & { shopId: string },
   options: { changedFields?: string[]; baseVersion?: number | null } = {},
 ): void {
-  const t = SYNCED_TABLES[table];
-  const values = { ...row, updatedAt: nowIso() };
-  db.transaction((tx) => {
-    tx.insert(t)
-      .values(values as never)
-      .onConflictDoUpdate({ target: t.id, set: values as never })
-      .run();
-    const fields = options.changedFields?.map((f) => Object.keys(toServerColumns(table, { [f]: null }))[0]!);
-    tx.insert(outbox)
-      .values({
-        tableName: table,
-        rowId: row.id,
-        op: "upsert",
-        payload: toServerColumns(table, values),
-        baseVersion: options.baseVersion ?? null,
-        fields: fields ?? null,
-      })
-      .run();
-  });
+  saveManyLocal([{ table, row, ...options }]);
 }
 
 /** Suppression logique, propagée aux autres appareils. */

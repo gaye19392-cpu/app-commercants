@@ -11,7 +11,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 0 | Architecture, base de données, design system | ✅ terminée |
 | 1 | Backend : connexion Supabase, synchronisation, socle | ✅ terminée |
 | 2 | Application mobile : navigation, connexion, hors ligne, onboarding | ✅ terminée |
-| 3 | Module 1 : ventes, dépenses, bénéfice | à venir |
+| 3 | Module 1 : ventes, dépenses, bénéfice | ✅ terminée |
 | 4 | Module 2 : carnet de dettes | à venir |
 | 5 | Modules 3 et 4 : stock, reçus PDF | à venir |
 | 6-9 | Boutique en ligne, annuaire, tontine, score, badges, abonnement, publication | après le MVP |

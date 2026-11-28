@@ -20,8 +20,9 @@
     "pending": "",
     "synced": "",
     "offline": "",
-    "offline_pending": "",
-    "error": ""
+    "error": "",
+    "offline_pending_one": "",
+    "offline_pending_other": ""
   },
   "language": {
     "title": "",
@@ -76,10 +77,11 @@
     "biometrics": "",
     "unlock_heading": "",
     "unlock_subtitle": "",
-    "wrong": "",
     "locked": "",
     "forgot": "",
-    "biometric_prompt": ""
+    "biometric_prompt": "",
+    "wrong_one": "",
+    "wrong_other": ""
   },
   "usageMode": {
     "title": "",
@@ -151,10 +153,12 @@
     "credit_sale": "",
     "payment_received": "",
     "debts_to_collect": "",
-    "late_clients": "",
     "no_debts": "",
-    "low_stock": "",
-    "speech": ""
+    "speech": "",
+    "late_clients_one": "",
+    "late_clients_other": "",
+    "low_stock_one": "",
+    "low_stock_other": ""
   },
   "comingSoon": {
     "title": "",
@@ -203,5 +207,82 @@
     "sharing": "",
     "rights": "",
     "accept": ""
+  },
+  "payment": {
+    "cash": "",
+    "wave": "",
+    "orange_money": "",
+    "credit": ""
+  },
+  "sale": {
+    "title": "",
+    "mode_amount": "",
+    "mode_product": "",
+    "amount_label": "",
+    "save": "",
+    "saved": "",
+    "cancelled": "",
+    "search": "",
+    "products": "",
+    "in_stock": "",
+    "low_stock": "",
+    "validate": "",
+    "no_products_title": "",
+    "no_products_text": "",
+    "credit_hint": "",
+    "speech": "",
+    "cart_one": "",
+    "cart_other": ""
+  },
+  "expense": {
+    "title": "",
+    "business": "",
+    "personal": "",
+    "amount_label": "",
+    "for_what": "",
+    "note": "",
+    "note_placeholder": "",
+    "save": "",
+    "saved": "",
+    "cancelled": "",
+    "choose_category": "",
+    "speech": ""
+  },
+  "category": {
+    "goods": "",
+    "transport": "",
+    "rent": "",
+    "electricity": "",
+    "salary": "",
+    "food": "",
+    "school": "",
+    "other": ""
+  },
+  "stats": {
+    "title": "",
+    "day": "",
+    "week": "",
+    "month": "",
+    "earned": "",
+    "lost": "",
+    "period_day": "",
+    "period_week": "",
+    "period_month": "",
+    "last7": "",
+    "sales": "",
+    "expenses": "",
+    "best": "",
+    "no_best": "",
+    "home_money": "",
+    "home_period_day": "",
+    "home_period_week": "",
+    "home_period_month": "",
+    "listen": "",
+    "speech": "",
+    "speech_period_day": "",
+    "speech_period_week": "",
+    "speech_period_month": "",
+    "sold_one": "",
+    "sold_other": ""
   }
 }

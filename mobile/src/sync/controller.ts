@@ -35,8 +35,8 @@ export function refreshPendingCount() {
 
 export async function syncNow(): Promise<void> {
   if (running) return running;
-  const { status, shop, locked } = useSession.getState();
-  if (status !== "signedIn" || !shop || locked) return;
+  const { status, shop, locked, demo } = useSession.getState();
+  if (status !== "signedIn" || !shop || locked || demo) return;
   const state = useSyncState.getState();
   if (!canSync()) {
     state.set({ online: false });

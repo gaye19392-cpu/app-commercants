@@ -22,7 +22,7 @@ export function SyncStatus() {
   const theme = useTheme();
   const { t } = useTranslation();
   const state = useSyncState();
-  const signedIn = useSession((s) => s.status === "signedIn");
+  const signedIn = useSession((s) => s.status === "signedIn" && !s.demo);
   // Avant la connexion, tout est seulement sur le téléphone.
   const label: SyncLabel = signedIn ? syncLabel(state) : "local";
   const { icon: Icon, color } = LOOK[label];

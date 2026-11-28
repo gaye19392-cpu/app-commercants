@@ -69,6 +69,7 @@ export function seedDemo(): void {
   if (!settings.language) settings.setLanguage("fr");
   settings.setOnboardingStep("done");
   useSession.setState({
+    demo: true,
     status: "signedIn",
     locked: false,
     profile: db.select().from(profile).get() ?? null,

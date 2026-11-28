@@ -52,6 +52,22 @@ Base : `https://<hôte>/api/v1`. Documentation interactive (Swagger) : `/docs` (
 
 `activity_type` : `food`, `clothing`, `tailoring`, `restaurant`, `phones`, `services`, `other`. La position est arrondie à environ 500 m avant d'être enregistrée.
 
+## Rapports
+
+`GET /reports/summary?shop_id=…&period=day|week|month` : ventes, dépenses et bénéfice de la période, à l'heure de Dakar. La semaine va du lundi au dimanche.
+
+| Champ | Contenu |
+|---|---|
+| `sales_total`, `sales_count`, `sales_by_method` | Ventes de la période (crédit compris), par moyen de paiement |
+| `expenses_business` | Dépenses du commerce |
+| `expenses_personal` | Argent de la maison (affiché à part) |
+| `profit` | `sales_total − expenses_business` |
+| `debts_outstanding`, `debts_late` | Total à recouvrer, nombre de dettes en retard |
+| `top_products` | 5 produits les plus vendus de la période |
+| `daily` | Les 7 derniers jours (ventes et dépenses du commerce), aujourd'hui inclus |
+
+Une vente ou une dépense annulée ne compte pas, et son écriture d'annulation non plus. Le téléphone fait exactement le même calcul hors ligne.
+
 ## Synchronisation
 
 ### `POST /sync/push`

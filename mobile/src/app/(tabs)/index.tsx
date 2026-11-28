@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText, BigActionButton, Card, Screen } from "@/components";
-import { useDebtsSummary, useLowStockCount, useTodaySummary } from "@/data/home";
+import { useDebtsSummary, useLowStockCount, useSummary } from "@/data/home";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
@@ -18,7 +18,7 @@ export default function HomeScreen() {
   const bi = useBilingual();
   const shop = useSession((s) => s.shop)!;
   const difficulty = useSettings((s) => s.mainDifficulty);
-  const today = useTodaySummary(shop.id);
+  const today = useSummary(shop.id, "day");
   const debts = useDebtsSummary(shop.id);
   const lowStock = useLowStockCount(shop.id);
 

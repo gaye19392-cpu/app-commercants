@@ -20,8 +20,9 @@
     "pending": "En attente",
     "synced": "Synchronisé",
     "offline": "Hors ligne",
-    "offline_pending": "Hors ligne · {{count}} en attente",
-    "error": "Synchronisation à refaire"
+    "error": "Synchronisation à refaire",
+    "offline_pending_one": "Hors ligne · {{count}} en attente",
+    "offline_pending_other": "Hors ligne · {{count}} en attente"
   },
   "language": {
     "title": "Bienvenue",
@@ -76,10 +77,11 @@
     "biometrics": "Utiliser mon empreinte",
     "unlock_heading": "Entrez votre code secret",
     "unlock_subtitle": "Bon retour !",
-    "wrong": "Code incorrect. Il reste {{count}} essai(s).",
     "locked": "Trop d'essais. Réessayez dans {{seconds}} s.",
     "forgot": "Code oublié ? Se reconnecter",
-    "biometric_prompt": "Ouvrir Mon Commerce"
+    "biometric_prompt": "Ouvrir Mon Commerce",
+    "wrong_one": "Code incorrect. Il reste {{count}} essai.",
+    "wrong_other": "Code incorrect. Il reste {{count}} essais."
   },
   "usageMode": {
     "title": "Votre préférence",
@@ -151,10 +153,12 @@
     "credit_sale": "Vente à crédit",
     "payment_received": "Paiement reçu",
     "debts_to_collect": "Dettes à recouvrer",
-    "late_clients": "{{count}} client(s) en retard · Voir les dettes",
     "no_debts": "Personne ne vous doit d'argent.",
-    "low_stock": "{{count}} produit(s) bientôt épuisé(s)",
-    "speech": "Aujourd'hui, vous avez gagné {{amount}}. Vos clients vous doivent {{debts}}."
+    "speech": "Aujourd'hui, vous avez gagné {{amount}}. Vos clients vous doivent {{debts}}.",
+    "late_clients_one": "{{count}} client en retard · Voir les dettes",
+    "late_clients_other": "{{count}} clients en retard · Voir les dettes",
+    "low_stock_one": "{{count}} produit bientôt épuisé",
+    "low_stock_other": "{{count}} produits bientôt épuisés"
   },
   "comingSoon": {
     "title": "Bientôt disponible",
@@ -203,5 +207,82 @@
     "sharing": "Nous ne partageons rien sans votre accord.",
     "rights": "Vous pouvez à tout moment voir, corriger, exporter ou supprimer vos données.",
     "accept": "J'accepte"
+  },
+  "payment": {
+    "cash": "Espèces",
+    "wave": "Wave",
+    "orange_money": "Orange Money",
+    "credit": "Crédit"
+  },
+  "sale": {
+    "title": "Nouvelle vente",
+    "mode_amount": "Montant libre",
+    "mode_product": "Par produit",
+    "amount_label": "Montant de la vente",
+    "save": "Enregistrer la vente",
+    "saved": "Vente enregistrée",
+    "cancelled": "Vente annulée",
+    "search": "Chercher un produit",
+    "products": "Vos produits",
+    "in_stock": "{{count}} en stock",
+    "low_stock": "Bientôt épuisé",
+    "validate": "Valider",
+    "no_products_title": "Aucun produit pour l'instant",
+    "no_products_text": "Vous pourrez ajouter vos produits dans l'onglet Stock. En attendant, utilisez « Montant libre ».",
+    "credit_hint": "La vente à crédit arrive avec le carnet de dettes.",
+    "speech": "Nouvelle vente. Tapez le montant, choisissez Espèces, Wave, Orange Money ou Crédit, puis enregistrez.",
+    "cart_one": "{{count}} article · {{total}}",
+    "cart_other": "{{count}} articles · {{total}}"
+  },
+  "expense": {
+    "title": "Nouvelle dépense",
+    "business": "Commerce",
+    "personal": "Maison",
+    "amount_label": "Combien avez-vous dépensé ?",
+    "for_what": "Pour quoi ?",
+    "note": "Note (facultatif)",
+    "note_placeholder": "Achat de marchandises",
+    "save": "Enregistrer",
+    "saved": "Dépense enregistrée",
+    "cancelled": "Dépense annulée",
+    "choose_category": "Choisissez pour quoi.",
+    "speech": "Nouvelle dépense. Choisissez Commerce ou Maison, tapez le montant, puis choisissez pour quoi."
+  },
+  "category": {
+    "goods": "Marchandise",
+    "transport": "Transport",
+    "rent": "Loyer",
+    "electricity": "Électricité",
+    "salary": "Salaire",
+    "food": "Nourriture",
+    "school": "École",
+    "other": "Autre"
+  },
+  "stats": {
+    "title": "Mes chiffres",
+    "day": "Jour",
+    "week": "Semaine",
+    "month": "Mois",
+    "earned": "Ce que j'ai gagné",
+    "lost": "Ce que j'ai perdu",
+    "period_day": "Aujourd'hui · {{sales}} de ventes",
+    "period_week": "Cette semaine · {{sales}} de ventes",
+    "period_month": "Ce mois-ci · {{sales}} de ventes",
+    "last7": "Les 7 derniers jours",
+    "sales": "Ventes",
+    "expenses": "Dépenses",
+    "best": "Ce qui se vend le mieux",
+    "no_best": "Les produits vendus apparaîtront ici.",
+    "home_money": "Argent de la maison ({{period}})",
+    "home_period_day": "aujourd'hui",
+    "home_period_week": "cette semaine",
+    "home_period_month": "ce mois",
+    "listen": "Écouter le résumé",
+    "speech": "{{period}}, vous avez vendu pour {{sales}} et dépensé {{expenses}} pour le commerce. Vous avez gagné {{profit}}. L'argent de la maison : {{personal}}.",
+    "speech_period_day": "Aujourd'hui",
+    "speech_period_week": "Cette semaine",
+    "speech_period_month": "Ce mois-ci",
+    "sold_one": "{{count}} vendu",
+    "sold_other": "{{count}} vendus"
   }
 }

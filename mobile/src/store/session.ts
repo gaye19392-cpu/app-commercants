@@ -24,6 +24,8 @@ export type LocalProfile = typeof profile.$inferSelect;
 export type LocalShop = typeof shops.$inferSelect;
 
 type SessionState = {
+  /** Mode démonstration : données locales d'exemple, jamais synchronisées. */
+  demo: boolean;
   status: "loading" | "signedOut" | "signedIn";
   locked: boolean;
   profile: LocalProfile | null;
@@ -90,6 +92,7 @@ export function deviceId(): string {
 }
 
 export const useSession = create<SessionState>()((set, get) => ({
+  demo: false,
   status: "loading",
   locked: false,
   profile: null,

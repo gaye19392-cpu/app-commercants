@@ -310,3 +310,15 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Illustrations** | Découpées dans les captures Figma, en basse résolution. À remplacer par des exports Figma en 2x ou 3x dans `mobile/assets/illustrations/`, sous les mêmes noms. |
 | **Écrans 17-18 et modules 1 à 4** | Les tuiles de l'accueil mènent à un écran « Bientôt » ; les vrais écrans arrivent en Phases 3 à 5. L'accueil lit déjà les vraies données locales (ventes, dépenses, dettes, stock). |
 | **Mode démonstration** | `EXPO_PUBLIC_DEMO=1` : données d'exemple des maquettes, sans compte ni réseau. Activé dans les profils EAS `development` et `preview`, jamais en `production`. |
+
+## 10. Phase 3 : module 1 (ventes, dépenses, bénéfice)
+
+| Sujet | Décision |
+|---|---|
+| **Vente en 2 touches** | Taper le montant, puis « Enregistrer la vente ». Le moyen de paiement reste sur Espèces par défaut. Le montant se remet à zéro pour la vente suivante. |
+| **Annuler** | Le bandeau « ✓ Vente enregistrée · Annuler » reste 8 secondes. Annuler crée une écriture d'annulation (`reverses_id`) et remet le stock. L'original n'est jamais modifié. |
+| **Stock local** | Il baisse tout de suite sur le téléphone. Le serveur refait le calcul lui-même et c'est sa valeur qui revient à la synchronisation (deux téléphones peuvent vendre en même temps). Une vente au-delà du stock connu n'est jamais bloquée. |
+| **Vente à crédit** | La pastille « Crédit » ouvre le parcours de vente à crédit, qui demande le client : c'est le module 2 (Phase 4). |
+| **Bénéfice** | Calculé hors ligne sur le téléphone, avec la même règle que `GET /reports/summary`. Les deux calculs sont testés sur le même exemple que la maquette (42 000 − 23 500 = 18 500 F). |
+| **Graphique** | Barres dessinées avec de simples `View`, sans bibliothèque de graphiques : plus léger pour les téléphones d'entrée de gamme, et lisible par les lecteurs d'écran (résumé texte). |
+| **Tests sur une vraie base** | Les écritures (vente, lignes, stock, annulation, outbox) sont testées sur SQLite réel (better-sqlite3 + les mêmes migrations Drizzle que sur le téléphone). |

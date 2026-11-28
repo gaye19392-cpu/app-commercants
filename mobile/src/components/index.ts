@@ -16,3 +16,4 @@ export { ErrorText } from "./ErrorText";
 export { PinPad } from "./PinPad";
 export { ComingSoon } from "./ComingSoon";
 export { OptionSheet } from "./OptionSheet";
+export { AmountCard, CategoryGrid, ChipGroup, ProductTile, QuantityStepper, UndoBanner, WeekBars } from "./Sales";
