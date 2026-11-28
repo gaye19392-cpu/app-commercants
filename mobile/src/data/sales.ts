@@ -24,13 +24,16 @@ export function cartTotal(lines: CartLine[]): number {
   return lines.reduce((sum, l) => sum + l.qty * l.unitPrice, 0);
 }
 
-export function recordSale(input: {
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+/** Écritures d'une vente (vente + lignes) et mise à jour du stock local, sans les exécuter. */
+export function buildSale(input: {
   shopId: string;
   total: number;
   method: PaymentMethod;
   lines?: CartLine[];
   customerId?: string | null;
-}): string {
+}): { saleId: string; total: number; writes: LocalWrite[]; updateStock: (tx: Tx) => void } {
   const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
   const total = lines.length ? cartTotal(lines) : input.total;
   if (!Number.isInteger(total) || total <= 0) throw new Error("Montant invalide");
@@ -64,15 +67,27 @@ export function recordSale(input: {
       },
     })),
   ];
-  saveManyLocal(writes, (tx) => {
+  const updateStock = (tx: Tx) => {
     for (const l of lines) {
       tx.update(products)
         .set({ stockQty: sql`${products.stockQty} - ${l.qty}` })
         .where(eq(products.id, l.productId))
         .run();
     }
-  });
-  return saleId;
+  };
+  return { saleId, total, writes, updateStock };
+}
+
+export function recordSale(input: {
+  shopId: string;
+  total: number;
+  method: PaymentMethod;
+  lines?: CartLine[];
+  customerId?: string | null;
+}): string {
+  const sale = buildSale(input);
+  saveManyLocal(sale.writes, sale.updateStock);
+  return sale.saleId;
 }
 
 /** Annule une vente (bouton « Annuler » du message de confirmation). Sans effet si déjà annulée. */

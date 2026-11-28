@@ -105,6 +105,8 @@ Réponse :
 | `debts` | `amount_remaining` et `status` sont toujours calculés par le serveur à partir des paiements et de l'échéance. Seule `due_date` est modifiable. |
 | Autres | Dernier écrit gagne, champ par champ. Envoyer `base_version` et `fields`. Si quelqu'un a modifié la ligne entre-temps, seuls les champs listés sont appliqués et un `conflict` est signalé. |
 
+| `reminders` | Rappel `sms` : toujours enregistré « pending », puis envoyé par le worker. Le téléphone ne peut jamais le marquer « sent ». Rappel `whatsapp` : enregistré « sent », et met à jour `last_reminder_at` de la dette. |
+
 **Codes de refus d'un changement** : `invalid_data` (type, valeur ou champ obligatoire), `immutable`, `deleted` (supprimé sur un autre appareil), `id_conflict`, `unknown_reference` (référence vers un élément d'une autre boutique ou inexistant).
 
 ### `GET /sync/pull?shop_id=…&cursor=…&limit=500`

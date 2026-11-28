@@ -322,3 +322,17 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Bénéfice** | Calculé hors ligne sur le téléphone, avec la même règle que `GET /reports/summary`. Les deux calculs sont testés sur le même exemple que la maquette (42 000 − 23 500 = 18 500 F). |
 | **Graphique** | Barres dessinées avec de simples `View`, sans bibliothèque de graphiques : plus léger pour les téléphones d'entrée de gamme, et lisible par les lecteurs d'écran (résumé texte). |
 | **Tests sur une vraie base** | Les écritures (vente, lignes, stock, annulation, outbox) sont testées sur SQLite réel (better-sqlite3 + les mêmes migrations Drizzle que sur le téléphone). |
+
+## 11. Phase 4 : module 2 (carnet de dettes)
+
+| Sujet | Décision |
+|---|---|
+| **Un client par ligne** | La liste (maquette 14) regroupe les dettes par client : total dû, prochaine échéance, pire statut (en retard > partiel > en cours > payé). Le total à recouvrer est réparti en « en retard », « cette semaine » et « plus tard ». |
+| **Vente à crédit** | Elle se fait en 3 étapes maximum : le client (existant ou nouveau), puis le montant, puis l'échéance (1 semaine, 2 semaines, 1 mois, ou pas de date). La vente « credit » et la dette sont écrites dans une seule transaction. La pastille « Crédit » de la nouvelle vente garde le montant déjà tapé. |
+| **Paiement reçu** | Un paiement est réparti sur les dettes du client, l'échéance la plus ancienne d'abord. Il ne dépasse jamais le reste à payer. Un bouton « Annuler » permet de revenir en arrière. |
+| **Calcul des montants** | Le reste à payer et le statut sont recalculés sur le téléphone et sur le serveur, avec la même règle (mêmes cas de test des deux côtés). Ces champs ne sont jamais envoyés par le téléphone. |
+| **En retard** | Chaque nuit, le worker passe en « late » les dettes dont l'échéance est dépassée. Le téléphone fait la même chose à l'ouverture de l'onglet Dettes, même sans réseau. |
+| **Rappel WhatsApp** | Il ouvre WhatsApp (`wa.me`) avec le message prérempli, envoyé par le commerçant lui-même. Il est noté dans l'historique. |
+| **Rappel SMS** | Il est envoyé par le serveur (worker ARQ), seulement si le client a donné son accord, et jamais entre 21 h et 8 h. Les rappels automatiques partent à 9 h 30, au plus un tous les 3 jours par dette. Un SMS demandé hors ligne part dès la synchronisation. Le fournisseur de SMS est interchangeable : `log` (rien n'est envoyé, utile en démonstration) ou `twilio`. |
+| **Consentement du client** | Accord explicite (interrupteur, avec « Demandez-lui son accord »), daté et retirable à tout moment. Sans accord, le rappel est marqué `skipped_no_consent` et rien n'est envoyé. |
+| **Texte du rappel** | « Bonjour {client}, c'est {boutique}. Petit rappel : il reste {montant} F à payer. Merci et bonne journée ! ». Le même texte est utilisé pour WhatsApp et pour le SMS. Une version wolof sera à ajouter après validation par un locuteur natif. |

@@ -1,4 +1,4 @@
-import { appendDigits, formatAmount, formatLocalPhone, isValidSenegalMobile } from "@/lib/format";
+import { appendDigits, formatAmount, formatDay, formatLocalPhone, formatPhone, isValidSenegalMobile } from "@/lib/format";
 
 const NBSP = " ";
 
@@ -39,5 +39,17 @@ describe("numéros sénégalais", () => {
   });
   it.each(["331234567", "77123456", "7712345678", ""])("%s est refusé", (n) => {
     expect(isValidSenegalMobile(n)).toBe(false);
+  });
+});
+
+describe("dates et téléphones affichés", () => {
+  it("formatDay", () => {
+    const now = new Date("2026-11-28T10:00:00Z");
+    expect(formatDay("2026-06-10", now)).toBe("10 juin");
+    expect(formatDay("2027-01-03", now)).toBe("3 janv. 2027");
+  });
+  it("formatPhone", () => {
+    expect(formatPhone("+221771234567")).toBe("+221 77 123 45 67");
+    expect(formatPhone("+33612345678")).toBe("+33612345678");
   });
 });

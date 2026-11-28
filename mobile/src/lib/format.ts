@@ -28,3 +28,17 @@ export function formatLocalPhone(digits: string): string {
 export function isValidSenegalMobile(digits: string): boolean {
   return /^7[05678]\d{7}$/.test(digits);
 }
+
+const MONTHS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+
+/** « 2026-06-10 » → « 10 juin » (année ajoutée si ce n'est pas l'année en cours). */
+export function formatDay(isoDate: string, now = new Date()): string {
+  const [y, m, d] = isoDate.slice(0, 10).split("-").map(Number) as [number, number, number];
+  const base = `${d} ${MONTHS[m - 1]}`;
+  return y === now.getUTCFullYear() ? base : `${base} ${y}`;
+}
+
+/** « +221771234567 » → « +221 77 123 45 67 » (autres pays : inchangé). */
+export function formatPhone(e164: string): string {
+  return e164.startsWith("+221") ? `+221 ${formatLocalPhone(e164.slice(4))}` : e164;
+}

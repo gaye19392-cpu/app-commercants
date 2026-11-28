@@ -53,8 +53,8 @@ export default function NewSaleScreen() {
 
   const chooseMethod = (m: PaymentMethod) => {
     if (m === "credit") {
-      // La vente à crédit (avec le nom du client) arrive avec le carnet de dettes.
-      router.push("/debt/credit");
+      // Vente à crédit : on garde le montant déjà tapé et on choisit le client.
+      router.push({ pathname: "/debt/credit", params: amount > 0 ? { amount: String(amount) } : {} });
       return;
     }
     setMethod(m);

@@ -32,7 +32,12 @@ IMMUTABLE = {"sales", "sale_items", "expenses", "payments"}
 # Colonnes gérées uniquement par le serveur.
 SERVER_COLUMNS = {"id", "shop_id", "server_seq", "updated_at", "version", "device_id", "deleted_at"}
 # Colonnes calculées par le serveur : acceptées à la création seulement (ou jamais).
-DERIVED_ON_UPDATE = {"products": {"stock_qty"}, "debts": {"amount_remaining", "status"}}
+DERIVED_ON_UPDATE = {
+    "products": {"stock_qty"},
+    "debts": {"amount_remaining", "status"},
+    # État d'un rappel SMS : écrit par le worker seulement (jamais « envoyé » par le téléphone).
+    "reminders": {"status", "sent_at", "provider_ref"},
+}
 NOT_UPDATABLE = {"created_at", "debts.amount_initial", "debts.customer_id", "debts.sale_id"}
 
 
@@ -177,6 +182,12 @@ async def _after_insert(
         )
     elif table == "payments":
         await recompute_debt(session, values["debt_id"])
+    elif table == "reminders" and values.get("channel") == "whatsapp":
+        await session.execute(
+            update(Debt)
+            .where(Debt.id == values["debt_id"])
+            .values(last_reminder_at=values["sent_at"])
+        )
     elif table == "debts":
         await recompute_debt(session, values["id"])
 
@@ -233,6 +244,13 @@ async def _apply_mutable(
         await _check_references(session, change.table, shop_id, values)
         if change.table == "debts":
             values["amount_remaining"] = values.get("amount_initial", 0)
+        if change.table == "reminders":
+            if values.get("channel") == "sms":
+                # Demandé depuis le téléphone (peut-être hors ligne) : le worker l'enverra.
+                values.update(status="pending", sent_at=None, provider_ref=None)
+            else:
+                # Rappel WhatsApp : envoyé par le commerçant lui-même depuis son téléphone.
+                values.update(status="sent", sent_at=values.get("sent_at") or datetime.now(UTC))
         if stock_delta and change.table == "products":
             values["stock_qty"] = values.get("stock_qty", 0) + stock_delta
         await session.execute(

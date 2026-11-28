@@ -1,0 +1,192 @@
+/**
+ * Carnet de dettes (module 2) : écritures locales hors ligne + file d'envoi.
+ *
+ * - Vente à crédit = une vente « credit » + une dette, dans UNE transaction.
+ * - Un paiement est réparti sur les dettes du client (la plus ancienne échéance d'abord).
+ * - Le reste à payer et le statut sont recalculés sur le téléphone avec la même règle que le
+ *   serveur, qui refait le calcul de son côté (ces champs ne sont jamais envoyés).
+ * - Un paiement ne se modifie jamais : « Annuler » crée une écriture d'annulation.
+ */
+import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
+
+import { db } from "@/db/client";
+import { saveLocal, saveManyLocal, type LocalWrite } from "@/db/local";
+import { customers, debts, payments } from "@/db/schema";
+import { allocatePayment, computeDebtState, todayIso } from "@/domain/debts";
+import { newId, nowIso } from "@/lib/ids";
+import { deviceId } from "@/store/session";
+
+import { buildSale, type CartLine } from "./sales";
+
+export type PaymentMethodPaid = "cash" | "wave" | "orange_money";
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+export function createCustomer(input: { shopId: string; name: string; phone: string | null; smsConsent: boolean }): string {
+  const name = input.name.trim();
+  if (!name) throw new Error("Nom obligatoire");
+  const id = newId();
+  saveLocal("customers", {
+    id,
+    shopId: input.shopId,
+    name,
+    phone: input.phone,
+    smsConsent: input.smsConsent && Boolean(input.phone),
+    smsConsentAt: input.smsConsent && input.phone ? nowIso() : null,
+    deviceId: deviceId(),
+  });
+  return id;
+}
+
+/** Consentement du client aux rappels SMS (loi sénégalaise : explicite, horodaté, révocable). */
+export function setSmsConsent(customerId: string, consent: boolean): void {
+  const c = db.select().from(customers).where(eq(customers.id, customerId)).get();
+  if (!c) return;
+  saveLocal(
+    "customers",
+    { ...c, smsConsent: consent, smsConsentAt: consent ? nowIso() : null },
+    { changedFields: ["smsConsent", "smsConsentAt"], baseVersion: c.version },
+  );
+}
+
+/** Recalcule localement le reste à payer et le statut (mise à jour locale, pas d'envoi). */
+export function recomputeDebtLocal(tx: Tx, debtId: string, today = todayIso()): void {
+  const debt = tx.select().from(debts).where(eq(debts.id, debtId)).get();
+  if (!debt) return;
+  const reversed = tx
+    .select({ id: payments.reversesId })
+    .from(payments)
+    .where(sql`${payments.reversesId} IS NOT NULL`)
+    .all()
+    .map((r) => r.id!)
+    .filter(Boolean);
+  const paid =
+    tx
+      .select({ total: sql<number>`coalesce(sum(${payments.amount}), 0)` })
+      .from(payments)
+      .where(and(eq(payments.debtId, debtId), isNull(payments.reversesId), reversed.length ? notInArray(payments.id, reversed) : undefined))
+      .get()?.total ?? 0;
+  const state = computeDebtState(debt.amountInitial, Number(paid), debt.dueDate, today);
+  tx.update(debts).set({ amountRemaining: state.remaining, status: state.status }).where(eq(debts.id, debtId)).run();
+}
+
+/** Vente à crédit : la vente et la dette sont enregistrées ensemble, ou pas du tout. */
+export function recordCreditSale(input: {
+  shopId: string;
+  customerId: string;
+  amount: number;
+  dueDate: string | null;
+  lines?: CartLine[];
+}): { saleId: string; debtId: string } {
+  const sale = buildSale({ shopId: input.shopId, total: input.amount, method: "credit", lines: input.lines, customerId: input.customerId });
+  const debtId = newId();
+  const debt: LocalWrite = {
+    table: "debts",
+    row: {
+      id: debtId,
+      shopId: input.shopId,
+      customerId: input.customerId,
+      saleId: sale.saleId,
+      amountInitial: sale.total,
+      amountRemaining: sale.total,
+      dueDate: input.dueDate,
+      status: "open",
+      deviceId: deviceId(),
+    },
+  };
+  saveManyLocal([...sale.writes, debt], (tx) => {
+    sale.updateStock(tx);
+    recomputeDebtLocal(tx, debtId);
+  });
+  return { saleId: sale.saleId, debtId };
+}
+
+function openDebtsOf(customerId: string) {
+  return db
+    .select()
+    .from(debts)
+    .where(and(eq(debts.customerId, customerId), isNull(debts.deletedAt), sql`${debts.amountRemaining} > 0`))
+    .orderBy(asc(debts.dueDate))
+    .all();
+}
+
+export function customerName(customerId: string): string | null {
+  return db.select({ name: customers.name }).from(customers).where(eq(customers.id, customerId)).get()?.name ?? null;
+}
+
+export function customerRemaining(customerId: string): number {
+  return openDebtsOf(customerId).reduce((s, d) => s + d.amountRemaining, 0);
+}
+
+/**
+ * Paiement reçu d'un client : réparti sur ses dettes. Renvoie les paiements créés et
+ * le reste à payer du client après le paiement.
+ */
+export function recordPayment(input: {
+  shopId: string;
+  customerId: string;
+  amount: number;
+  method: PaymentMethodPaid;
+}): { paymentIds: string[]; remaining: number } {
+  if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error("Montant invalide");
+  const open = openDebtsOf(input.customerId);
+  const parts = allocatePayment(
+    input.amount,
+    open.map((d) => ({ id: d.id, remaining: d.amountRemaining, dueDate: d.dueDate, createdAt: d.createdAt })),
+  );
+  if (parts.length === 0) throw new Error("Aucune dette à payer");
+  const paidAt = nowIso();
+  const writes: LocalWrite[] = parts.map((p) => ({
+    table: "payments",
+    row: { id: newId(), shopId: input.shopId, debtId: p.debtId, amount: p.amount, method: input.method, paidAt, deviceId: deviceId() },
+  }));
+  saveManyLocal(writes, (tx) => {
+    for (const p of parts) recomputeDebtLocal(tx, p.debtId);
+  });
+  return { paymentIds: writes.map((w) => w.row.id), remaining: customerRemaining(input.customerId) };
+}
+
+/** Annule des paiements (bouton « Annuler » juste après l'enregistrement). */
+export function cancelPayments(paymentIds: string[]): void {
+  if (paymentIds.length === 0) return;
+  const originals = db.select().from(payments).where(inArray(payments.id, paymentIds)).all();
+  const already = new Set(
+    db.select({ id: payments.reversesId }).from(payments).where(inArray(payments.reversesId, paymentIds)).all().map((r) => r.id),
+  );
+  const todo = originals.filter((p) => !p.reversesId && !already.has(p.id));
+  if (todo.length === 0) return;
+  saveManyLocal(
+    todo.map<LocalWrite>((p) => ({
+      table: "payments",
+      row: { id: newId(), shopId: p.shopId, debtId: p.debtId, amount: p.amount, method: p.method, paidAt: nowIso(), reversesId: p.id, deviceId: deviceId() },
+    })),
+    (tx) => {
+      for (const p of todo) recomputeDebtLocal(tx, p.debtId);
+    },
+  );
+}
+
+/** Dettes dont l'échéance est passée → « en retard » (sur le téléphone, sans réseau). */
+export function refreshLateLocal(shopId: string, today = todayIso()): void {
+  db.update(debts)
+    .set({ status: "late" })
+    .where(
+      and(
+        eq(debts.shopId, shopId),
+        inArray(debts.status, ["open", "partial"]),
+        sql`${debts.dueDate} IS NOT NULL AND ${debts.dueDate} < ${today}`,
+        sql`${debts.amountRemaining} > 0`,
+      ),
+    )
+    .run();
+}
+
+/** Rappel envoyé par WhatsApp depuis le téléphone du commerçant (journal). */
+export function logWhatsAppReminder(shopId: string, debtId: string): void {
+  saveLocal("reminders", { id: newId(), shopId, debtId, channel: "whatsapp", status: "sent", sentAt: nowIso(), deviceId: deviceId() });
+  db.update(debts).set({ lastReminderAt: nowIso() }).where(eq(debts.id, debtId)).run();
+}
+
+/** Rappel SMS : envoyé par le serveur dès la synchronisation, seulement avec consentement. */
+export function requestSmsReminder(shopId: string, debtId: string): void {
+  saveLocal("reminders", { id: newId(), shopId, debtId, channel: "sms", status: "pending", deviceId: deviceId() });
+}

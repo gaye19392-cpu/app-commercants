@@ -5,9 +5,11 @@ description = "API FastAPI de l'application de gestion pour les petits commerça
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "alembic>=1.20.1",
+    "arq>=0.25.0",
     "asyncpg>=0.32.0",
     "fastapi>=0.165.0",
     "geoalchemy2>=0.21.0",
+    "httpx>=0.29.0",
     "limits>=5.8.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2",

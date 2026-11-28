@@ -12,7 +12,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 1 | Backend : connexion Supabase, synchronisation, socle | ✅ terminée |
 | 2 | Application mobile : navigation, connexion, hors ligne, onboarding | ✅ terminée |
 | 3 | Module 1 : ventes, dépenses, bénéfice | ✅ terminée |
-| 4 | Module 2 : carnet de dettes | à venir |
+| 4 | Module 2 : carnet de dettes | ✅ terminée |
 | 5 | Modules 3 et 4 : stock, reçus PDF | à venir |
 | 6-9 | Boutique en ligne, annuaire, tontine, score, badges, abonnement, publication | après le MVP |
 | 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |

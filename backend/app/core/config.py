@@ -45,6 +45,14 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Rappels SMS (Phase 4). "log" : écrit le SMS dans les journaux sans l'envoyer (dév.).
+    sms_provider: str = "log"  # log | twilio
+    twilio_account_sid: str | None = None
+    twilio_auth_token: str | None = None
+    twilio_messaging_service_sid: str | None = None
+    # Délai minimal entre deux rappels automatiques pour la même dette.
+    reminder_interval_days: int = 3
+
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = []
     timezone: str = "Africa/Dakar"

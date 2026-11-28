@@ -1,0 +1,141 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { HandCoins, MessageCircle, MessageSquareText, Plus } from "lucide-react-native";
+import { useState } from "react";
+import { Linking, View } from "react-native";
+
+import { AppText, Avatar, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
+import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
+import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
+import { reminderText, whatsappLink } from "@/domain/debts";
+import { useTranslation } from "@/i18n";
+import { haptic } from "@/lib/feedback";
+import { formatAmount, formatDay, formatPhone } from "@/lib/format";
+import { useSession } from "@/store/session";
+
+/** Écran 15 · Fiche client : reste à payer, paiement, rappels, historique. */
+export default function CustomerScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const shop = useSession((s) => s.shop!);
+  const card = useCustomerCard(id);
+  const [smsRequested, setSmsRequested] = useState(false);
+  const c = card.customer;
+  if (!c) return <Screen title="" back>{null}</Screen>;
+
+  const pct = card.initial > 0 ? card.paid / card.initial : 0;
+  const canRemind = card.remaining > 0 && card.mainDebtId;
+
+  const whatsapp = async () => {
+    if (!c.phone || !card.mainDebtId) return;
+    await Linking.openURL(whatsappLink(c.phone, reminderText(c.name, shop.name, card.remaining)));
+    logWhatsAppReminder(shop.id, card.mainDebtId);
+  };
+
+  const historyLabel = (h: HistoryItem) => {
+    const amount = h.amount !== null ? formatAmount(h.amount) : "";
+    if (h.kind === "reminder") return t(h.detail === "sms" ? "customer.h_reminder_sms" : "customer.h_reminder_whatsapp");
+    return t(`customer.h_${h.kind}`, { amount });
+  };
+
+  return (
+    <Screen
+      title={c.name}
+      back
+      speech={t("customer.speech", { name: c.name, remaining: formatAmount(card.remaining) })}
+      footer={
+        <Button
+          testID="customer-payment"
+          icon={HandCoins}
+          label={t("customer.payment")}
+          disabled={card.remaining <= 0}
+          onPress={() => router.push({ pathname: "/debt/payment", params: { customerId: c.id } })}
+        />
+      }
+    >
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <Avatar name={c.name} size={48} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="bodyLg" style={{ fontFamily: "Inter_600SemiBold" }}>{c.name}</AppText>
+          {c.phone ? <AppText variant="bodySm" color="textSecondary">{formatPhone(c.phone)}</AppText> : null}
+          {card.status === "late" && card.lateSince ? (
+            <AppText variant="bodySm" color="danger">! {t("customer.late_since", { date: formatDay(card.lateSince) })}</AppText>
+          ) : null}
+        </View>
+      </Card>
+
+      <Card tone="accentSoft" testID="customer-remaining">
+        <AppText variant="bodyMd">{t("customer.remaining")}</AppText>
+        <AppText variant="amountXl" testID="customer-remaining-amount">{formatAmount(card.remaining)}</AppText>
+        <AppText variant="bodySm" color="textSecondary">{t("customer.on_total", { total: formatAmount(card.initial) })}</AppText>
+        <View style={{ marginVertical: 8 }}>
+          <ProgressBar value={pct} />
+        </View>
+        <AppText variant="caption" color="primary">
+          {t("customer.paid_progress", { paid: formatAmount(card.paid), percent: Math.round(pct * 100) })}
+        </AppText>
+      </Card>
+
+      {canRemind ? (
+        <Button
+          testID="customer-whatsapp"
+          variant="soft"
+          icon={MessageCircle}
+          label={t("customer.whatsapp")}
+          disabled={!c.phone}
+          onPress={() => void whatsapp()}
+        />
+      ) : null}
+      {!c.phone ? <AppText variant="bodySm" color="textSecondary">{t("customer.no_phone")}</AppText> : null}
+
+      {c.phone ? (
+        <ListRow
+          label={t("customer.sms_consent")}
+          toggle={{ value: c.smsConsent, onChange: (v) => setSmsConsent(c.id, v) }}
+        />
+      ) : null}
+      {c.phone && c.smsConsent ? <AppText variant="caption" color="textSecondary">{t("customer.sms_consent_hint")}</AppText> : null}
+      {canRemind && c.phone && c.smsConsent ? (
+        smsRequested ? (
+          <Notice icon={MessageSquareText}>{t("customer.sms_requested")}</Notice>
+        ) : (
+          <Button
+            testID="customer-sms"
+            variant="ghost"
+            size="md"
+            icon={MessageSquareText}
+            label={t("customer.sms")}
+            onPress={() => {
+              requestSmsReminder(shop.id, card.mainDebtId!);
+              haptic.success();
+              setSmsRequested(true);
+            }}
+          />
+        )
+      ) : null}
+
+      <AppText variant="h2">{t("customer.history")}</AppText>
+      {card.history.map((h) => (
+        <View key={h.id} style={{ gap: 2 }}>
+          <AppText
+            variant="bodyMd"
+            color={h.kind === "payment" ? "primary" : h.kind === "payment_cancelled" ? "textSecondary" : "text"}
+            style={{ fontFamily: "Inter_600SemiBold" }}
+          >
+            {historyLabel(h)}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            {formatDay(h.at)}
+            {h.kind === "payment" && h.detail ? ` · ${t(`payment.${h.detail}`)}` : ""}
+          </AppText>
+        </View>
+      ))}
+      <Button
+        variant="ghost"
+        size="md"
+        icon={Plus}
+        label={t("customer.new_credit")}
+        onPress={() => router.push({ pathname: "/debt/credit", params: { customerId: c.id } })}
+      />
+    </Screen>
+  );
+}

@@ -10,19 +10,9 @@ import { cancelExpense, cancelSale, recordExpense, recordSale } from "@/data/sal
 import { combineSummary, summaryQueries } from "@/data/reports";
 import { periodRange } from "@/domain/periods";
 
-jest.mock("@/db/client", () => {
-  /* eslint-disable @typescript-eslint/no-require-imports */
-  const Database = require("better-sqlite3");
-  const { drizzle } = require("drizzle-orm/better-sqlite3");
-  const schema = require("@/db/schema");
-  const migrations = require("@/db/migrations").default;
-  /* eslint-enable @typescript-eslint/no-require-imports */
-  const sqlite = new Database(":memory:");
-  for (const sqlText of Object.values(migrations.migrations) as string[]) {
-    sqlite.exec(sqlText.replaceAll("--> statement-breakpoint", ""));
-  }
-  return { db: drizzle(sqlite, { schema }), sqlite, schema, migrations };
-});
+import { clearTables } from "../test-support/memoryDb";
+
+jest.mock("@/db/client", () => require("../test-support/memoryDb").createMemoryDb()); // eslint-disable-line @typescript-eslint/no-require-imports
 jest.mock("@/store/session", () => ({ deviceId: () => "test-device" }));
 // Les hooks React (useLiveQuery) ne servent pas ici : on exécute les requêtes directement.
 jest.mock("drizzle-orm/expo-sqlite", () => ({ useLiveQuery: jest.fn() }));
@@ -40,9 +30,7 @@ const today = () => {
 };
 
 beforeEach(() => {
-  for (const t of ["sales", "sale_items", "expenses", "products", "outbox"]) {
-    (db as unknown as { run: (q: unknown) => void }).run(require("drizzle-orm").sql.raw(`DELETE FROM ${t}`)); // eslint-disable-line @typescript-eslint/no-require-imports
-  }
+  clearTables((jest.requireMock("@/db/client") as { sqlite: { exec: (s: string) => void } }).sqlite);
 });
 
 describe("vente au montant libre (2 touches)", () => {

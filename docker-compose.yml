@@ -1,4 +1,4 @@
-# Backend en local : api + redis (+ worker à partir de la Phase 4).
+# Backend en local : api + worker (rappels) + redis.
 # La base PostgreSQL, l'authentification et le stockage sont fournis par Supabase :
 #   - en ligne : renseignez DATABASE_URL et SUPABASE_* dans .env
 #   - en local : lancez `supabase start` (Supabase CLI), puis utilisez les valeurs affichées
@@ -12,6 +12,19 @@ services:
       RATE_LIMIT_STORAGE_URI: redis://redis:6379/1
     ports:
       - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Tâches planifiées : dettes en retard (00:05), rappels SMS automatiques (09:30),
+  # envoi des SMS en attente (chaque minute, de 8 h à 21 h).
+  worker:
+    build: ./backend
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    command: ["/app/.venv/bin/arq", "app.worker.WorkerSettings"]
     depends_on:
       redis:
         condition: service_healthy

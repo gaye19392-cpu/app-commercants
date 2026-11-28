@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { customers, debts, expenses, products, profile, sales, shops } from "@/db/schema";
+import { customers, debts, expenses, payments, products, profile, sales, shops } from "@/db/schema";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
 
@@ -42,19 +42,29 @@ export function seedDemo(): void {
       ])
       .onConflictDoNothing()
       .run();
+    // [id, nom, montant initial, déjà payé, statut, échéance, téléphone, SMS autorisé]
     const people = [
-      ["c1", "Awa Ndiaye", 15000, "late", "2026-06-10"],
-      ["c2", "Fatou Diop", 12000, "late", "2026-06-11"],
-      ["c3", "Ibrahima Fall", 8000, "late", "2026-06-12"],
-      ["c4", "Moussa Diop", 20000, "partial", "2099-06-18"],
-      ["c5", "Omar Sow", 10000, "open", "2099-06-28"],
+      ["c1", "Awa Ndiaye", 25000, 10000, "late", "2026-06-10", "+221771234567", true],
+      ["c2", "Fatou Diop", 12000, 0, "late", "2026-06-11", "+221781234567", false],
+      ["c3", "Ibrahima Fall", 8000, 0, "late", "2026-06-12", null, false],
+      ["c4", "Moussa Diop", 30000, 10000, "partial", "2099-06-18", null, false],
+      ["c5", "Omar Sow", 10000, 0, "open", "2099-06-28", null, false],
     ] as const;
-    for (const [id, name, remaining, status, due] of people) {
-      tx.insert(customers).values({ ...base, id, name }).onConflictDoNothing().run();
-      tx.insert(debts)
-        .values({ ...base, id: `d-${id}`, customerId: id, amountInitial: remaining * 2, amountRemaining: remaining, status, dueDate: due })
+    for (const [id, name, initial, paid, status, due, phone, consent] of people) {
+      tx.insert(customers)
+        .values({ ...base, id, name, phone, smsConsent: consent, smsConsentAt: consent ? today(7) : null })
         .onConflictDoNothing()
         .run();
+      tx.insert(debts)
+        .values({ ...base, id: `d-${id}`, customerId: id, amountInitial: initial, amountRemaining: initial - paid, status, dueDate: due, createdAt: "2026-06-05T10:00:00.000Z" })
+        .onConflictDoNothing()
+        .run();
+      if (paid > 0) {
+        tx.insert(payments)
+          .values({ ...base, id: `pay-${id}`, debtId: `d-${id}`, amount: paid, method: "wave", paidAt: "2026-06-08T10:00:00.000Z" })
+          .onConflictDoNothing()
+          .run();
+      }
     }
     tx.insert(products)
       .values([
