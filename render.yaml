@@ -1,0 +1,32 @@
+# Déploiement de l'API sur Render (Blueprint) : voir docs/deploiement.md.
+# Seule l'API est déployée (offre gratuite). La base, la connexion et le stockage sont chez
+# Supabase. Le worker des rappels SMS est facultatif (service payant chez Render).
+services:
+  - type: web
+    name: mon-commerce-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      # Supabase > Connect > « Transaction pooler » (port 6543), avec votre mot de passe.
+      - key: DATABASE_URL
+        sync: false
+      # https://<ref>.supabase.co
+      - key: SUPABASE_URL
+        sync: false
+      # Seulement si le projet utilise encore la clé JWT « legacy » (sinon laisser vide).
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      # https://mon-commerce-api.onrender.com (l'adresse donnée par Render)
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: SMS_PROVIDER
+        value: log
+      - key: RATE_LIMIT_STORAGE_URI
+        value: memory://

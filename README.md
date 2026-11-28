@@ -18,6 +18,8 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 7-9 | Tontine, score de confiance, achats groupés, formations, badges, abonnement, publication | à venir |
 | 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |
 
+**Mettre en ligne et tester sur un téléphone : [docs/deploiement.md](docs/deploiement.md).**
+
 Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est dans [docs/architecture.md](docs/architecture.md), et le contrat de l'API dans [docs/api.md](docs/api.md).
 
 ## Organisation

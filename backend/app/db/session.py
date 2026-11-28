@@ -1,5 +1,6 @@
 """Moteur SQLAlchemy asynchrone (asyncpg) et session par requête."""
 
+import uuid
 from collections.abc import AsyncIterator
 from functools import lru_cache
 
@@ -23,7 +24,12 @@ def get_engine() -> AsyncEngine:
     return create_async_engine(
         url,
         poolclass=NullPool,
-        connect_args={"statement_cache_size": 0, "prepared_statement_cache_size": 0},
+        connect_args={
+            "statement_cache_size": 0,
+            "prepared_statement_cache_size": 0,
+            # Noms uniques : évite les collisions de requêtes préparées derrière le pooler.
+            "prepared_statement_name_func": lambda: f"__asyncpg_{uuid.uuid4()}__",
+        },
     )
 
 

@@ -15,4 +15,7 @@ RUN useradd --create-home api && chown -R api /app
 USER api
 
 EXPOSE 8000
-CMD ["/app/.venv/bin/uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# L'hébergeur (Render…) fournit le port dans $PORT ; 8000 en local.
+# --forwarded-allow-ips : derrière le proxy de l'hébergeur, l'adresse IP réelle du client
+# sert à la limitation du débit des pages publiques.
+CMD ["sh", "-c", "exec /app/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips='*'"]
