@@ -42,7 +42,7 @@ cp .env.example .env
 cp .env backend/.env
 ```
 
-2. Activez PostGIS dans Supabase (Database > Extensions > postgis), puis appliquez les migrations :
+2. Créez les tables : dans Supabase, ouvrez **SQL Editor**, collez le contenu de `supabase/schema_initial.sql` et cliquez sur **Run** (détails dans [supabase/README.md](supabase/README.md)). Les migrations suivantes s'appliqueront avec :
 
 ```bash
 cd backend && uv sync && uv run alembic upgrade head

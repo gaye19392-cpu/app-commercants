@@ -1,0 +1,705 @@
+BEGIN;
+
+CREATE TABLE alembic_version (
+    version_num VARCHAR(32) NOT NULL, 
+    CONSTRAINT alembic_version_pkc PRIMARY KEY (version_num)
+);
+
+-- Running upgrade  -> 0001
+
+DO $$ BEGIN IF EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'extensions') THEN CREATE EXTENSION IF NOT EXISTS postgis WITH SCHEMA extensions; ELSE CREATE EXTENSION IF NOT EXISTS postgis; END IF; END $$;;
+
+CREATE SEQUENCE IF NOT EXISTS sync_seq AS BIGINT;
+
+CREATE OR REPLACE FUNCTION bump_sync_seq() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+            NEW.server_seq := nextval('sync_seq');
+            NEW.updated_at := now();
+            RETURN NEW;
+        END;
+        $$;;
+
+CREATE OR REPLACE FUNCTION forbid_financial_update() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+            RAISE EXCEPTION USING
+                MESSAGE = 'Écriture financière immuable (' || TG_TABLE_NAME
+                    || ') : créer une écriture d''annulation',
+                ERRCODE = 'check_violation';
+        END;
+        $$;;
+
+INSERT INTO alembic_version (version_num) VALUES ('0001') RETURNING alembic_version.version_num;
+
+-- Running upgrade 0001 -> 0002
+
+CREATE TABLE audit_log (
+    id BIGSERIAL NOT NULL, 
+    user_id UUID, 
+    action VARCHAR(48) NOT NULL, 
+    details JSONB DEFAULT '{}' NOT NULL, 
+    ip INET, 
+    device_id VARCHAR(64), 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_audit_log PRIMARY KEY (id)
+);
+
+CREATE INDEX ix_audit_log_user_id ON audit_log (user_id);
+
+CREATE TABLE badges (
+    code VARCHAR(32) NOT NULL, 
+    title_fr VARCHAR(80) NOT NULL, 
+    title_wo VARCHAR(80), 
+    rule JSONB NOT NULL, 
+    CONSTRAINT pk_badges PRIMARY KEY (code)
+);
+
+CREATE TABLE trainings (
+    id UUID NOT NULL, 
+    title_fr VARCHAR(120) NOT NULL, 
+    title_wo VARCHAR(120), 
+    audio_url_fr TEXT, 
+    audio_url_wo TEXT, 
+    duration_s INTEGER NOT NULL, 
+    category VARCHAR(24) NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_trainings PRIMARY KEY (id)
+);
+
+CREATE TABLE users (
+    id UUID NOT NULL, 
+    auth_user_id UUID NOT NULL, 
+    phone VARCHAR(16), 
+    email VARCHAR(320), 
+    full_name VARCHAR(120), 
+    avatar_url TEXT, 
+    auth_providers VARCHAR(16)[] DEFAULT '{}' NOT NULL, 
+    language VARCHAR(4) DEFAULT 'fr' NOT NULL, 
+    usage_mode VARCHAR(8) DEFAULT 'icons' NOT NULL, 
+    main_difficulty VARCHAR(16), 
+    consent_version VARCHAR(16), 
+    consent_at TIMESTAMP WITH TIME ZONE, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_users PRIMARY KEY (id), 
+    CONSTRAINT ck_users_language_valid CHECK (language IN ('fr', 'wo', 'both')), 
+    CONSTRAINT ck_users_main_difficulty_valid CHECK (main_difficulty IN ('debts', 'profit', 'stock', 'customers', 'financing')), 
+    CONSTRAINT ck_users_phone_e164 CHECK (phone IS NULL OR phone ~ '^\+[0-9]{8,15}$'), 
+    CONSTRAINT ck_users_usage_mode_valid CHECK (usage_mode IN ('icons', 'voice', 'text')), 
+    CONSTRAINT uq_users_auth_user_id UNIQUE (auth_user_id), 
+    CONSTRAINT uq_users_phone UNIQUE (phone)
+);
+
+CREATE TABLE devices (
+    id VARCHAR(64) NOT NULL, 
+    user_id UUID NOT NULL, 
+    platform VARCHAR(8) NOT NULL, 
+    app_version VARCHAR(16), 
+    push_token TEXT, 
+    last_seen_at TIMESTAMP WITH TIME ZONE, 
+    last_pull_cursor BIGINT DEFAULT 0 NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_devices PRIMARY KEY (id), 
+    CONSTRAINT fk_devices_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_devices_user_id ON devices (user_id);
+
+CREATE TABLE notifications (
+    id UUID NOT NULL, 
+    user_id UUID NOT NULL, 
+    type VARCHAR(32) NOT NULL, 
+    payload JSONB DEFAULT '{}' NOT NULL, 
+    read_at TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_notifications PRIMARY KEY (id), 
+    CONSTRAINT fk_notifications_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_notifications_user_id ON notifications (user_id);
+
+CREATE TABLE shops (
+    id UUID NOT NULL, 
+    owner_id UUID NOT NULL, 
+    name VARCHAR(80) NOT NULL, 
+    activity_type VARCHAR(16) NOT NULL, 
+    zone VARCHAR(80), 
+    city VARCHAR(80), 
+    location geography(POINT,4326), 
+    employees_count INTEGER DEFAULT 0 NOT NULL, 
+    is_public BOOLEAN DEFAULT false NOT NULL, 
+    slug VARCHAR(64), 
+    currency VARCHAR(3) DEFAULT 'XOF' NOT NULL, 
+    phone VARCHAR(16), 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_shops PRIMARY KEY (id), 
+    CONSTRAINT ck_shops_activity_type_valid CHECK (activity_type IN ('food', 'clothing', 'tailoring', 'restaurant', 'phones', 'services', 'other')), 
+    CONSTRAINT ck_shops_employees_count_positive CHECK (employees_count >= 0), 
+    CONSTRAINT fk_shops_owner_id_users FOREIGN KEY(owner_id) REFERENCES users (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_shops_slug UNIQUE (slug)
+);
+
+CREATE INDEX ix_shops_location ON shops USING gist (location);
+
+CREATE INDEX ix_shops_owner_id ON shops (owner_id);
+
+CREATE TABLE subscriptions (
+    id UUID NOT NULL, 
+    user_id UUID NOT NULL, 
+    plan VARCHAR(8) DEFAULT 'free' NOT NULL, 
+    status VARCHAR(16) NOT NULL, 
+    provider VARCHAR(16), 
+    provider_ref VARCHAR(128), 
+    current_period_end TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_subscriptions PRIMARY KEY (id), 
+    CONSTRAINT ck_subscriptions_plan_valid CHECK (plan IN ('free', 'premium')), 
+    CONSTRAINT fk_subscriptions_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_subscriptions_user_id ON subscriptions (user_id);
+
+CREATE TABLE training_progress (
+    id UUID NOT NULL, 
+    user_id UUID NOT NULL, 
+    training_id UUID NOT NULL, 
+    position_s INTEGER DEFAULT 0 NOT NULL, 
+    completed_at TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_training_progress PRIMARY KEY (id), 
+    CONSTRAINT fk_training_progress_training_id_trainings FOREIGN KEY(training_id) REFERENCES trainings (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_training_progress_user_id_users FOREIGN KEY(user_id) REFERENCES users (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_training_progress_user_id_training_id UNIQUE (user_id, training_id)
+);
+
+CREATE TABLE customers (
+    name VARCHAR(80) NOT NULL, 
+    phone VARCHAR(16), 
+    sms_consent BOOLEAN DEFAULT false NOT NULL, 
+    sms_consent_at TIMESTAMP WITH TIME ZONE, 
+    notes TEXT, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_customers PRIMARY KEY (id), 
+    CONSTRAINT fk_customers_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_customers_shop_seq ON customers (shop_id, server_seq);
+
+CREATE TABLE expenses (
+    amount BIGINT NOT NULL, 
+    category VARCHAR(16) NOT NULL, 
+    wallet VARCHAR(8) DEFAULT 'business' NOT NULL, 
+    spent_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    note VARCHAR(200), 
+    reverses_id UUID, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_expenses PRIMARY KEY (id), 
+    CONSTRAINT ck_expenses_category_valid CHECK (category IN ('goods', 'transport', 'rent', 'electricity', 'salary', 'food', 'school', 'other')), 
+    CONSTRAINT ck_expenses_wallet_valid CHECK (wallet IN ('business', 'personal')), 
+    CONSTRAINT ck_expenses_amount_positive CHECK (amount > 0), 
+    CONSTRAINT fk_expenses_reverses_id_expenses FOREIGN KEY(reverses_id) REFERENCES expenses (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_expenses_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_expenses_reverses_id UNIQUE (reverses_id)
+);
+
+CREATE INDEX ix_expenses_shop_seq ON expenses (shop_id, server_seq);
+
+CREATE INDEX ix_expenses_shop_spent_at ON expenses (shop_id, spent_at);
+
+CREATE TABLE goals (
+    type VARCHAR(24) NOT NULL, 
+    target INTEGER NOT NULL, 
+    period VARCHAR(8) NOT NULL, 
+    progress INTEGER DEFAULT 0 NOT NULL, 
+    note TEXT, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_goals PRIMARY KEY (id), 
+    CONSTRAINT fk_goals_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_goals_shop_seq ON goals (shop_id, server_seq);
+
+CREATE TABLE group_orders (
+    id UUID NOT NULL, 
+    organizer_shop_id UUID NOT NULL, 
+    product_label VARCHAR(80) NOT NULL, 
+    target_price BIGINT NOT NULL, 
+    target_qty INTEGER NOT NULL, 
+    deadline DATE NOT NULL, 
+    status VARCHAR(12) DEFAULT 'open' NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_group_orders PRIMARY KEY (id), 
+    CONSTRAINT fk_group_orders_organizer_shop_id_shops FOREIGN KEY(organizer_shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_group_orders_organizer_shop_id ON group_orders (organizer_shop_id);
+
+CREATE TABLE products (
+    name VARCHAR(80) NOT NULL, 
+    category VARCHAR(40), 
+    buy_price BIGINT DEFAULT 0 NOT NULL, 
+    sell_price BIGINT NOT NULL, 
+    stock_qty INTEGER DEFAULT 0 NOT NULL, 
+    low_stock_threshold INTEGER DEFAULT 0 NOT NULL, 
+    unit VARCHAR(16), 
+    photo_url TEXT, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_products PRIMARY KEY (id), 
+    CONSTRAINT ck_products_prices_positive CHECK (buy_price >= 0 AND sell_price >= 0), 
+    CONSTRAINT ck_products_threshold_positive CHECK (low_stock_threshold >= 0), 
+    CONSTRAINT fk_products_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_products_shop_seq ON products (shop_id, server_seq);
+
+CREATE TABLE shop_badges (
+    id UUID NOT NULL, 
+    shop_id UUID NOT NULL, 
+    badge_code VARCHAR(32) NOT NULL, 
+    earned_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_shop_badges PRIMARY KEY (id), 
+    CONSTRAINT fk_shop_badges_badge_code_badges FOREIGN KEY(badge_code) REFERENCES badges (code) ON DELETE CASCADE, 
+    CONSTRAINT fk_shop_badges_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_shop_badges_shop_id_badge_code UNIQUE (shop_id, badge_code)
+);
+
+CREATE TABLE sync_batches (
+    batch_id UUID NOT NULL, 
+    shop_id UUID NOT NULL, 
+    device_id VARCHAR(64) NOT NULL, 
+    result JSONB NOT NULL, 
+    received_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_sync_batches PRIMARY KEY (batch_id), 
+    CONSTRAINT fk_sync_batches_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_sync_batches_shop_id ON sync_batches (shop_id);
+
+CREATE TABLE tontines (
+    name VARCHAR(80) NOT NULL, 
+    contribution_amount BIGINT NOT NULL, 
+    frequency VARCHAR(8) NOT NULL, 
+    start_date DATE NOT NULL, 
+    status VARCHAR(12) DEFAULT 'active' NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_tontines PRIMARY KEY (id), 
+    CONSTRAINT ck_tontines_frequency_valid CHECK (frequency IN ('daily', 'weekly', 'monthly')), 
+    CONSTRAINT ck_tontines_amount_positive CHECK (contribution_amount > 0), 
+    CONSTRAINT fk_tontines_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_tontines_shop_seq ON tontines (shop_id, server_seq);
+
+CREATE TABLE trust_scores (
+    id UUID NOT NULL, 
+    shop_id UUID NOT NULL, 
+    score INTEGER NOT NULL, 
+    level VARCHAR(16) NOT NULL, 
+    factors JSONB NOT NULL, 
+    computed_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    shared_with_consent BOOLEAN DEFAULT false NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_trust_scores PRIMARY KEY (id), 
+    CONSTRAINT ck_trust_scores_score_range CHECK (score BETWEEN 0 AND 100), 
+    CONSTRAINT fk_trust_scores_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_trust_scores_shop_id ON trust_scores (shop_id);
+
+CREATE TABLE group_order_participants (
+    id UUID NOT NULL, 
+    group_order_id UUID NOT NULL, 
+    shop_id UUID NOT NULL, 
+    qty INTEGER NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_group_order_participants PRIMARY KEY (id), 
+    CONSTRAINT fk_group_order_participants_group_order_id_group_orders FOREIGN KEY(group_order_id) REFERENCES group_orders (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_group_order_participants_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_group_order_participants_group_order_id_shop_id UNIQUE (group_order_id, shop_id)
+);
+
+CREATE TABLE sales (
+    customer_id UUID, 
+    total BIGINT NOT NULL, 
+    payment_method VARCHAR(16) NOT NULL, 
+    sold_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    note VARCHAR(200), 
+    reverses_id UUID, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_sales PRIMARY KEY (id), 
+    CONSTRAINT ck_sales_payment_method_valid CHECK (payment_method IN ('cash', 'wave', 'orange_money', 'credit')), 
+    CONSTRAINT ck_sales_total_positive CHECK (total >= 0), 
+    CONSTRAINT fk_sales_customer_id_customers FOREIGN KEY(customer_id) REFERENCES customers (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_sales_reverses_id_sales FOREIGN KEY(reverses_id) REFERENCES sales (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_sales_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_sales_reverses_id UNIQUE (reverses_id)
+);
+
+CREATE INDEX ix_sales_shop_seq ON sales (shop_id, server_seq);
+
+CREATE INDEX ix_sales_shop_sold_at ON sales (shop_id, sold_at);
+
+CREATE TABLE tontine_members (
+    tontine_id UUID NOT NULL, 
+    name VARCHAR(80) NOT NULL, 
+    phone VARCHAR(16), 
+    turn_order INTEGER NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_tontine_members PRIMARY KEY (id), 
+    CONSTRAINT fk_tontine_members_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_tontine_members_tontine_id_tontines FOREIGN KEY(tontine_id) REFERENCES tontines (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_tontine_members_shop_seq ON tontine_members (shop_id, server_seq);
+
+CREATE INDEX ix_tontine_members_tontine_id ON tontine_members (tontine_id);
+
+CREATE TABLE contributions (
+    member_id UUID NOT NULL, 
+    round_no INTEGER NOT NULL, 
+    amount BIGINT NOT NULL, 
+    due_date DATE NOT NULL, 
+    paid_at TIMESTAMP WITH TIME ZONE, 
+    status VARCHAR(8) DEFAULT 'due' NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_contributions PRIMARY KEY (id), 
+    CONSTRAINT fk_contributions_member_id_tontine_members FOREIGN KEY(member_id) REFERENCES tontine_members (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_contributions_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_contributions_member_id_round_no UNIQUE (member_id, round_no)
+);
+
+CREATE INDEX ix_contributions_shop_seq ON contributions (shop_id, server_seq);
+
+CREATE TABLE debts (
+    customer_id UUID NOT NULL, 
+    sale_id UUID, 
+    amount_initial BIGINT NOT NULL, 
+    amount_remaining BIGINT NOT NULL, 
+    due_date DATE, 
+    status VARCHAR(8) DEFAULT 'open' NOT NULL, 
+    last_reminder_at TIMESTAMP WITH TIME ZONE, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_debts PRIMARY KEY (id), 
+    CONSTRAINT ck_debts_status_valid CHECK (status IN ('open', 'partial', 'paid', 'late')), 
+    CONSTRAINT ck_debts_amounts_coherent CHECK (amount_initial > 0 AND amount_remaining >= 0 AND amount_remaining <= amount_initial), 
+    CONSTRAINT fk_debts_customer_id_customers FOREIGN KEY(customer_id) REFERENCES customers (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_debts_sale_id_sales FOREIGN KEY(sale_id) REFERENCES sales (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_debts_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_debts_customer_id ON debts (customer_id);
+
+CREATE INDEX ix_debts_shop_seq ON debts (shop_id, server_seq);
+
+CREATE INDEX ix_debts_shop_status_due ON debts (shop_id, status, due_date);
+
+CREATE TABLE receipts (
+    sale_id UUID NOT NULL, 
+    number VARCHAR(24) NOT NULL, 
+    pdf_path TEXT, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_receipts PRIMARY KEY (id), 
+    CONSTRAINT fk_receipts_sale_id_sales FOREIGN KEY(sale_id) REFERENCES sales (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_receipts_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_receipts_sale_id ON receipts (sale_id);
+
+CREATE INDEX ix_receipts_shop_number ON receipts (shop_id, number);
+
+CREATE INDEX ix_receipts_shop_seq ON receipts (shop_id, server_seq);
+
+CREATE TABLE sale_items (
+    sale_id UUID NOT NULL, 
+    product_id UUID, 
+    label VARCHAR(80) NOT NULL, 
+    qty INTEGER NOT NULL, 
+    unit_price BIGINT NOT NULL, 
+    unit_cost BIGINT DEFAULT 0 NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_sale_items PRIMARY KEY (id), 
+    CONSTRAINT ck_sale_items_qty_price_positive CHECK (qty > 0 AND unit_price >= 0), 
+    CONSTRAINT fk_sale_items_product_id_products FOREIGN KEY(product_id) REFERENCES products (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_sale_items_sale_id_sales FOREIGN KEY(sale_id) REFERENCES sales (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_sale_items_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_sale_items_sale_id ON sale_items (sale_id);
+
+CREATE INDEX ix_sale_items_shop_seq ON sale_items (shop_id, server_seq);
+
+CREATE TABLE payments (
+    debt_id UUID NOT NULL, 
+    amount BIGINT NOT NULL, 
+    method VARCHAR(16) NOT NULL, 
+    paid_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    reverses_id UUID, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_payments PRIMARY KEY (id), 
+    CONSTRAINT ck_payments_method_valid CHECK (method IN ('cash', 'wave', 'orange_money')), 
+    CONSTRAINT ck_payments_amount_positive CHECK (amount > 0), 
+    CONSTRAINT fk_payments_debt_id_debts FOREIGN KEY(debt_id) REFERENCES debts (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_payments_reverses_id_payments FOREIGN KEY(reverses_id) REFERENCES payments (id) ON DELETE RESTRICT, 
+    CONSTRAINT fk_payments_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_payments_reverses_id UNIQUE (reverses_id)
+);
+
+CREATE INDEX ix_payments_debt_id ON payments (debt_id);
+
+CREATE INDEX ix_payments_shop_seq ON payments (shop_id, server_seq);
+
+CREATE TABLE reminders (
+    debt_id UUID NOT NULL, 
+    channel VARCHAR(8) NOT NULL, 
+    status VARCHAR(24) DEFAULT 'pending' NOT NULL, 
+    sent_at TIMESTAMP WITH TIME ZONE, 
+    provider_ref VARCHAR(128), 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_reminders PRIMARY KEY (id), 
+    CONSTRAINT ck_reminders_channel_valid CHECK (channel IN ('sms', 'whatsapp')), 
+    CONSTRAINT ck_reminders_status_valid CHECK (status IN ('pending', 'sent', 'failed', 'skipped_no_consent')), 
+    CONSTRAINT fk_reminders_debt_id_debts FOREIGN KEY(debt_id) REFERENCES debts (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_reminders_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_reminders_debt_id ON reminders (debt_id);
+
+CREATE INDEX ix_reminders_shop_seq ON reminders (shop_id, server_seq);
+
+CREATE INDEX ix_reminders_status ON reminders (status);
+
+UPDATE alembic_version SET version_num='0002' WHERE alembic_version.version_num = '0001';
+
+-- Running upgrade 0002 -> 0003
+
+CREATE OR REPLACE FUNCTION forbid_financial_update() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN
+            IF pg_trigger_depth() > 1 THEN
+                NEW.server_seq := nextval('sync_seq');
+                RETURN NEW;
+            END IF;
+            RAISE EXCEPTION USING
+                MESSAGE = 'Écriture financière immuable (' || TG_TABLE_NAME
+                    || ') : créer une écriture d''annulation',
+                ERRCODE = 'check_violation';
+        END;
+        $$;;
+
+CREATE TRIGGER trg_products_sync_seq BEFORE UPDATE ON products FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_customers_sync_seq BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_debts_sync_seq BEFORE UPDATE ON debts FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_reminders_sync_seq BEFORE UPDATE ON reminders FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_receipts_sync_seq BEFORE UPDATE ON receipts FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_tontines_sync_seq BEFORE UPDATE ON tontines FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_tontine_members_sync_seq BEFORE UPDATE ON tontine_members FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_contributions_sync_seq BEFORE UPDATE ON contributions FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_goals_sync_seq BEFORE UPDATE ON goals FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+CREATE TRIGGER trg_sales_immutable BEFORE UPDATE ON sales FOR EACH ROW EXECUTE FUNCTION forbid_financial_update();
+
+CREATE TRIGGER trg_sale_items_immutable BEFORE UPDATE ON sale_items FOR EACH ROW EXECUTE FUNCTION forbid_financial_update();
+
+CREATE TRIGGER trg_expenses_immutable BEFORE UPDATE ON expenses FOR EACH ROW EXECUTE FUNCTION forbid_financial_update();
+
+CREATE TRIGGER trg_payments_immutable BEFORE UPDATE ON payments FOR EACH ROW EXECUTE FUNCTION forbid_financial_update();
+
+CREATE OR REPLACE FUNCTION touch_updated_at() RETURNS trigger
+        LANGUAGE plpgsql AS $$
+        BEGIN NEW.updated_at := now(); RETURN NEW; END;
+        $$;;
+
+CREATE TRIGGER trg_users_updated_at BEFORE UPDATE ON users FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+CREATE TRIGGER trg_shops_updated_at BEFORE UPDATE ON shops FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+CREATE TRIGGER trg_devices_updated_at BEFORE UPDATE ON devices FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+CREATE TRIGGER trg_subscriptions_updated_at BEFORE UPDATE ON subscriptions FOR EACH ROW EXECUTE FUNCTION touch_updated_at();
+
+ALTER TABLE users ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE shops ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE devices ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE subscriptions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE notifications ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE audit_log ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE sync_batches ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE customers ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE debts ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE reminders ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE receipts ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE tontines ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE tontine_members ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE contributions ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE goals ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE sales ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE sale_items ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE expenses ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE payments ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE trust_scores ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE group_orders ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE group_order_participants ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE trainings ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE training_progress ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE badges ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE shop_badges ENABLE ROW LEVEL SECURITY;
+
+ALTER TABLE alembic_version ENABLE ROW LEVEL SECURITY;
+
+DO $$
+        DECLARE r text;
+        BEGIN
+            FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ' || quote_ident(r);
+                    EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ' || quote_ident(r);
+                    EXECUTE 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM ' || quote_ident(r);
+                END IF;
+            END LOOP;
+        END $$;;
+
+UPDATE alembic_version SET version_num='0003' WHERE alembic_version.version_num = '0002';
+
+COMMIT;
+

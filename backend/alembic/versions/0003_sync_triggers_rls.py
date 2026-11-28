@@ -62,8 +62,10 @@ def upgrade() -> None:
                 NEW.server_seq := nextval('sync_seq');
                 RETURN NEW;
             END IF;
-            RAISE EXCEPTION 'Écriture financière immuable (%): créer une écriture d''annulation',
-                TG_TABLE_NAME USING ERRCODE = 'check_violation';
+            RAISE EXCEPTION USING
+                MESSAGE = 'Écriture financière immuable (' || TG_TABLE_NAME
+                    || ') : créer une écriture d''annulation',
+                ERRCODE = 'check_violation';
         END;
         $$;
         """
@@ -105,9 +107,9 @@ def upgrade() -> None:
         BEGIN
             FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
                 IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
-                    EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', r);
-                    EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', r);
-                    EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', r);
+                    EXECUTE 'REVOKE ALL ON ALL TABLES IN SCHEMA public FROM ' || quote_ident(r);
+                    EXECUTE 'REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM ' || quote_ident(r);
+                    EXECUTE 'REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM ' || quote_ident(r);
                 END IF;
             END LOOP;
         END $$;

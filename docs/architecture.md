@@ -24,6 +24,7 @@ app-commercants/
 ├── design/
 │   ├── tokens.json              source unique des couleurs, typographies, espacements
 │   └── figma/                   captures des maquettes Figma
+├── supabase/schema_initial.sql  script complet à coller dans le SQL Editor de Supabase
 ├── docs/architecture.md         ce document
 ├── docker-compose.yml           api + redis + worker (la base et le stockage sont chez Supabase)
 ├── .env.example
@@ -292,6 +293,6 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 ## 8. Limites connues de la Phase 0
 
 - Aucun module métier n'est codé (conforme au découpage) : seule la route `/health` répond.
-- Les migrations ont été testées sur PostgreSQL 16 + PostGIS en local, pas encore sur un projet Supabase réel (à faire au début de la Phase 1).
+- Les migrations ont été testées sur PostgreSQL 16 + PostGIS en local et sur une base qui reproduit Supabase (schéma `extensions`, rôles `anon` et `authenticated`). L'installation sur le vrai projet se fait avec `supabase/schema_initial.sql`.
 - Les libellés wolof sont encore des « [wolof] » provisoires, à faire valider par un locuteur natif.
 - Le schéma de la Marketplace n'est pas encore conçu.

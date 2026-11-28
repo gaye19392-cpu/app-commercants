@@ -43,8 +43,10 @@ def upgrade() -> None:
         CREATE OR REPLACE FUNCTION forbid_financial_update() RETURNS trigger
         LANGUAGE plpgsql AS $$
         BEGIN
-            RAISE EXCEPTION 'Écriture financière immuable (%): créer une écriture d''annulation',
-                TG_TABLE_NAME USING ERRCODE = 'check_violation';
+            RAISE EXCEPTION USING
+                MESSAGE = 'Écriture financière immuable (' || TG_TABLE_NAME
+                    || ') : créer une écriture d''annulation',
+                ERRCODE = 'check_violation';
         END;
         $$;
         """
