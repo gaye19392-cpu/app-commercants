@@ -2,7 +2,7 @@
  * Client HTTP de l'API FastAPI : jeton Supabase, erreurs normalisées, délai maximal,
  * nouvelle tentative unique après rafraîchissement de la session si le jeton a expiré.
  */
-import type { BootstrapOut, DirectoryEntry, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
+import type { BootstrapOut, DirectoryEntry, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -81,6 +81,10 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     createShop: (shop: ShopCreate) => request<ShopOut>("POST", "/shops", shop),
     getShop: (id: string) => request<ShopOut>("GET", `/shops/${encodeURIComponent(id)}`),
     updateShop: (id: string, patch: ShopUpdate) => request<ShopOut>("PATCH", `/shops/${encodeURIComponent(id)}`, patch),
+    computeTrustScore: (shopId: string) =>
+      request<TrustScore>("POST", `/reports/trust-score?shop_id=${encodeURIComponent(shopId)}`),
+    setTrustConsent: (scoreId: string, shopId: string, shared: boolean) =>
+      request<TrustScore>("PUT", `/reports/trust-score/${encodeURIComponent(scoreId)}/consent?shop_id=${encodeURIComponent(shopId)}`, { shared }),
     /** Annuaire : public, sans connexion. */
     directory: (q: { lat: number; lng: number; radiusKm: number; activity?: string | null }) =>
       request<DirectoryEntry[]>("GET", `/directory?${directoryQuery(q)}`, undefined, false, false),

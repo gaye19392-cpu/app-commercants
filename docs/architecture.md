@@ -359,3 +359,16 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Position** | Le bouton « Utiliser ma position » prend une position de précision moyenne. Le serveur l'arrondit à environ 500 m à l'enregistrement, et l'annuaire n'affiche que des distances arrondies aux 100 m supérieurs. Le commerçant peut retirer sa position à tout moment. |
 | **Annuaire** | Recherche PostGIS (`ST_DWithin` puis tri par `ST_Distance`) sur les boutiques publiques qui ont une position, avec un filtre par activité et un rayon de 1, 5 ou 20 km. Elle est publique : les clients pourront la consulter sans compte. |
 | **Photos** | La page publique affiche des produits sans photo : les photos restent sur le téléphone (voir Phase 5). |
+
+## 14. Phase 7 : modules 7 et 8 (tontine, score de confiance)
+
+| Sujet | Décision |
+|---|---|
+| **Tontine : principe** | N membres, donc N tours. Au tour k, chaque membre cotise et le membre d'ordre k reçoit la cagnotte. L'échéance du tour k est la date de début plus k − 1 jours, semaines ou mois (le 31 devient le dernier jour des mois plus courts). |
+| **Tontine : cotisations** | Un toucher sur un membre note sa cotisation, un deuxième l'annule. Tout fonctionne sans internet. L'identifiant d'une cotisation est calculé à partir du membre et du tour (empreinte SHA-256 au format UUID) : deux téléphones qui notent la même cotisation écrivent la même ligne, donc jamais de double comptage. |
+| **Tontine : transparence** | Une cotisation non payée après son échéance est marquée « en retard ». Les retards des tours passés restent visibles. Rappel individuel par WhatsApp. Le bouton « Partager le récapitulatif » envoie au groupe WhatsApp le tour, le bénéficiaire, le montant collecté et l'état de chaque membre (✅, ❗ ou ⏳). |
+| **Score : où il est calculé** | Sur le serveur, à partir des données synchronisées : un score calculé sur le téléphone pourrait être modifié, ce qui lui ôterait toute valeur pour un organisme de crédit. L'application synchronise d'abord, puis demande le calcul. Le dernier résultat reste affiché sans internet. |
+| **Score : explication** | 5 facteurs, chacun avec ses points, son maximum, le détail du calcul en langage simple et un conseil pour progresser. Arrondi à la demi supérieure. L'algorithme est testé facteur par facteur. |
+| **Score : consentement** | Rien n'est partagé par défaut. Avec l'accord explicite du commerçant, le rapport PDF (imprimé sur le téléphone) contient un lien de vérification `/v/{id}`. Dès que l'accord est retiré, ce lien n'affiche plus rien : l'accord est vraiment révocable, même après l'envoi du PDF. |
+| **Avertissement** | « Ce n'est pas une décision de crédit » figure sur l'écran, dans le PDF et sur la page de vérification. |
+| **Mode démonstration** | Un score d'exemple (68/100), clairement indiqué comme exemple, et une tontine de 5 membres. |

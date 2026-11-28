@@ -30,3 +30,29 @@ class SummaryOut(BaseModel):
     debts_late: int
     top_products: list[TopProduct]
     daily: list[DailyPoint] = Field(description="Les 7 derniers jours, aujourd'hui inclus")
+
+
+class TrustFactorOut(BaseModel):
+    key: str
+    label: str
+    points: int
+    max_points: int
+    detail: str
+    tip: str
+
+
+class TrustScoreOut(BaseModel):
+    id: str
+    score: int = Field(ge=0, le=100)
+    level: str
+    factors: list[TrustFactorOut]
+    computed_at: str
+    shared_with_consent: bool
+    verify_url: str | None = Field(description="Lien de vérification, seulement pendant le partage")
+    disclaimer: str = (
+        "Ce score résume l'activité notée dans l'application. Ce n'est pas une décision de crédit."
+    )
+
+
+class ConsentIn(BaseModel):
+    shared: bool

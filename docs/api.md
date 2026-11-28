@@ -82,6 +82,16 @@ Une vente ou une dépense annulée ne compte pas, et son écriture d'annulation 
 
 Ce qui est publié : le nom, l'activité, le quartier et le téléphone de la boutique, ses produits, leurs prix de vente et leur disponibilité. Ce qui ne l'est jamais : les prix d'achat, les quantités, les ventes, les dettes, la position exacte. `ShopOut.public_url` donne le lien de la boutique quand elle est publique. Ces routes sont limitées à 60 requêtes par minute et par adresse IP.
 
+## Score de confiance
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| POST | `/reports/trust-score?shop_id=…` | Calcule et enregistre le score (0 à 100) avec ses 5 facteurs expliqués : points, maximum, détail et conseil pour progresser. |
+| PUT | `/reports/trust-score/{id}/consent?shop_id=…` | `{"shared": true}` donne l'accord de partage, `false` le retire. L'action est notée dans le journal d'audit. |
+| GET | `/v/{id}` | Page publique de vérification, visible **uniquement** tant que l'accord est donné (404 sinon). |
+
+Pondérations : régularité de saisie 30, ancienneté 15, volume 20, remboursements des clients 20 (note neutre de 10 sans dette échue), suivi des dépenses 15. Niveaux : moins de 40 « à construire », 40 à 69 « bon », 70 et plus « très bon ». Ce n'est pas une décision de crédit.
+
 ## Synchronisation
 
 ### `POST /sync/push`

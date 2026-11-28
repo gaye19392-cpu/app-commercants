@@ -62,6 +62,10 @@ function Navigator() {
           <Stack.Screen name="receipt/[saleId]" />
           <Stack.Screen name="online-shop" />
           <Stack.Screen name="directory" />
+          <Stack.Screen name="tontine/index" />
+          <Stack.Screen name="tontine/new" />
+          <Stack.Screen name="tontine/[id]" />
+          <Stack.Screen name="trust-score" />
         </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
       </Stack>

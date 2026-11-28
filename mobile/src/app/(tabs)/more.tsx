@@ -23,8 +23,6 @@ import { syncNow } from "@/sync/controller";
 import { useTheme } from "@/theme";
 
 const FUTURE: { key: string; icon: LucideIcon }[] = [
-  { key: "tontine", icon: HandCoins },
-  { key: "trust_score", icon: Gauge },
   { key: "trainings", icon: BookOpen },
   { key: "badges", icon: Award },
 ];
@@ -79,6 +77,8 @@ export default function MoreScreen() {
         <AppText variant="h2">{t("more.my_business")}</AppText>
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} />
+        <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} />
+        <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} />
         {FUTURE.map((f) => (
           <ListRow key={f.key} icon={f.icon} label={t(`more.${f.key}`)} value={t("common.soon")} />
         ))}

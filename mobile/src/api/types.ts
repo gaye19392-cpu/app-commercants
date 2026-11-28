@@ -69,6 +69,18 @@ export type DirectoryEntry = {
   whatsapp_url: string | null;
 };
 
+export type TrustFactor = { key: string; label: string; points: number; max_points: number; detail: string; tip: string };
+export type TrustScore = {
+  id: string;
+  score: number;
+  level: string;
+  factors: TrustFactor[];
+  computed_at: string;
+  shared_with_consent: boolean;
+  verify_url: string | null;
+  disclaimer: string;
+};
+
 export type SyncChange = {
   table: string;
   op: "upsert" | "delete";

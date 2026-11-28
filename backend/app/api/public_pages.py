@@ -1,5 +1,6 @@
 """Pages publiques (sans connexion) : boutique en ligne et API de l'annuaire."""
 
+import uuid
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -12,6 +13,8 @@ from app.api.deps import SessionDep
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import rate_limit_ip
+from app.models import Shop, TrustScore
+from app.services.debts import DAKAR
 from app.services.public import PublicProduct, directory, get_public_shop, whatsapp_link
 
 settings = get_settings()
@@ -142,3 +145,34 @@ async def search_directory(
         )
         for e in await directory(session, lat, lng, radius_km, activity)
     ]
+
+
+@pages.get(
+    "/v/{score_id}",
+    response_class=HTMLResponse,
+    summary="Vérifier un rapport de confiance",
+    include_in_schema=False,
+)
+async def verify_trust_report(score_id: str, request: Request, session: SessionDep) -> HTMLResponse:
+    """Page de vérification pour un organisme de microcrédit : visible UNIQUEMENT tant que le
+    commerçant partage son rapport. Dès qu'il retire son accord, la page n'affiche plus rien."""
+    row = None
+    try:
+        row = await session.get(TrustScore, uuid.UUID(score_id))
+    except ValueError:
+        row = None
+    if row is None or not row.shared_with_consent:
+        return templates.TemplateResponse(request, "not_shared.html", status_code=404)
+    shop = await session.get(Shop, row.shop_id)
+    response = templates.TemplateResponse(
+        request,
+        "verify.html",
+        {
+            "row": row,
+            "shop": shop,
+            "factors": row.factors["factors"],
+            "date": row.computed_at.astimezone(DAKAR).strftime("%d/%m/%Y"),
+        },
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response

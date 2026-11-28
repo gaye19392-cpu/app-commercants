@@ -4,7 +4,9 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { customers, debts, expenses, payments, products, profile, sales, shops } from "@/db/schema";
+import { contributions, customers, debts, expenses, payments, products, profile, sales, shops, tontineMembers, tontines } from "@/db/schema";
+import { addDays, todayIso } from "@/domain/debts";
+import { contributionId, dueDates } from "@/domain/tontine";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
 
@@ -76,6 +78,29 @@ export function seedDemo(): void {
       ])
       .onConflictDoNothing()
       .run();
+    // Tontine hebdomadaire commencée il y a 10 jours : tour 2 en cours.
+    const start = addDays(todayIso(), -10);
+    tx.insert(tontines)
+      .values({ ...base, id: "t1", name: "Tontine du marché", contributionAmount: 5000, frequency: "weekly", startDate: start })
+      .onConflictDoNothing()
+      .run();
+    const names = ["Awa Ndiaye", "Fatou Diop", "Mariama Ba", "Ndèye Sarr", "Moussa Diop"];
+    names.forEach((name, i) => {
+      tx.insert(tontineMembers)
+        .values({ ...base, id: `tm${i + 1}`, tontineId: "t1", name, phone: i === 2 ? "+221771112233" : null, turnOrder: i + 1 })
+        .onConflictDoNothing()
+        .run();
+    });
+    const dates = dueDates(start, "weekly", names.length);
+    const paidRounds: [number, number[]][] = [[1, [1, 2, 4, 5]], [2, [1, 5]]];
+    for (const [round, members] of paidRounds) {
+      for (const m of members) {
+        tx.insert(contributions)
+          .values({ ...base, id: contributionId(`tm${m}`, round), memberId: `tm${m}`, roundNo: round, amount: 5000, dueDate: dates[round - 1]!, status: "paid", paidAt: dates[round - 1]! })
+          .onConflictDoNothing()
+          .run();
+      }
+    }
   });
   const settings = useSettings.getState();
   if (!settings.language) settings.setLanguage("fr");
