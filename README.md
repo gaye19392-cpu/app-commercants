@@ -14,7 +14,8 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 3 | Module 1 : ventes, dépenses, bénéfice | ✅ terminée |
 | 4 | Module 2 : carnet de dettes | ✅ terminée |
 | 5 | Modules 3 et 4 : stock, reçus PDF | ✅ terminée |
-| 6-9 | Boutique en ligne, annuaire, tontine, score, badges, abonnement, publication | après le MVP |
+| 6 | Modules 5 et 6 : boutique en ligne, annuaire | ✅ terminée |
+| 7-9 | Tontine, score de confiance, achats groupés, formations, badges, abonnement, publication | à venir |
 | 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |
 
 Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est dans [docs/architecture.md](docs/architecture.md), et le contrat de l'API dans [docs/api.md](docs/api.md).

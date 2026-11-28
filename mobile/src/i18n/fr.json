@@ -434,5 +434,39 @@
     "view": "Voir le reçu",
     "customer": "Client : {{name}}",
     "speech": "Reçu numéro {{number}}. Total {{total}}."
+  },
+  "online": {
+    "title": "Ma boutique en ligne",
+    "intro": "Une page simple avec vos produits et vos prix. Vos clients commandent sur WhatsApp.",
+    "visible": "Boutique visible par tous",
+    "consent": "Seront visibles : le nom de la boutique, le quartier, votre numéro, vos produits et leurs prix de vente. Jamais vos prix d'achat, vos ventes ni vos dettes.",
+    "link": "Lien de votre boutique",
+    "share": "Partager sur WhatsApp",
+    "open": "Voir ma page",
+    "share_text": "Découvrez ma boutique {{name}} et commandez sur WhatsApp : {{url}}",
+    "directory_title": "Être trouvé près de chez vous",
+    "directory_text": "Votre position sert à l'annuaire. Elle est arrondie à environ 500 m : votre adresse exacte n'est jamais montrée.",
+    "use_location": "Utiliser ma position",
+    "location_saved": "Position enregistrée (approximative).",
+    "no_location": "Pas encore de position : vous n'apparaissez pas dans l'annuaire.",
+    "remove_location": "Retirer ma position",
+    "need_internet": "Il faut internet pour ce réglage. Réessayez quand vous êtes connecté.",
+    "location_denied": "Autorisez la localisation pour être trouvé dans l'annuaire.",
+    "saved": "Enregistré",
+    "speech": "Ma boutique en ligne. Activez la visibilité pour partager votre page avec vos clients."
+  },
+  "directory": {
+    "title": "Annuaire",
+    "intro": "Trouvez les commerçants proches de vous.",
+    "search": "Chercher près de moi",
+    "all": "Tous",
+    "radius": "Distance",
+    "distance": "à {{km}} km",
+    "see": "Voir la boutique",
+    "contact": "WhatsApp",
+    "empty": "Aucun commerçant trouvé dans cette zone.",
+    "need_location": "Autorisez la localisation pour chercher près de vous.",
+    "need_internet": "Il faut internet pour chercher dans l'annuaire.",
+    "speech": "Annuaire. Choisissez une activité et une distance, puis cherchez près de vous."
   }
 }

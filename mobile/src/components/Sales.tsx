@@ -34,14 +34,16 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
 }
 
 /** Pastilles de choix (moyen de paiement) : une seule sélectionnée. */
-export function ChipGroup<T extends string>({ value, options, onChange }: {
+export function ChipGroup<T extends string>({ value, options, onChange, wrap = false }: {
   value: T;
   options: { value: T; label: string }[];
   onChange: (v: T) => void;
+  /** Pastilles à la largeur de leur texte, sur plusieurs lignes (beaucoup de choix). */
+  wrap?: boolean;
 }) {
   const theme = useTheme();
   return (
-    <View style={styles.chips} accessibilityRole="radiogroup">
+    <View style={[styles.chips, wrap && styles.chipsWrap]} accessibilityRole="radiogroup">
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -54,13 +56,13 @@ export function ChipGroup<T extends string>({ value, options, onChange }: {
               haptic.tap();
               onChange(o.value);
             }}
-            style={[styles.chip, {
+            style={[styles.chip, wrap ? styles.chipWrap : styles.chipEqual, {
               borderRadius: theme.radius.md,
               backgroundColor: active ? theme.colors.primarySoft : theme.colors.surface,
               borderColor: active ? theme.colors.primary : theme.colors.border,
             }]}
           >
-            <AppText variant="bodySm" align="center" color={active ? "primary" : "text"} numberOfLines={2} style={{ fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium", lineHeight: 17 }}>
+            <AppText variant="bodySm" align="center" color={active ? "primary" : "text"} numberOfLines={wrap ? 1 : 2} style={{ fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium", lineHeight: 17 }}>
               {o.label}
             </AppText>
           </Pressable>
@@ -239,7 +241,11 @@ export function WeekBars({ data, salesLabel, expensesLabel }: {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", gap: 6 },
-  chip: { flex: 1, minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: 4 },
+  chip: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: 4 },
+  chipEqual: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
+  chipsWrap: { flexWrap: "wrap" },
+  // Largeur du texte (pas de base nulle), puis on remplit la ligne.
+  chipWrap: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: 14 },
   banner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, minHeight: 48 },
   stepper: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 },
   tile: { flex: 1, borderWidth: 1.5, overflow: "hidden" },

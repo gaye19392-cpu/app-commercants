@@ -348,3 +348,14 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Numéro de reçu** | Attribué sur le téléphone, même hors ligne (0001, 0002… par boutique), avec un seul reçu par vente. Deux téléphones de la même boutique hors ligne pourraient attribuer le même numéro : le reçu reste valable, car il est identifié par sa vente. |
 | **Partage du reçu** | WhatsApp (`wa.me`, au client s'il a un numéro), SMS (`sms:`), ou PDF : imprimé sur le téléphone avec `expo-print` (HTML), puis partagé avec `expo-sharing`. Tout fonctionne sans internet. |
 | **PDF serveur** | ReportLab (Python pur, rien à installer dans l'image Docker). Même contenu que le reçu du téléphone. |
+
+## 13. Phase 6 : modules 5 et 6 (boutique en ligne, annuaire)
+
+| Sujet | Décision |
+|---|---|
+| **Consentement** | Rien n'est public par défaut. L'interrupteur « Boutique visible par tous » liste ce qui sera montré et ce qui ne le sera jamais. Il se règle depuis l'application (nécessite internet). |
+| **Page publique** | Elle est produite par le serveur (Jinja2, texte échappé), pèse environ 3 Ko, n'utilise pas de JavaScript et s'adapte au mode sombre. Elle est mise en cache 5 minutes. Les produits disponibles apparaissent en premier. Chaque produit a un bouton « Commander » qui ouvre WhatsApp avec un message prérempli. Les balises Open Graph et une image d'aperçu donnent une belle vignette quand le lien est partagé dans WhatsApp. |
+| **Lien court** | `https://<domaine>/s/<slug>`, par exemple `/s/boutique-moussa-a1b2c3`. Le slug est créé avec la boutique et ne change pas. |
+| **Position** | Le bouton « Utiliser ma position » prend une position de précision moyenne. Le serveur l'arrondit à environ 500 m à l'enregistrement, et l'annuaire n'affiche que des distances arrondies aux 100 m supérieurs. Le commerçant peut retirer sa position à tout moment. |
+| **Annuaire** | Recherche PostGIS (`ST_DWithin` puis tri par `ST_Distance`) sur les boutiques publiques qui ont une position, avec un filtre par activité et un rayon de 1, 5 ou 20 km. Elle est publique : les clients pourront la consulter sans compte. |
+| **Photos** | La page publique affiche des produits sans photo : les photos restent sur le téléphone (voir Phase 5). |

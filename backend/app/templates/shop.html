@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ shop.name }} · {{ shop.activity_label }}</title>
+<meta name="description" content="{{ description }}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{ shop.name }}">
+<meta property="og:description" content="{{ description }}">
+<meta property="og:url" content="{{ url }}">
+<meta property="og:image" content="{{ og_image }}">
+<meta property="og:locale" content="fr_SN">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1B7F4C">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",Arial,sans-serif;background:#FBF8F3;color:#1F2421;font-size:16px;line-height:1.45}
+header{background:#1B7F4C;color:#fff;padding:24px 16px 20px}h1{margin:0 0 4px;font-size:24px}header p{margin:0;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:16px}.btn{display:block;text-align:center;background:#1B7F4C;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;min-height:48px}
+.btn.soft{background:#E6F4EC;color:#1B7F4C;display:inline-block;padding:10px 14px;min-height:44px}
+.card{background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(31,36,33,.08);display:flex;gap:12px;align-items:center}
+.card div{flex:1}.name{font-weight:600}.price{color:#1B7F4C;font-weight:700}.ok{color:#5E6660;font-size:14px}.out{color:#C8372D;font-size:14px;font-weight:600}
+h2{font-size:18px;margin:24px 0 4px}footer{color:#5E6660;font-size:13px;text-align:center;padding:24px 16px}
+@media (prefers-color-scheme:dark){body{background:#121614;color:#F2EFEA}.card{background:#1C211E;box-shadow:none}.ok,footer{color:#A9B0AB}.btn.soft{background:#183A28;color:#3FB57A}.price{color:#3FB57A}}
+</style>
+</head>
+<body>
+<header>
+  <h1>{{ shop.name }}</h1>
+  <p>{{ shop.activity_label }}{% if shop.place %} · {{ shop.place }}{% endif %}</p>
+</header>
+<main>
+  {% if order_link %}<a class="btn" href="{{ order_link }}" rel="nofollow">💬 Commander sur WhatsApp</a>{% endif %}
+  <h2>Nos produits</h2>
+  {% for p in shop.products %}
+  <div class="card">
+    <div>
+      <div class="name">{{ p.name }}</div>
+      <div class="price">{{ fcfa(p.price) }}</div>
+      {% if p.available %}<div class="ok">Disponible</div>{% else %}<div class="out">Rupture de stock</div>{% endif %}
+    </div>
+    {% if shop.phone and p.available %}<a class="btn soft" href="{{ product_link(p) }}" rel="nofollow">Commander</a>{% endif %}
+  </div>
+  {% else %}
+  <p class="ok">Le catalogue arrive bientôt. Contactez la boutique sur WhatsApp.</p>
+  {% endfor %}
+</main>
+<footer>Prix en francs CFA. Boutique créée avec Mon Commerce.</footer>
+</body>
+</html>

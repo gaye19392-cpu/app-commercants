@@ -46,3 +46,21 @@ describe("client API", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });
+
+describe("annuaire", () => {
+  it("construit la requête (position à 4 décimales, activité facultative)", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { directoryQuery } = require("@/api/client") as typeof import("@/api/client");
+    expect(directoryQuery({ lat: 14.693712, lng: -17.447938, radiusKm: 5 })).toBe("lat=14.6937&lng=-17.4479&radius_km=5");
+    expect(directoryQuery({ lat: 1, lng: 2, radiusKm: 20, activity: "tailoring" })).toBe("lat=1.0000&lng=2.0000&radius_km=20&activity=tailoring");
+  });
+
+  it("est appelé sans jeton (page publique)", async () => {
+    const fetchMock = jest.fn(async () => ({ ok: true, status: 200, json: async () => [] }) as unknown as Response);
+    const getToken = jest.fn(async () => null);
+    const api = createApi("https://api.test", { getAccessToken: getToken, refresh: async () => null }, fetchMock as unknown as typeof fetch);
+    await expect(api.directory({ lat: 14.69, lng: -17.44, radiusKm: 5 })).resolves.toEqual([]);
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
+  });
+});

@@ -105,6 +105,9 @@ class ShopOut(BaseModel):
     version: int
     latitude: float | None = Field(description="Position approximative (≈ 500 m)")
     longitude: float | None
+    public_url: str | None = Field(
+        default=None, description="Lien de la boutique en ligne si elle est publique"
+    )
     created_at: datetime
     updated_at: datetime
 

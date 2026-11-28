@@ -48,6 +48,10 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-font",
     "expo-apple-authentication",
     [
+      "expo-location",
+      { locationWhenInUsePermission: "Pour placer votre boutique dans l'annuaire et trouver les commerçants proches." },
+    ],
+    [
       "expo-image-picker",
       {
         cameraPermission: "Pour photographier vos produits.",

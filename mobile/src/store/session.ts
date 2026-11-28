@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
-import { api, ApiError, type BootstrapOut, type ShopOut, type UserOut } from "@/api";
+import { api, ApiError, type BootstrapOut, type ShopOut, type ShopUpdate, type UserOut } from "@/api";
 import { hasPin, clearPin } from "@/auth/pin";
 import { signOutEverywhere } from "@/auth/providers";
 import { supabase } from "@/auth/supabase";
@@ -30,10 +30,15 @@ type SessionState = {
   locked: boolean;
   profile: LocalProfile | null;
   shop: LocalShop | null;
+  /** Lien public et position (connus du serveur, gardés en mémoire). */
+  publicInfo: { url: string | null; hasLocation: boolean } | null;
   init: () => Promise<void>;
   completeSignIn: () => Promise<void>;
   createShop: (input: { name: string; activityType: LocalShop["activityType"]; zone: string | null }) => Promise<void>;
   updatePreferences: (patch: { usageMode?: UsageMode; mainDifficulty?: MainDifficulty }) => void;
+  /** Réglages publics de la boutique (visibilité, position) : nécessite internet. */
+  updateShop: (patch: ShopUpdate) => Promise<ShopOut>;
+  refreshPublicInfo: () => Promise<void>;
   lock: () => void;
   unlock: () => void;
   forgotPin: () => Promise<void>;
@@ -83,6 +88,8 @@ function saveShop(shop: ShopOut, ownerId: string) {
   db.insert(shops).values(row).onConflictDoUpdate({ target: shops.id, set: row }).run();
 }
 
+const info = (s: ShopOut) => ({ url: s.public_url, hasLocation: s.latitude !== null });
+
 export function deviceId(): string {
   const settings = useSettings.getState();
   if (settings.deviceId) return settings.deviceId;
@@ -97,6 +104,7 @@ export const useSession = create<SessionState>()((set, get) => ({
   locked: false,
   profile: null,
   shop: null,
+  publicInfo: null,
 
   async init() {
     const { data } = await supabase.auth.getSession();
@@ -129,6 +137,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     }
     saveProfile(boot.user, authUserId);
     for (const shop of boot.shops) saveShop(shop, boot.user.id);
+    if (boot.shops[0]) set({ publicInfo: info(boot.shops[0]) });
     void api
       .registerDevice({ id: deviceId(), platform: Platform.OS === "ios" ? "ios" : "android", app_version: config.appVersion })
       .catch(() => undefined);
@@ -169,6 +178,21 @@ export const useSession = create<SessionState>()((set, get) => ({
     if (patch.mainDifficulty) settings.setMainDifficulty(patch.mainDifficulty);
     // Envoyé au serveur à la prochaine synchronisation (fonctionne hors ligne).
     setState("profile_dirty", "1");
+  },
+
+  async updateShop(patch) {
+    const { shop, profile: owner } = get();
+    if (!shop || !owner) throw new Error("Boutique absente");
+    const updated = await api.updateShop(shop.id, patch);
+    saveShop(updated, owner.id);
+    set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null, publicInfo: info(updated) });
+    return updated;
+  },
+
+  async refreshPublicInfo() {
+    const shop = get().shop;
+    if (!shop || get().demo) return;
+    set({ publicInfo: info(await api.getShop(shop.id)) });
   },
 
   lock: () => set({ locked: true }),

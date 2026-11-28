@@ -434,5 +434,39 @@
     "view": "",
     "customer": "",
     "speech": ""
+  },
+  "online": {
+    "title": "",
+    "intro": "",
+    "visible": "",
+    "consent": "",
+    "link": "",
+    "share": "",
+    "open": "",
+    "share_text": "",
+    "directory_title": "",
+    "directory_text": "",
+    "use_location": "",
+    "location_saved": "",
+    "no_location": "",
+    "remove_location": "",
+    "need_internet": "",
+    "location_denied": "",
+    "saved": "",
+    "speech": ""
+  },
+  "directory": {
+    "title": "",
+    "intro": "",
+    "search": "",
+    "all": "",
+    "radius": "",
+    "distance": "",
+    "see": "",
+    "contact": "",
+    "empty": "",
+    "need_location": "",
+    "need_internet": "",
+    "speech": ""
   }
 }

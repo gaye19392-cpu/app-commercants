@@ -2,7 +2,7 @@
  * Client HTTP de l'API FastAPI : jeton Supabase, erreurs normalisées, délai maximal,
  * nouvelle tentative unique après rafraîchissement de la session si le jeton a expiré.
  */
-import type { BootstrapOut, PullOut, PushIn, PushOut, ShopCreate, ShopOut, UserOut } from "./types";
+import type { BootstrapOut, DirectoryEntry, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -26,10 +26,16 @@ export type TokenSource = {
 
 const TIMEOUT_MS = 20_000;
 
+export function directoryQuery(q: { lat: number; lng: number; radiusKm: number; activity?: string | null }): string {
+  const params = [`lat=${q.lat.toFixed(4)}`, `lng=${q.lng.toFixed(4)}`, `radius_km=${q.radiusKm}`];
+  if (q.activity) params.push(`activity=${encodeURIComponent(q.activity)}`);
+  return params.join("&");
+}
+
 export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeof fetch = fetch) {
-  async function request<T>(method: string, path: string, body?: unknown, retried = false): Promise<T> {
-    const token = await tokens.getAccessToken();
-    if (!token) throw new ApiError(401, "unauthorized", "Connexion requise.");
+  async function request<T>(method: string, path: string, body?: unknown, retried = false, auth = true): Promise<T> {
+    const token = auth ? await tokens.getAccessToken() : null;
+    if (auth && !token) throw new ApiError(401, "unauthorized", "Connexion requise.");
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
     let response: Response;
@@ -38,7 +44,7 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
         method,
         signal: controller.signal,
         headers: {
-          Authorization: `Bearer ${token}`,
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
           Accept: "application/json",
           ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
         },
@@ -59,7 +65,7 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     }
     if (response.status === 401 && error.code === "token_expired" && !retried) {
       await tokens.refresh();
-      return request<T>(method, path, body, true);
+      return request<T>(method, path, body, true, auth);
     }
     throw new ApiError(response.status, error.code ?? "http_error", error.message ?? "Erreur", error.details);
   }
@@ -73,6 +79,11 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     registerDevice: (device: { id: string; platform: "android" | "ios"; app_version?: string | null }) =>
       request<unknown>("PUT", "/me/devices", device),
     createShop: (shop: ShopCreate) => request<ShopOut>("POST", "/shops", shop),
+    getShop: (id: string) => request<ShopOut>("GET", `/shops/${encodeURIComponent(id)}`),
+    updateShop: (id: string, patch: ShopUpdate) => request<ShopOut>("PATCH", `/shops/${encodeURIComponent(id)}`, patch),
+    /** Annuaire : public, sans connexion. */
+    directory: (q: { lat: number; lng: number; radiusKm: number; activity?: string | null }) =>
+      request<DirectoryEntry[]>("GET", `/directory?${directoryQuery(q)}`, undefined, false, false),
     push: (payload: PushIn) => request<PushOut>("POST", "/sync/push", payload),
     pull: (shopId: string, cursor: number, limit = 500) =>
       request<PullOut>("GET", `/sync/pull?shop_id=${encodeURIComponent(shopId)}&cursor=${cursor}&limit=${limit}`),

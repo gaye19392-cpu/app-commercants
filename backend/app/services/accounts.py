@@ -82,6 +82,12 @@ def _point(lat: float | None, lng: float | None) -> str | None:
     return f"SRID=4326;POINT({lng} {lat})"
 
 
+def public_url(shop: Shop) -> str | None:
+    if not shop.is_public or not shop.slug:
+        return None
+    return f"{get_settings().public_base_url.rstrip('/')}/s/{shop.slug}"
+
+
 def make_slug(name: str) -> str:
     ascii_name = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode()
     base = re.sub(r"[^a-z0-9]+", "-", ascii_name.lower()).strip("-")[:40] or "boutique"
@@ -114,6 +120,7 @@ async def shops_out(session: AsyncSession, shops: list[Shop]) -> list[ShopOut]:
             version=s.version,
             latitude=coords.get(s.id, (None, None))[0],
             longitude=coords.get(s.id, (None, None))[1],
+            public_url=public_url(s),
             created_at=s.created_at,
             updated_at=s.updated_at,
         )

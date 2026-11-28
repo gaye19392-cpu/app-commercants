@@ -1,9 +1,13 @@
 """Application FastAPI."""
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.staticfiles import StaticFiles
 
+from app.api import public_pages
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -42,6 +46,9 @@ if settings.cors_origins:
 app.add_middleware(RequestContextMiddleware)
 
 app.include_router(api_router)
+app.include_router(public_pages.api)
+app.include_router(public_pages.pages)
+app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 
 @app.get("/health", tags=["système"], summary="État de l'API")

@@ -33,6 +33,7 @@ export type ShopOut = {
   version: number;
   latitude: number | null;
   longitude: number | null;
+  public_url: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -46,6 +47,26 @@ export type ShopCreate = {
   zone?: string | null;
   city?: string | null;
   phone?: string | null;
+};
+
+export type ShopUpdate = Partial<{
+  name: string;
+  zone: string | null;
+  city: string | null;
+  phone: string | null;
+  is_public: boolean;
+  latitude: number | null;
+  longitude: number | null;
+}>;
+
+export type DirectoryEntry = {
+  name: string;
+  activity: ActivityType;
+  activity_label: string;
+  place: string | null;
+  distance_km: number;
+  url: string;
+  whatsapp_url: string | null;
 };
 
 export type SyncChange = {

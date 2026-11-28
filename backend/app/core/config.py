@@ -45,6 +45,10 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    # Adresse publique de l'API : sert aux liens des boutiques en ligne (https://…/s/<slug>).
+    public_base_url: str = "http://localhost:8000"
+    rate_limit_public: str = "60/minute"
+
     # Rappels SMS (Phase 4). "log" : écrit le SMS dans les journaux sans l'envoyer (dév.).
     sms_provider: str = "log"  # log | twilio
     twilio_account_sid: str | None = None

@@ -72,6 +72,16 @@ Une vente ou une dépense annulée ne compte pas, et son écriture d'annulation 
 
 `GET /receipts/{sale_id}/pdf?shop_id=…` : reçu de la vente en PDF (format A6). Il reprend le numéro attribué par le téléphone (table `receipts`), les lignes, le total, ce qui est déjà payé et le reste à payer pour une vente à crédit, ainsi que la mention « VENTE ANNULÉE » si la vente a été annulée. Le téléphone sait aussi produire ce PDF sans internet.
 
+## Boutique en ligne et annuaire (sans connexion)
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/s/{slug}` | Page HTML publique de la boutique (environ 3 Ko, sans JavaScript, balises Open Graph pour l'aperçu dans WhatsApp, bouton « Commander sur WhatsApp »). 404 si la boutique n'est pas publique. |
+| GET | `/api/v1/public/shops/{slug}` | La même chose en JSON |
+| GET | `/api/v1/directory?lat=…&lng=…&radius_km=5&activity=food` | Boutiques publiques dans le rayon demandé (50 km maximum), de la plus proche à la plus lointaine. La distance est arrondie aux 100 m supérieurs. |
+
+Ce qui est publié : le nom, l'activité, le quartier et le téléphone de la boutique, ses produits, leurs prix de vente et leur disponibilité. Ce qui ne l'est jamais : les prix d'achat, les quantités, les ventes, les dettes, la position exacte. `ShopOut.public_url` donne le lien de la boutique quand elle est publique. Ces routes sont limitées à 60 requêtes par minute et par adresse IP.
+
 ## Synchronisation
 
 ### `POST /sync/push`
