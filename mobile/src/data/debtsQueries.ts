@@ -79,6 +79,7 @@ export type HistoryItem = {
   amount: number | null;
   at: string;
   detail: string | null;
+  saleId?: string | null;
 };
 
 export function useCustomerCard(customerId: string) {
@@ -101,7 +102,7 @@ export function useCustomerCard(customerId: string) {
     const remaining = debtRows.reduce((s, d) => s + d.amountRemaining, 0);
     const reversed = new Set(paymentRows.map((p) => p.reversesId).filter(Boolean));
     const history: HistoryItem[] = [
-      ...debtRows.map((d) => ({ id: d.id, kind: "credit" as const, amount: d.amountInitial, at: d.createdAt, detail: null })),
+      ...debtRows.map((d) => ({ id: d.id, kind: "credit" as const, amount: d.amountInitial, at: d.createdAt, detail: null, saleId: d.saleId })),
       ...paymentRows
         .filter((p) => !p.reversesId)
         .map((p) => ({

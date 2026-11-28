@@ -68,6 +68,10 @@ Base : `https://<hôte>/api/v1`. Documentation interactive (Swagger) : `/docs` (
 
 Une vente ou une dépense annulée ne compte pas, et son écriture d'annulation non plus. Le téléphone fait exactement le même calcul hors ligne.
 
+## Reçus
+
+`GET /receipts/{sale_id}/pdf?shop_id=…` : reçu de la vente en PDF (format A6). Il reprend le numéro attribué par le téléphone (table `receipts`), les lignes, le total, ce qui est déjà payé et le reste à payer pour une vente à crédit, ainsi que la mention « VENTE ANNULÉE » si la vente a été annulée. Le téléphone sait aussi produire ce PDF sans internet.
+
 ## Synchronisation
 
 ### `POST /sync/push`

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { HandCoins, MessageCircle, MessageSquareText, Plus } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, View } from "react-native";
+import { Linking, Pressable, View } from "react-native";
 
 import { AppText, Avatar, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
 import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
@@ -115,7 +115,13 @@ export default function CustomerScreen() {
 
       <AppText variant="h2">{t("customer.history")}</AppText>
       {card.history.map((h) => (
-        <View key={h.id} style={{ gap: 2 }}>
+        <Pressable
+          key={h.id}
+          disabled={!h.saleId}
+          accessibilityRole={h.saleId ? "button" : "text"}
+          onPress={() => h.saleId && router.push({ pathname: "/receipt/[saleId]", params: { saleId: h.saleId } })}
+          style={{ gap: 2 }}
+        >
           <AppText
             variant="bodyMd"
             color={h.kind === "payment" ? "primary" : h.kind === "payment_cancelled" ? "textSecondary" : "text"}
@@ -126,8 +132,9 @@ export default function CustomerScreen() {
           <AppText variant="caption" color="textSecondary">
             {formatDay(h.at)}
             {h.kind === "payment" && h.detail ? ` · ${t(`payment.${h.detail}`)}` : ""}
+            {h.saleId ? ` · ${t("receipt.view")} →` : ""}
           </AppText>
-        </View>
+        </Pressable>
       ))}
       <Button
         variant="ghost"

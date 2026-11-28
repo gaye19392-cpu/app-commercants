@@ -58,6 +58,8 @@ function Navigator() {
           <Stack.Screen name="debt/credit" />
           <Stack.Screen name="debt/payment" />
           <Stack.Screen name="customer/[id]" />
+          <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="receipt/[saleId]" />
         </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
       </Stack>

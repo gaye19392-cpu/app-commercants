@@ -1,0 +1,66 @@
+/** Reçus : numéro par boutique (attribué sur le téléphone), données du reçu d'une vente. */
+import { and, eq, sql } from "drizzle-orm";
+import { useLiveQuery } from "drizzle-orm/expo-sqlite";
+import { useMemo } from "react";
+
+import { db } from "@/db/client";
+import { saveLocal } from "@/db/local";
+import { customers, debts, receipts, saleItems, sales, shops } from "@/db/schema";
+import { formatReceiptNumber, type ReceiptModel } from "@/domain/receipt";
+import { newId } from "@/lib/ids";
+import { deviceId } from "@/store/session";
+
+/** Reçu existant de la vente, ou nouveau reçu avec le numéro suivant de la boutique. */
+export function ensureReceipt(saleId: string): string {
+  const existing = db.select().from(receipts).where(eq(receipts.saleId, saleId)).get();
+  if (existing) return existing.number;
+  const sale = db.select().from(sales).where(eq(sales.id, saleId)).get();
+  if (!sale) throw new Error("Vente introuvable");
+  const last =
+    db
+      .select({ n: sql<number>`coalesce(max(cast(${receipts.number} as integer)), 0)` })
+      .from(receipts)
+      .where(eq(receipts.shopId, sale.shopId))
+      .get()?.n ?? 0;
+  const number = formatReceiptNumber(Number(last) + 1);
+  saveLocal("receipts", { id: newId(), shopId: sale.shopId, saleId, number, deviceId: deviceId() });
+  return number;
+}
+
+export function useReceipt(saleId: string): ReceiptModel | null {
+  const sale = useLiveQuery(db.select().from(sales).where(eq(sales.id, saleId)), [saleId]).data[0];
+  const lines = useLiveQuery(db.select().from(saleItems).where(eq(saleItems.saleId, saleId)), [saleId]).data;
+  const receipt = useLiveQuery(db.select().from(receipts).where(eq(receipts.saleId, saleId)), [saleId]).data[0];
+  const shop = useLiveQuery(db.select().from(shops), []).data[0];
+  const debt = useLiveQuery(db.select().from(debts).where(eq(debts.saleId, saleId)), [saleId]).data[0];
+  const customer = useLiveQuery(db.select().from(customers).where(eq(customers.id, sale?.customerId ?? "")), [sale?.customerId]).data[0];
+  const reversal = useLiveQuery(db.select({ id: sales.id }).from(sales).where(and(eq(sales.reversesId, saleId))), [saleId]).data[0];
+  return useMemo(() => {
+    if (!sale || !shop || !receipt) return null;
+    const remaining = debt && !debt.deletedAt ? debt.amountRemaining : 0;
+    return {
+      shopName: shop.name,
+      shopPlace: [shop.zone, shop.city].filter(Boolean).join(", ") || null,
+      shopPhone: shop.phone,
+      number: receipt.number,
+      date: sale.soldAt,
+      lines: lines.map((l) => ({ label: l.label, qty: l.qty, unitPrice: l.unitPrice })),
+      total: sale.total,
+      paid: sale.total - remaining,
+      remaining,
+      method: sale.paymentMethod,
+      customerName: customer?.name ?? null,
+      cancelled: Boolean(reversal),
+    };
+  }, [sale, shop, receipt, debt, customer, lines, reversal]);
+}
+
+export function customerPhoneOfSale(saleId: string): string | null {
+  const row = db
+    .select({ phone: customers.phone })
+    .from(sales)
+    .innerJoin(customers, eq(customers.id, sales.customerId))
+    .where(eq(sales.id, saleId))
+    .get();
+  return row?.phone ?? null;
+}

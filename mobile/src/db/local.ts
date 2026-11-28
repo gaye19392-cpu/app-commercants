@@ -11,11 +11,15 @@ import { outbox, SYNCED_TABLES, syncState, type SyncedTableName } from "./schema
 
 type Row = Record<string, unknown> & { id: string };
 
+/** Colonnes qui n'existent que sur le téléphone : jamais envoyées au serveur. */
+const LOCAL_ONLY = new Set(["localPhotoUri", "serverSeq"]);
+
 /** Nom de colonne SQL (snake_case) pour l'envoi au serveur. */
-function toServerColumns(table: SyncedTableName, row: Record<string, unknown>) {
+export function toServerColumns(table: SyncedTableName, row: Record<string, unknown>) {
   const columns = SYNCED_TABLES[table] as unknown as Record<string, { name?: string }>;
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(row)) {
+    if (LOCAL_ONLY.has(key)) continue;
     const name = columns[key]?.name ?? key;
     out[name] = value;
   }
@@ -82,6 +86,14 @@ export function deleteLocal(table: SyncedTableName, id: string): void {
       .run();
     tx.insert(outbox).values({ tableName: table, rowId: id, op: "delete", payload: {} }).run();
   });
+}
+
+/**
+ * Envoie un changement « brut » sans réécrire la ligne locale (ex. réassort : on envoie
+ * `stock_delta`, le serveur l'ajoute à SON stock au lieu de l'écraser).
+ */
+export function queueRawChange(table: SyncedTableName, rowId: string, payload: Record<string, unknown>, fields: string[]): void {
+  db.insert(outbox).values({ tableName: table, rowId, op: "upsert", payload, fields }).run();
 }
 
 export function getState(key: string): string | null {

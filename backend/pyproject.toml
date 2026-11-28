@@ -16,6 +16,7 @@ dependencies = [
     "pydantic-settings>=2.16.3",
     "pyjwt[crypto]>=2.15.1",
     "redis>=8.2.0",
+    "reportlab>=5.1.2",
     "sqlalchemy[asyncio]>=2",
     "tzdata>=2026.6",
     "uvicorn[standard]>=0.54.0",
@@ -36,6 +37,11 @@ ignore = ["S101"]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# ReportLab ne publie pas de types.
+module = ["reportlab.*"]
+ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

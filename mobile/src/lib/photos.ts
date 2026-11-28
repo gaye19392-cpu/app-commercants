@@ -1,0 +1,46 @@
+/**
+ * Photo d'un produit : prise ou choisie, recadrée en carré, réduite (600 px, JPEG 60 %,
+ * environ 50 à 120 Ko) pour économiser la mémoire et les données mobiles, puis gardée
+ * dans le dossier de l'application.
+ */
+import { Directory, File, Paths } from "expo-file-system";
+import { ImageManipulator, SaveFormat } from "expo-image-manipulator";
+import * as ImagePicker from "expo-image-picker";
+import { Platform } from "react-native";
+
+import { newId } from "./ids";
+
+export type PhotoSource = "camera" | "library";
+
+export async function pickProductPhoto(source: PhotoSource): Promise<string | null> {
+  const permission =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) return null;
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 };
+  const result =
+    source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const asset = result.canceled ? null : result.assets[0];
+  if (!asset) return null;
+
+  const image = await ImageManipulator.manipulate(asset.uri).resize({ width: 600 }).renderAsync();
+  const saved = await image.saveAsync({ compress: 0.6, format: SaveFormat.JPEG });
+  if (Platform.OS === "web") return saved.uri; // aperçu navigateur : pas de dossier persistant
+
+  const dir = new Directory(Paths.document, "products");
+  if (!dir.exists) dir.create({ intermediates: true });
+  const target = new File(dir, `${newId()}.jpg`);
+  await new File(saved.uri).copy(target);
+  return target.uri;
+}
+
+export function deletePhoto(uri: string | null): void {
+  if (!uri || Platform.OS === "web") return;
+  try {
+    const file = new File(uri);
+    if (file.exists) file.delete();
+  } catch {
+    // photo déjà absente : rien à faire
+  }
+}

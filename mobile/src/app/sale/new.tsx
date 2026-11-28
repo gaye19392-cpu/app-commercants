@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ShoppingBasket } from "lucide-react-native";
+import { ReceiptText, ShoppingBasket } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 
@@ -84,7 +84,19 @@ export default function NewSaleScreen() {
 
   const label = bi("sale.amount_label");
   const banner = message ? (
-    <UndoBanner message={message} undoLabel={lastSale ? t("common.cancel") : ""} onUndo={undo} onHide={hide} />
+    <View style={{ gap: 8 }}>
+      <UndoBanner message={message} undoLabel={lastSale ? t("common.cancel") : ""} onUndo={undo} onHide={hide} />
+      {lastSale ? (
+        <Button
+          testID="sale-receipt"
+          variant="ghost"
+          size="md"
+          icon={ReceiptText}
+          label={t("receipt.view")}
+          onPress={() => router.push({ pathname: "/receipt/[saleId]", params: { saleId: lastSale } })}
+        />
+      ) : null}
+    </View>
   ) : null;
 
   return (

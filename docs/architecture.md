@@ -336,3 +336,15 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Rappel SMS** | Il est envoyé par le serveur (worker ARQ), seulement si le client a donné son accord, et jamais entre 21 h et 8 h. Les rappels automatiques partent à 9 h 30, au plus un tous les 3 jours par dette. Un SMS demandé hors ligne part dès la synchronisation. Le fournisseur de SMS est interchangeable : `log` (rien n'est envoyé, utile en démonstration) ou `twilio`. |
 | **Consentement du client** | Accord explicite (interrupteur, avec « Demandez-lui son accord »), daté et retirable à tout moment. Sans accord, le rappel est marqué `skipped_no_consent` et rien n'est envoyé. |
 | **Texte du rappel** | « Bonjour {client}, c'est {boutique}. Petit rappel : il reste {montant} F à payer. Merci et bonne journée ! ». Le même texte est utilisé pour WhatsApp et pour le SMS. Une version wolof sera à ajouter après validation par un locuteur natif. |
+
+## 12. Phase 5 : modules 3 et 4 (stock, reçus)
+
+| Sujet | Décision |
+|---|---|
+| **Écrans 17 et 18** | Ils n'existaient pas dans Figma : ils ont été conçus directement avec le design system (mêmes couleurs, cartes, boutons, pas de nouveau composant). |
+| **Liste du stock** | Les produits épuisés et bientôt épuisés passent en premier. Chaque ligne affiche une barre de niveau (vert, orange ou rouge, toujours avec un texte), la marge par unité (« Je gagne 150 F par unité ») et la valeur totale du stock au prix d'achat. |
+| **Réassort** | Les boutons +5, +10 et +24 (ou −) envoient un `stock_delta` que le serveur ajoute à son propre stock. Le stock n'est jamais écrasé, même si deux téléphones vendent en même temps. |
+| **Photos** | Recadrées en carré, réduites à 600 px en JPEG 60 % (environ 50 à 120 Ko), et gardées dans le dossier de l'application. **Elles ne sont pas encore envoyées au serveur** : la colonne `local_photo_uri` ne quitte jamais le téléphone. L'envoi vers Supabase Storage est prévu dans une phase suivante. |
+| **Numéro de reçu** | Attribué sur le téléphone, même hors ligne (0001, 0002… par boutique), avec un seul reçu par vente. Deux téléphones de la même boutique hors ligne pourraient attribuer le même numéro : le reçu reste valable, car il est identifié par sa vente. |
+| **Partage du reçu** | WhatsApp (`wa.me`, au client s'il a un numéro), SMS (`sms:`), ou PDF : imprimé sur le téléphone avec `expo-print` (HTML), puis partagé avec `expo-sharing`. Tout fonctionne sans internet. |
+| **PDF serveur** | ReportLab (Python pur, rien à installer dans l'image Docker). Même contenu que le reçu du téléphone. |

@@ -48,6 +48,14 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-font",
     "expo-apple-authentication",
     [
+      "expo-image-picker",
+      {
+        cameraPermission: "Pour photographier vos produits.",
+        photosPermission: "Pour choisir la photo d'un produit.",
+        microphonePermission: false,
+      },
+    ],
+    [
       "expo-local-authentication",
       { faceIDPermission: "Pour ouvrir l'application avec votre visage." },
     ],

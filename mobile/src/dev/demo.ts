@@ -24,7 +24,7 @@ export function seedDemo(): void {
       .onConflictDoNothing()
       .run();
     tx.insert(shops)
-      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Médina", city: "Dakar", serverSynced: true })
+      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true })
       .onConflictDoNothing()
       .run();
     const base = { shopId: SHOP, serverSeq: 1 };
@@ -68,9 +68,11 @@ export function seedDemo(): void {
     }
     tx.insert(products)
       .values([
-        { ...base, id: "p1", name: "Sucre 1 kg", sellPrice: 1500, stockQty: 2, lowStockThreshold: 5 },
-        { ...base, id: "p2", name: "Huile 2 L", sellPrice: 3500, stockQty: 1, lowStockThreshold: 3 },
-        { ...base, id: "p3", name: "Riz parfumé 5 kg", sellPrice: 2500, stockQty: 12, lowStockThreshold: 3 },
+        { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5 },
+        { ...base, id: "p2", name: "Huile 2 L", buyPrice: 3000, sellPrice: 3500, stockQty: 1, lowStockThreshold: 3 },
+        { ...base, id: "p3", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3 },
+        { ...base, id: "p4", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5 },
+        { ...base, id: "p5", name: "Savon de Marseille", buyPrice: 400, sellPrice: 500, stockQty: 0, lowStockThreshold: 6 },
       ])
       .onConflictDoNothing()
       .run();

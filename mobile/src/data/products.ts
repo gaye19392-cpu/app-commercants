@@ -1,0 +1,113 @@
+/**
+ * Stock (module 3) : produits, prix, seuils d'alerte, réassort, marge.
+ * Le stock baisse à chaque vente (data/sales.ts) ; le réassort envoie un `stock_delta`
+ * que le serveur AJOUTE à son stock (jamais écrasé : deux téléphones peuvent vendre en même temps).
+ */
+import { and, asc, eq, isNull, like, sql } from "drizzle-orm";
+import { useLiveQuery } from "drizzle-orm/expo-sqlite";
+
+import { db } from "@/db/client";
+import { deleteLocal, queueRawChange, saveLocal } from "@/db/local";
+import { products } from "@/db/schema";
+import { newId } from "@/lib/ids";
+import { deletePhoto } from "@/lib/photos";
+import { deviceId } from "@/store/session";
+
+export type Product = typeof products.$inferSelect;
+export type StockLevel = "out" | "low" | "ok";
+
+export function stockLevel(qty: number, threshold: number): StockLevel {
+  if (qty <= 0) return "out";
+  if (threshold > 0 && qty <= threshold) return "low";
+  return "ok";
+}
+
+/** Ce que le commerçant gagne par unité vendue. */
+export function unitMargin(buyPrice: number, sellPrice: number): number {
+  return sellPrice - buyPrice;
+}
+
+export type ProductInput = {
+  name: string;
+  buyPrice: number;
+  sellPrice: number;
+  stockQty: number;
+  lowStockThreshold: number;
+  unit?: string | null;
+  localPhotoUri?: string | null;
+};
+
+function validate(input: ProductInput) {
+  if (!input.name.trim()) throw new Error("name_required");
+  if (!Number.isInteger(input.sellPrice) || input.sellPrice <= 0) throw new Error("price_required");
+  if (input.buyPrice < 0 || input.lowStockThreshold < 0) throw new Error("invalid");
+}
+
+export function createProduct(shopId: string, input: ProductInput): string {
+  validate(input);
+  const id = newId();
+  saveLocal("products", {
+    id,
+    shopId,
+    name: input.name.trim(),
+    buyPrice: input.buyPrice,
+    sellPrice: input.sellPrice,
+    stockQty: input.stockQty,
+    lowStockThreshold: input.lowStockThreshold,
+    unit: input.unit ?? null,
+    localPhotoUri: input.localPhotoUri ?? null,
+    deviceId: deviceId(),
+  });
+  return id;
+}
+
+/** Modification (nom, prix, seuil, photo). Le stock se change avec restock(). */
+export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "stockQty">>): void {
+  const current = db.select().from(products).where(eq(products.id, id)).get();
+  if (!current) return;
+  const next = { ...current, ...patch, name: (patch.name ?? current.name).trim() };
+  validate({ ...next, stockQty: current.stockQty });
+  if (patch.localPhotoUri !== undefined && patch.localPhotoUri !== current.localPhotoUri) deletePhoto(current.localPhotoUri);
+  const changed = (Object.keys(patch) as (keyof typeof patch)[]).filter((k) => k !== "localPhotoUri" && patch[k] !== current[k]);
+  // Photo seule : changement local uniquement (la photo ne part pas encore au serveur).
+  if (changed.length === 0) {
+    db.update(products).set({ localPhotoUri: next.localPhotoUri }).where(eq(products.id, id)).run();
+    return;
+  }
+  saveLocal("products", { ...next, deviceId: deviceId() }, { changedFields: changed, baseVersion: current.version });
+}
+
+/** Réassort (+) ou correction (−) : ajouté au stock du serveur, jamais écrasé. */
+export function restock(id: string, delta: number): void {
+  if (!Number.isInteger(delta) || delta === 0) return;
+  db.transaction((tx) => {
+    tx.update(products).set({ stockQty: sql`${products.stockQty} + ${delta}` }).where(eq(products.id, id)).run();
+  });
+  queueRawChange("products", id, { stock_delta: delta }, ["stock_delta"]);
+}
+
+export function deleteProduct(id: string): void {
+  const current = db.select().from(products).where(eq(products.id, id)).get();
+  deleteLocal("products", id);
+  deletePhoto(current?.localPhotoUri ?? null);
+}
+
+export function useStock(shopId: string, search: string) {
+  const q = useLiveQuery(
+    db
+      .select()
+      .from(products)
+      .where(and(eq(products.shopId, shopId), isNull(products.deletedAt), like(products.name, `%${search.trim()}%`)))
+      .orderBy(
+        // Épuisés et bientôt épuisés d'abord.
+        sql`CASE WHEN ${products.stockQty} <= 0 THEN 0 WHEN ${products.lowStockThreshold} > 0 AND ${products.stockQty} <= ${products.lowStockThreshold} THEN 1 ELSE 2 END`,
+        asc(products.name),
+      ),
+    [shopId, search],
+  );
+  return q.data;
+}
+
+export function useProduct(id: string) {
+  return useLiveQuery(db.select().from(products).where(eq(products.id, id)), [id]).data[0] ?? null;
+}
