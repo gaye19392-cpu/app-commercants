@@ -9,7 +9,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | Phase | Contenu | État |
 |---|---|---|
 | 0 | Architecture, base de données, design system | ✅ terminée |
-| 1 | Backend : connexion Supabase, synchronisation, socle | à venir |
+| 1 | Backend : connexion Supabase, synchronisation, socle | ✅ terminée |
 | 2 | Application mobile : navigation, connexion, hors ligne, onboarding | à venir |
 | 3 | Module 1 : ventes, dépenses, bénéfice | à venir |
 | 4 | Module 2 : carnet de dettes | à venir |
@@ -17,7 +17,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 6-9 | Boutique en ligne, annuaire, tontine, score, badges, abonnement, publication | après le MVP |
 | 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |
 
-Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est dans [docs/architecture.md](docs/architecture.md).
+Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est dans [docs/architecture.md](docs/architecture.md), et le contrat de l'API dans [docs/api.md](docs/api.md).
 
 ## Organisation
 

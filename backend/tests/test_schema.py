@@ -10,22 +10,17 @@ from sqlalchemy import create_engine
 
 from app.models import SYNCED_MODELS, Base
 
-USER_ID = uuid.UUID("11111111-1111-1111-1111-111111111111")
-SHOP_ID = uuid.UUID("22222222-2222-2222-2222-222222222222")
-
 
 @pytest.fixture
 def shop(conn: psycopg.Connection) -> uuid.UUID:
-    conn.execute(
-        "INSERT INTO users (id, auth_user_id, phone) VALUES (%s, %s, '+221771234567')",
-        (USER_ID, uuid.uuid4()),
-    )
+    user_id, shop_id = uuid.uuid4(), uuid.uuid4()
+    conn.execute("INSERT INTO users (id, auth_user_id) VALUES (%s, %s)", (user_id, uuid.uuid4()))
     conn.execute(
         "INSERT INTO shops (id, owner_id, name, activity_type) "
         "VALUES (%s, %s, 'Boutique Moussa', 'food')",
-        (SHOP_ID, USER_ID),
+        (shop_id, user_id),
     )
-    return SHOP_ID
+    return shop_id
 
 
 def _insert_sale(conn: psycopg.Connection, shop_id: uuid.UUID, **extra: object) -> uuid.UUID:

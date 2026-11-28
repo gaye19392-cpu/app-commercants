@@ -23,8 +23,27 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_jwks_url: str | None = None
     supabase_jwt_audience: str = "authenticated"
+    # Anciens projets Supabase (clé JWT partagée HS256). Les nouveaux projets utilisent
+    # des clés asymétriques publiées dans le JWKS : laisser vide dans ce cas.
+    supabase_jwt_secret: str | None = None
     # Clé service_role : UNIQUEMENT côté serveur (suppression de compte, URL signées du Storage).
     supabase_service_role_key: str | None = None
+
+    # Limitation du débit : "memory://" en local/tests, Redis en production.
+    rate_limit_storage_uri: str = "memory://"
+    rate_limit_default: str = "120/minute"
+    rate_limit_sync: str = "30/minute"
+
+    # Version en vigueur de la politique de confidentialité (consentement horodaté).
+    consent_version: str = "2026-11"
+
+    # Synchronisation
+    sync_push_max_changes: int = 200
+    sync_pull_max_limit: int = 500
+    # Taille maximale d'un corps de requête décompressé (protection contre les « zip bombs »).
+    max_body_bytes: int = 5 * 1024 * 1024
+
+    log_level: str = "INFO"
 
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = []

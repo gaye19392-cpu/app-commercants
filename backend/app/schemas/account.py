@@ -1,0 +1,118 @@
+"""Schémas Pydantic : profil, consentement, appareils, boutiques."""
+
+import uuid
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+Language = Literal["fr", "wo", "both"]
+UsageMode = Literal["icons", "voice", "text"]
+MainDifficulty = Literal["debts", "profit", "stock", "customers", "financing"]
+ActivityType = Literal["food", "clothing", "tailoring", "restaurant", "phones", "services", "other"]
+
+PHONE_PATTERN = r"^\+[0-9]{8,15}$"
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    phone: str | None
+    email: str | None
+    full_name: str | None
+    avatar_url: str | None
+    auth_providers: list[str]
+    language: Language
+    usage_mode: UsageMode
+    main_difficulty: MainDifficulty | None
+    consent_version: str | None
+    consent_at: datetime | None
+    consent_required: bool = Field(
+        default=False, description="Vrai si l'utilisateur doit (ré)accepter la confidentialité"
+    )
+
+
+class UserUpdate(StrictModel):
+    full_name: str | None = Field(default=None, min_length=1, max_length=120)
+    language: Language | None = None
+    usage_mode: UsageMode | None = None
+    main_difficulty: MainDifficulty | None = None
+
+
+class ConsentIn(StrictModel):
+    version: str = Field(min_length=1, max_length=16)
+    accepted: Literal[True]
+
+
+class DeviceIn(StrictModel):
+    id: str = Field(min_length=8, max_length=64, pattern=r"^[A-Za-z0-9._-]+$")
+    platform: Literal["android", "ios"]
+    app_version: str | None = Field(default=None, max_length=16)
+    push_token: str | None = Field(default=None, max_length=512)
+
+
+class DeviceOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    platform: str
+    app_version: str | None
+    last_seen_at: datetime | None
+
+
+class ShopBase(StrictModel):
+    zone: str | None = Field(default=None, max_length=80)
+    city: str | None = Field(default=None, max_length=80)
+    phone: str | None = Field(default=None, pattern=PHONE_PATTERN)
+    employees_count: int | None = Field(default=None, ge=0, le=500)
+    is_public: bool | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+    @field_validator("zone", "city")
+    @classmethod
+    def empty_to_none(cls, v: str | None) -> str | None:
+        return v or None
+
+
+class ShopCreate(ShopBase):
+    id: uuid.UUID = Field(description="UUID généré par le téléphone (création hors ligne)")
+    name: str = Field(min_length=1, max_length=80)
+    activity_type: ActivityType
+
+
+class ShopUpdate(ShopBase):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    activity_type: ActivityType | None = None
+
+
+class ShopOut(BaseModel):
+    id: uuid.UUID
+    name: str
+    activity_type: ActivityType
+    zone: str | None
+    city: str | None
+    phone: str | None
+    employees_count: int
+    is_public: bool
+    slug: str | None
+    currency: str
+    version: int
+    latitude: float | None = Field(description="Position approximative (≈ 500 m)")
+    longitude: float | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class BootstrapOut(BaseModel):
+    user: UserOut
+    shops: list[ShopOut]
+    created: bool = Field(description="Vrai si le profil vient d'être créé (première connexion)")
+    consent_version: str = Field(
+        description="Version en vigueur de la politique de confidentialité"
+    )

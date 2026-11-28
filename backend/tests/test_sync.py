@@ -1,0 +1,475 @@
+"""Synchronisation hors ligne : idempotence, immuabilité, conflits, stock, dettes, isolation."""
+
+import uuid
+
+import httpx
+
+from tests.conftest import make_token
+from tests.helpers import change, onboard, pull_all, push, row
+
+NOW = "2026-11-28T08:00:00Z"
+
+
+async def test_offline_day_is_synced_then_pulled_back(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    rice, sale = uuid.uuid4(), uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change(
+                "products",
+                rice,
+                name="Riz parfumé 5 kg",
+                buy_price=2000,
+                sell_price=2500,
+                stock_qty=12,
+                low_stock_threshold=3,
+            ),
+            change("sales", sale, total=5000, payment_method="cash", sold_at=NOW),
+            change(
+                "sale_items",
+                sale_id=str(sale),
+                product_id=str(rice),
+                label="Riz parfumé 5 kg",
+                qty=2,
+                unit_price=2500,
+                unit_cost=2000,
+            ),
+            change("expenses", amount=5000, category="transport", wallet="business", spent_at=NOW),
+        ],
+    )
+    assert len(result["accepted"]) == 4 and result["rejected"] == []
+
+    rows = await pull_all(client, shop)
+    assert {r["table"] for r in rows} == {"products", "sales", "sale_items", "expenses"}
+    assert [r["server_seq"] for r in rows] == sorted(r["server_seq"] for r in rows)
+    # Le stock a été baissé par le serveur à partir de la vente : 12 - 2.
+    assert (await row(client, shop, "products", rice))["stock_qty"] == 10
+
+
+async def test_same_batch_sent_twice_is_applied_once(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    rice, sale = uuid.uuid4(), uuid.uuid4()
+    await push(client, shop, [change("products", rice, name="Riz", sell_price=2500, stock_qty=10)])
+    batch = uuid.uuid4()
+    changes = [
+        change("sales", sale, total=2500, payment_method="cash", sold_at=NOW),
+        change(
+            "sale_items",
+            sale_id=str(sale),
+            product_id=str(rice),
+            label="Riz",
+            qty=1,
+            unit_price=2500,
+        ),
+    ]
+    first = await push(client, shop, changes, batch_id=batch)
+    again = await push(client, shop, changes, batch_id=batch)  # coupure réseau → renvoi
+    assert first["replayed"] is False and again["replayed"] is True
+    assert again["accepted"] == first["accepted"]
+    assert (await row(client, shop, "products", rice))["stock_qty"] == 9
+
+
+async def test_same_sale_in_two_batches_is_not_duplicated(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    sale = change("sales", total=1000, payment_method="cash", sold_at=NOW)
+    await push(client, shop, [sale])
+    result = await push(client, shop, [sale])
+    assert result["rejected"] == []
+    assert len([r for r in await pull_all(client, shop) if r["table"] == "sales"]) == 1
+
+
+async def test_financial_entries_cannot_be_modified_or_deleted(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    sale = uuid.uuid4()
+    await push(
+        client, shop, [change("sales", sale, total=1000, payment_method="cash", sold_at=NOW)]
+    )
+    await push(client, shop, [change("sales", sale, total=1, payment_method="cash", sold_at=NOW)])
+    assert (await row(client, shop, "sales", sale))["total"] == 1000
+
+    result = await push(client, shop, [change("sales", sale, op="delete")])
+    assert result["rejected"][0]["code"] == "immutable"
+
+
+async def test_cancel_sale_restores_stock(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    oil, sale = uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("products", oil, name="Huile 2 L", sell_price=3500, stock_qty=8),
+            change("sales", sale, total=7000, payment_method="cash", sold_at=NOW),
+            change(
+                "sale_items",
+                sale_id=str(sale),
+                product_id=str(oil),
+                label="Huile 2 L",
+                qty=2,
+                unit_price=3500,
+            ),
+        ],
+    )
+    assert (await row(client, shop, "products", oil))["stock_qty"] == 6
+    # « Annuler » juste après la vente : écriture d'annulation.
+    await push(
+        client,
+        shop,
+        [change("sales", total=7000, payment_method="cash", sold_at=NOW, reverses_id=str(sale))],
+    )
+    assert (await row(client, shop, "products", oil))["stock_qty"] == 8
+
+
+async def test_two_phones_selling_offline_both_count(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    sugar = uuid.uuid4()
+    await push(
+        client, shop, [change("products", sugar, name="Sucre 1 kg", sell_price=1500, stock_qty=10)]
+    )
+    for device in ("phone-boutique-a", "phone-boutique-b"):
+        sale = uuid.uuid4()
+        await push(
+            client,
+            shop,
+            [
+                change("sales", sale, total=1500, payment_method="cash", sold_at=NOW),
+                change(
+                    "sale_items",
+                    sale_id=str(sale),
+                    product_id=str(sugar),
+                    label="Sucre",
+                    qty=1,
+                    unit_price=1500,
+                ),
+                # Le téléphone envoie aussi sa propre valeur de stock (9) : elle est ignorée.
+                change("products", sugar, stock_qty=9, base_version=1),
+            ],
+            device_id=device,
+        )
+    assert (await row(client, shop, "products", sugar))["stock_qty"] == 8
+
+
+async def test_restock_is_added_not_overwritten(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    tea = uuid.uuid4()
+    await push(
+        client, shop, [change("products", tea, name="Thé vert", sell_price=1500, stock_qty=2)]
+    )
+    await push(client, shop, [change("products", tea, stock_delta=24, fields=["stock_delta"])])
+    assert (await row(client, shop, "products", tea))["stock_qty"] == 26
+
+
+async def test_concurrent_edits_merge_field_by_field(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    product = uuid.uuid4()
+    await push(client, shop, [change("products", product, name="Riz", sell_price=2500)])
+    # Téléphone A change le prix, téléphone B (hors ligne, version 1 aussi) change le nom.
+    await push(
+        client,
+        shop,
+        [change("products", product, sell_price=2700, base_version=1, fields=["sell_price"])],
+    )
+    result = await push(
+        client,
+        shop,
+        [
+            change(
+                "products",
+                product,
+                name="Riz parfumé",
+                sell_price=2500,
+                base_version=1,
+                fields=["name"],
+            )
+        ],
+    )
+    assert result["conflicts"] == [
+        {"table": "products", "id": str(product), "fields": ["name"], "server_version": 2}
+    ]
+    data = await row(client, shop, "products", product)
+    assert (data["name"], data["sell_price"], data["version"]) == ("Riz parfumé", 2700, 3)
+
+
+async def test_soft_delete_propagates_and_blocks_later_edits(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer = uuid.uuid4()
+    await push(client, shop, [change("customers", customer, name="Omar Sow")])
+    await push(client, shop, [change("customers", customer, op="delete")])
+    pulled = [r for r in await pull_all(client, shop) if r["id"] == str(customer)]
+    assert pulled[-1]["deleted"] is True
+    result = await push(client, shop, [change("customers", customer, name="Omar")])
+    assert result["rejected"][0]["code"] == "deleted"
+
+
+async def test_debt_lifecycle_partial_then_paid(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    awa, sale, debt = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", awa, name="Awa Ndiaye", phone="+221771234567", sms_consent=True),
+            change(
+                "sales",
+                sale,
+                customer_id=str(awa),
+                total=25000,
+                payment_method="credit",
+                sold_at=NOW,
+            ),
+            # Le téléphone envoie un reste à payer faux : le serveur le recalcule.
+            change(
+                "debts",
+                debt,
+                customer_id=str(awa),
+                sale_id=str(sale),
+                amount_initial=25000,
+                amount_remaining=1,
+                status="paid",
+                due_date="2099-06-10",
+            ),
+        ],
+    )
+    data = await row(client, shop, "debts", debt)
+    assert (data["amount_remaining"], data["status"]) == (25000, "open")
+
+    await push(
+        client,
+        shop,
+        [change("payments", debt_id=str(debt), amount=10000, method="wave", paid_at=NOW)],
+    )
+    data = await row(client, shop, "debts", debt)
+    assert (data["amount_remaining"], data["status"]) == (15000, "partial")
+
+    await push(
+        client,
+        shop,
+        [change("payments", debt_id=str(debt), amount=15000, method="cash", paid_at=NOW)],
+    )
+    data = await row(client, shop, "debts", debt)
+    assert (data["amount_remaining"], data["status"]) == (0, "paid")
+
+
+async def test_overdue_debt_with_partial_payment_is_late(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer, debt = uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Fatou Diop"),
+            change(
+                "debts",
+                debt,
+                customer_id=str(customer),
+                amount_initial=12000,
+                due_date="2026-06-11",
+            ),
+            change("payments", debt_id=str(debt), amount=2000, method="cash", paid_at=NOW),
+        ],
+    )
+    data = await row(client, shop, "debts", debt)
+    assert (data["amount_remaining"], data["status"]) == (10000, "late")
+
+
+async def test_cancelled_payment_is_not_counted(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer, debt, payment = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Ibrahima Fall"),
+            change(
+                "debts", debt, customer_id=str(customer), amount_initial=8000, due_date="2099-01-01"
+            ),
+            change("payments", payment, debt_id=str(debt), amount=8000, method="cash", paid_at=NOW),
+        ],
+    )
+    assert (await row(client, shop, "debts", debt))["status"] == "paid"
+    await push(
+        client,
+        shop,
+        [
+            change(
+                "payments",
+                debt_id=str(debt),
+                amount=8000,
+                method="cash",
+                paid_at=NOW,
+                reverses_id=str(payment),
+            )
+        ],
+    )
+    data = await row(client, shop, "debts", debt)
+    assert (data["amount_remaining"], data["status"]) == (8000, "open")
+
+
+async def test_cancelled_credit_sale_removes_unpaid_debt(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer, sale, debt = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Moussa Diop"),
+            change(
+                "sales",
+                sale,
+                customer_id=str(customer),
+                total=20000,
+                payment_method="credit",
+                sold_at=NOW,
+            ),
+            change(
+                "debts", debt, customer_id=str(customer), sale_id=str(sale), amount_initial=20000
+            ),
+        ],
+    )
+    await push(
+        client,
+        shop,
+        [change("sales", total=20000, payment_method="credit", sold_at=NOW, reverses_id=str(sale))],
+    )
+    pulled = [r for r in await pull_all(client, shop) if r["id"] == str(debt)]
+    assert pulled[-1]["deleted"] is True
+
+
+async def test_one_bad_change_does_not_block_the_batch(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    good = uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change("sales", payment_method="bitcoin", total=100, sold_at=NOW),
+            change("sales", total="beaucoup", payment_method="cash", sold_at=NOW),
+            change("sales", total=100, payment_method="cash", sold_at="2026-11-28T08:00:00"),
+            change("expenses", amount=500, category="goods"),  # spent_at manquant
+            change("sales", good, total=100, payment_method="cash", sold_at=NOW),
+        ],
+    )
+    assert result["accepted"] == [str(good)]
+    assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * 4
+    assert "total" in result["rejected"][1]["message"]
+    assert "fuseau" in result["rejected"][2]["message"]
+
+
+async def test_full_sqlite_rows_are_accepted(client: httpx.AsyncClient) -> None:
+    """Le téléphone envoie la ligne complète de SQLite (id, shop_id, version…) : ces
+    colonnes gérées par le serveur sont ignorées, pas refusées."""
+    shop = await onboard(client)
+    customer = uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change(
+                "customers",
+                customer,
+                id=str(customer),
+                shop_id=str(uuid.uuid4()),
+                version=42,
+                server_seq=999,
+                name="Awa",
+                deleted_at=None,
+            )
+        ],
+    )
+    assert result["accepted"] == [str(customer)]
+    data = await row(client, shop, "customers", customer)
+    assert (data["shop_id"], data["version"]) == (str(shop), 1)
+
+
+async def test_unknown_columns_are_rejected(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    result = await push(client, shop, [change("customers", name="Awa", is_admin=True)])
+    assert result["rejected"][0]["code"] == "invalid_data"
+
+
+async def test_pull_pagination_returns_everything_in_order(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    await push(client, shop, [change("customers", name=f"Client {i}") for i in range(30)])
+    seen, cursor, pages = [], 0, 0
+    while True:
+        body = (
+            await client.get(
+                "/sync/pull", params={"shop_id": str(shop), "cursor": cursor, "limit": 7}
+            )
+        ).json()
+        seen += body["changes"]
+        cursor, pages = body["next_cursor"], pages + 1
+        if not body["has_more"]:
+            break
+    assert len(seen) == 30 and pages == 5
+    assert len({r["id"] for r in seen}) == 30
+    # Rien de nouveau : la page suivante est vide et le curseur ne bouge pas.
+    empty = (await client.get("/sync/pull", params={"shop_id": str(shop), "cursor": cursor})).json()
+    assert empty["changes"] == [] and empty["next_cursor"] == cursor
+
+
+async def test_shops_are_isolated(
+    client: httpx.AsyncClient, anon_client: httpx.AsyncClient
+) -> None:
+    shop = await onboard(client)
+    customer = uuid.uuid4()
+    await push(client, shop, [change("customers", customer, name="Awa")])
+
+    other = {"Authorization": f"Bearer {make_token()}"}
+    await anon_client.post("/api/v1/me/bootstrap", headers=other)
+    other_shop = uuid.uuid4()
+    await anon_client.post(
+        "/api/v1/shops",
+        headers=other,
+        json={"id": str(other_shop), "name": "Autre", "activity_type": "food"},
+    )
+
+    # Ni lecture ni écriture sur la boutique d'un autre.
+    r = await anon_client.get("/api/v1/sync/pull", headers=other, params={"shop_id": str(shop)})
+    assert r.status_code == 404
+    r = await anon_client.post(
+        "/api/v1/sync/push",
+        headers=other,
+        json={
+            "batch_id": str(uuid.uuid4()),
+            "shop_id": str(shop),
+            "device_id": "pirate-phone",
+            "changes": [change("customers", name="Pirate")],
+        },
+    )
+    assert r.status_code == 404
+
+    # Ni réutilisation d'un identifiant, ni référence vers le client d'une autre boutique.
+    r = await anon_client.post(
+        "/api/v1/sync/push",
+        headers=other,
+        json={
+            "batch_id": str(uuid.uuid4()),
+            "shop_id": str(other_shop),
+            "device_id": "pirate-phone",
+            "changes": [
+                change("customers", customer, name="Volé"),
+                change("debts", customer_id=str(customer), amount_initial=1000),
+            ],
+        },
+    )
+    codes = [x["code"] for x in r.json()["rejected"]]
+    assert codes == ["id_conflict", "unknown_reference"]
+    assert (await row(client, shop, "customers", customer))["name"] == "Awa"
+
+
+async def test_batch_too_large_is_refused(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    r = await client.post(
+        "/sync/push",
+        json={
+            "batch_id": str(uuid.uuid4()),
+            "shop_id": str(shop),
+            "device_id": "device-test-0001",
+            "changes": [change("customers", name="x") for _ in range(201)],
+        },
+    )
+    assert r.status_code == 413
+    assert r.json()["error"]["code"] == "batch_too_large"

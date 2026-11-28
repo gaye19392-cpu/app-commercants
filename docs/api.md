@@ -1,0 +1,102 @@
+# API v1 : contrat pour l'application mobile
+
+Base : `https://<hôte>/api/v1`. Documentation interactive (Swagger) : `/docs` (désactivée en production).
+
+## Règles communes
+
+- **Connexion** : chaque requête porte l'access token Supabase dans `Authorization: Bearer <jeton>`. Le jeton est obtenu côté téléphone par Google, Apple ou un code SMS (Supabase Auth) et rafraîchi par le SDK Supabase.
+- **Après chaque connexion**, appeler `POST /me/bootstrap`. Sans profil, les autres routes répondent `409 profile_missing`.
+- **Erreurs** : toujours `{"error": {"code": "...", "message": "...", "details": {...}}}`. L'application affiche un texte traduit d'après `code`, jamais `message`.
+- **Compression** : les corps peuvent être envoyés en gzip (`Content-Encoding: gzip`, 5 Mo décompressés au maximum). Les réponses de plus de 1 Ko sont compressées si le téléphone envoie `Accept-Encoding: gzip`.
+- **Limitation du débit** : 120 requêtes par minute par utilisateur (30 pour `/sync`). Au-delà : `429 rate_limited`, avec `details.retry_after` en secondes.
+- **Dates** : ISO 8601 avec fuseau (`2026-11-28T09:00:00Z`). Une date sans fuseau est refusée.
+- **Montants** : entiers en FCFA.
+- **Identifiants** : UUID v4 générés par le téléphone.
+- **Traçage** : chaque réponse porte `X-Request-ID`, à joindre à un signalement de problème.
+
+## Codes d'erreur
+
+| HTTP | code | Que doit faire l'application |
+|---|---|---|
+| 401 | `unauthorized`, `invalid_token` | Revenir à l'écran de connexion |
+| 401 | `token_expired` | Rafraîchir la session Supabase, puis réessayer |
+| 404 | `not_found` | Élément introuvable (ou appartenant à quelqu'un d'autre) |
+| 409 | `profile_missing` | Appeler `POST /me/bootstrap` |
+| 409 | `consent_outdated` | Réafficher la politique de confidentialité (`details.current_version`) |
+| 409 | `id_conflict` | Régénérer un UUID (cas extrêmement rare) |
+| 413 | `batch_too_large`, `payload_too_large` | Envoyer des lots plus petits |
+| 422 | `validation_error` | Champs invalides listés dans `details.fields` |
+| 429 | `rate_limited` | Attendre `details.retry_after` secondes |
+| 500 | `internal_error` | Réessayer plus tard. Les données restent sur le téléphone. |
+
+## Profil
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| POST | `/me/bootstrap` | Crée le profil à la première connexion (201), puis le met à jour (200). Renvoie `user`, `shops`, `created`, `consent_version`. |
+| GET | `/me` | Mon profil |
+| PATCH | `/me` | `full_name`, `language` (`fr`/`wo`/`both`), `usage_mode` (`icons`/`voice`/`text`), `main_difficulty` |
+| POST | `/me/consent` | `{"version": "<consent_version>", "accepted": true}` : consentement horodaté |
+| PUT | `/me/devices` | `{"id", "platform": "android"/"ios", "app_version", "push_token"}` : enregistre ce téléphone |
+
+`user.consent_required` est vrai tant que la version en vigueur n'a pas été acceptée.
+
+## Boutiques
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/shops` | Mes boutiques |
+| POST | `/shops` | `{"id", "name", "activity_type", "zone", "city", "phone", "latitude", "longitude"}`. Idempotent : le même `id` renvoie la même boutique (200). |
+| GET | `/shops/{id}` | Une boutique |
+| PATCH | `/shops/{id}` | Modifier (nom, activité, quartier, ville, téléphone, employés, visibilité, position) |
+
+`activity_type` : `food`, `clothing`, `tailoring`, `restaurant`, `phones`, `services`, `other`. La position est arrondie à environ 500 m avant d'être enregistrée.
+
+## Synchronisation
+
+### `POST /sync/push`
+
+```json
+{
+  "batch_id": "uuid du lot (réutilisé tel quel en cas de renvoi)",
+  "shop_id": "uuid",
+  "device_id": "identifiant du téléphone",
+  "changes": [
+    {"table": "sales", "op": "upsert", "id": "uuid", "data": {"total": 2500, "payment_method": "cash", "sold_at": "2026-11-28T09:00:00Z"}},
+    {"table": "products", "op": "upsert", "id": "uuid", "base_version": 3, "fields": ["sell_price"], "data": {"sell_price": 2700}},
+    {"table": "customers", "op": "delete", "id": "uuid"}
+  ]
+}
+```
+
+Réponse :
+
+```json
+{"batch_id": "…", "accepted": ["uuid", …], "rejected": [{"table", "id", "code", "message"}], "conflicts": [{"table", "id", "fields", "server_version"}], "replayed": false}
+```
+
+- 200 changements au maximum par lot. Ils sont appliqués dans l'ordre envoyé, donc les parents avant les enfants.
+- **Renvoi après coupure** : même `batch_id`, et le serveur répond le résultat enregistré (`replayed: true`) sans rien réappliquer.
+- `data` peut contenir la ligne complète de SQLite. Les colonnes gérées par le serveur sont ignorées : `id`, `shop_id`, `version`, `server_seq`, `updated_at`, `deleted_at`, `device_id`.
+- **Après la réponse**, supprimer de l'outbox les changements `accepted` et `rejected`. Les `rejected` ne réussiront jamais : les afficher ou les journaliser.
+
+**Règles par table**
+
+| Tables | Règle |
+|---|---|
+| `sales`, `sale_items`, `expenses`, `payments` | Insertion seulement. Une modification est ignorée et une suppression est refusée (`immutable`). « Annuler » = nouvelle ligne avec `reverses_id`. |
+| `products` | `stock_qty` est accepté à la création seulement. Ensuite le serveur le calcule : il baisse à chaque `sale_item` et remonte à l'annulation d'une vente. Pour un réassort, envoyer `{"stock_delta": 24}`. |
+| `debts` | `amount_remaining` et `status` sont toujours calculés par le serveur à partir des paiements et de l'échéance. Seule `due_date` est modifiable. |
+| Autres | Dernier écrit gagne, champ par champ. Envoyer `base_version` et `fields`. Si quelqu'un a modifié la ligne entre-temps, seuls les champs listés sont appliqués et un `conflict` est signalé. |
+
+**Codes de refus d'un changement** : `invalid_data` (type, valeur ou champ obligatoire), `immutable`, `deleted` (supprimé sur un autre appareil), `id_conflict`, `unknown_reference` (référence vers un élément d'une autre boutique ou inexistant).
+
+### `GET /sync/pull?shop_id=…&cursor=…&limit=500`
+
+```json
+{"changes": [{"table", "id", "server_seq", "deleted", "data": {…ligne complète…}}], "next_cursor": 1234, "has_more": false, "server_time": "…"}
+```
+
+Appliquer les lignes dans l'ordre (upsert local, ou suppression si `deleted`). Enregistrer `next_cursor`, et répéter tant que `has_more` est vrai. Le curseur part de `0` à la première installation.
+
+**Ordre conseillé** : `push` jusqu'à vider l'outbox, puis `pull` jusqu'à `has_more = false`.
