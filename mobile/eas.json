@@ -22,7 +22,7 @@
       "env": {
         "EXPO_PUBLIC_DEMO": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://pybmbhpjxffwqkdbpfnh.supabase.co",
-        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "A_REMPLIR_cle_publishable_ou_anon",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_ImHYP038jix8hMMblNUNAg_ZENZOmlU",
         "EXPO_PUBLIC_API_URL": "https://mon-commerce-api.onrender.com/api/v1"
       }
     },
