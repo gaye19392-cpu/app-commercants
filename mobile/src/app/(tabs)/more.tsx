@@ -8,7 +8,7 @@ import {
   MapPin,
   RefreshCw,
   Store,
-  type LucideIcon,
+  Users,
 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Image, View } from "react-native";
@@ -21,11 +21,6 @@ import { useSettings, type ColorSchemePref, type Language, type UsageMode } from
 import { useSyncState } from "@/store/sync";
 import { syncNow } from "@/sync/controller";
 import { useTheme } from "@/theme";
-
-const FUTURE: { key: string; icon: LucideIcon }[] = [
-  { key: "trainings", icon: BookOpen },
-  { key: "badges", icon: Award },
-];
 
 type Sheet = "language" | "usage" | "theme" | null;
 
@@ -79,9 +74,9 @@ export default function MoreScreen() {
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} />
         <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} />
         <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} />
-        {FUTURE.map((f) => (
-          <ListRow key={f.key} icon={f.icon} label={t(`more.${f.key}`)} value={t("common.soon")} />
-        ))}
+        <ListRow testID="row-group-orders" icon={Users} label={t("more.group_orders")} onPress={() => router.push("/group-orders")} />
+        <ListRow testID="row-trainings" icon={BookOpen} label={t("more.trainings")} onPress={() => router.push("/trainings")} />
+        <ListRow testID="row-badges" icon={Award} label={t("more.badges")} onPress={() => router.push("/badges")} />
       </Card>
 
       <Card>

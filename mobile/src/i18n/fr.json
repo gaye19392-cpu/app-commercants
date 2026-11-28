@@ -197,7 +197,8 @@
     "version": "Version {{version}} · Vos données restent privées.",
     "sync_now": "Synchroniser maintenant",
     "last_sync": "Dernière synchronisation : {{time}}",
-    "tontine_value": "{{count}} active(s)"
+    "tontine_value": "{{count}} active(s)",
+    "group_orders": "Achats groupés"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -536,5 +537,143 @@
     "revoke": "Retirer mon accord",
     "example": "Exemple (mode démonstration)",
     "speech": "Votre score de confiance est de {{score}} sur 100, niveau {{level}}."
+  },
+  "group": {
+    "title": "Achats groupés",
+    "intro": "Unissez-vous avec d'autres commerçants pour acheter en gros, moins cher.",
+    "new": "Proposer un achat groupé",
+    "empty": "Aucun achat groupé en cours. Proposez le premier !",
+    "need_internet": "Il faut internet pour les achats groupés.",
+    "progress": "{{joined}} sur {{target}} · {{count}} participant(s)",
+    "price": "Prix visé : {{price}} l'unité",
+    "deadline": "Jusqu'au {{date}}",
+    "status_open": "Ouvert",
+    "status_reached": "Objectif atteint",
+    "status_closed": "Terminé",
+    "status_cancelled": "Annulé",
+    "organizer": "Proposé par {{name}}",
+    "you_organize": "Vous organisez",
+    "my_qty": "Ma quantité : {{qty}}",
+    "product": "Produit",
+    "product_placeholder": "Sac de riz 50 kg",
+    "target_price": "Prix visé par unité (F)",
+    "target_qty": "Quantité totale visée",
+    "deadline_label": "Date limite",
+    "in_1w": "1 semaine",
+    "in_2w": "2 semaines",
+    "in_1m": "1 mois",
+    "my_part": "Ma quantité",
+    "create": "Proposer",
+    "join": "Je participe",
+    "update": "Mettre à jour ma quantité",
+    "leave": "Me retirer",
+    "cancel": "Annuler cet achat groupé",
+    "cancel_confirm": "Annuler cet achat groupé pour tous les participants ?",
+    "contact": "Contacter l'organisateur",
+    "invalid": "Remplissez le produit, le prix et la quantité.",
+    "example": "Exemples (mode démonstration)",
+    "speech": "Achats groupés. Rejoignez un achat en indiquant votre quantité, ou proposez le vôtre."
+  },
+  "trainings": {
+    "title": "Formations audio",
+    "intro": "Des leçons courtes à écouter pendant les moments calmes. Elles marchent sans internet.",
+    "speech": "Formations audio. Choisissez une leçon et appuyez sur lecture.",
+    "done_count": "{{done}} leçon(s) terminée(s) sur {{total}}",
+    "minutes_one": "{{count}} minute",
+    "minutes_other": "{{count}} minutes",
+    "in_progress": "en cours",
+    "done": "Terminée",
+    "paragraph": "Partie {{n}} sur {{total}}",
+    "play": "Écouter",
+    "pause": "Pause",
+    "previous": "Partie précédente",
+    "next": "Partie suivante",
+    "takeaway": "À retenir",
+    "finished": "Leçon terminée, bravo ! Vous pouvez la réécouter quand vous voulez.",
+    "listen_again": "Réécouter depuis le début",
+    "wolof_soon": "La version audio en wolof arrive bientôt. En attendant, la leçon est lue en français."
+  },
+  "badges": {
+    "title": "Badges et objectifs",
+    "speech": "Vous avez gagné {{earned}} badges sur {{total}}.",
+    "earned_count": "badges gagnés",
+    "streak_one": "jour de suite avec vos chiffres",
+    "streak_other": "jours de suite avec vos chiffres",
+    "list": "Mes badges",
+    "earned": "Gagné",
+    "progress": "{{current}} sur {{target}}",
+    "congrats": "Nouveau badge !",
+    "thanks": "Merci",
+    "first_sale": {
+      "title": "Première vente",
+      "how": "Noter une vente",
+      "cheer": "Bon début ! Chaque vente notée vous aide à voir où va votre argent."
+    },
+    "streak_7": {
+      "title": "7 jours de suite",
+      "how": "Noter ses chiffres 7 jours d'affilée",
+      "cheer": "Une semaine complète ! Vous avez pris une très bonne habitude."
+    },
+    "sales_100": {
+      "title": "100 ventes",
+      "how": "Noter 100 ventes",
+      "cheer": "100 ventes notées : vos chiffres sont maintenant vraiment parlants."
+    },
+    "expenses_10": {
+      "title": "Dépenses suivies",
+      "how": "Noter 10 dépenses",
+      "cheer": "Bravo, vous savez où part votre argent."
+    },
+    "collector_5": {
+      "title": "Bon recouvrement",
+      "how": "Recevoir 5 remboursements de clients",
+      "cheer": "Vos clients remboursent : votre carnet de dettes fonctionne."
+    },
+    "stock_5": {
+      "title": "Stock en ordre",
+      "how": "Enregistrer 5 produits",
+      "cheer": "Votre stock est suivi, plus de rupture surprise."
+    },
+    "first_lesson": {
+      "title": "Première leçon",
+      "how": "Écouter une formation jusqu'au bout",
+      "cheer": "Apprendre un peu chaque semaine, ça change tout."
+    },
+    "all_lessons": {
+      "title": "Toutes les leçons",
+      "how": "Écouter toutes les formations",
+      "cheer": "Vous avez écouté toutes les leçons. Félicitations !"
+    },
+    "tontine": {
+      "title": "Tontine organisée",
+      "how": "Créer une tontine",
+      "cheer": "Votre tontine est suivie, sans cahier perdu."
+    }
+  },
+  "goals": {
+    "title": "Mes objectifs",
+    "set": "Fixer un objectif",
+    "change": "Modifier",
+    "remove": "Retirer cet objectif",
+    "target_label": "Objectif (F)",
+    "done": "Objectif atteint, bravo !",
+    "left": "Encore {{left}} pour y arriver",
+    "left_days_one": "Encore {{count}} jour cette semaine",
+    "left_days_other": "Encore {{count}} jours cette semaine",
+    "sales_amount": {
+      "title": "Ventes du mois",
+      "status": "{{current}} sur {{target}}",
+      "why": "Choisissez un montant de ventes à atteindre ce mois-ci."
+    },
+    "record_days": {
+      "title": "Jours notés cette semaine",
+      "status": "{{current}} jour(s) sur {{target}}",
+      "why": "Combien de jours voulez-vous noter vos ventes cette semaine ?"
+    },
+    "debt_collected": {
+      "title": "Crédits récupérés ce mois",
+      "status": "{{current}} sur {{target}}",
+      "why": "Fixez un montant de crédits à récupérer ce mois-ci."
+    }
   }
 }

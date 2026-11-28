@@ -81,6 +81,23 @@ export type TrustScore = {
   disclaimer: string;
 };
 
+export type GroupOrder = {
+  id: string;
+  product_label: string;
+  target_price: number;
+  target_qty: number;
+  deadline: string;
+  joined_qty: number;
+  participants: number;
+  status: "open" | "reached" | "closed" | "cancelled";
+  my_qty: number;
+  is_organizer: boolean;
+  organizer_name: string;
+  organizer_place: string | null;
+  organizer_whatsapp: string | null;
+};
+export type GroupOrderCreate = { id: string; product_label: string; target_price: number; target_qty: number; deadline: string; my_qty: number };
+
 export type SyncChange = {
   table: string;
   op: "upsert" | "delete";

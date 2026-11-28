@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { contributions, customers, debts, expenses, payments, products, profile, sales, shops, tontineMembers, tontines } from "@/db/schema";
+import { contributions, customers, debts, expenses, goals, payments, products, profile, sales, shops, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { contributionId, dueDates } from "@/domain/tontine";
 import { useSession } from "@/store/session";
@@ -101,6 +101,14 @@ export function seedDemo(): void {
           .run();
       }
     }
+    // Objectifs du mois et de la semaine.
+    tx.insert(goals)
+      .values([
+        { ...base, id: "goal1", type: "sales_amount", target: 600000, period: "month" },
+        { ...base, id: "goal2", type: "record_days", target: 5, period: "week" },
+      ])
+      .onConflictDoNothing()
+      .run();
   });
   const settings = useSettings.getState();
   if (!settings.language) settings.setLanguage("fr");

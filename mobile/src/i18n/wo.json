@@ -197,7 +197,8 @@
     "version": "",
     "sync_now": "",
     "last_sync": "",
-    "tontine_value": ""
+    "tontine_value": "",
+    "group_orders": ""
   },
   "privacy": {
     "title": "",
@@ -536,5 +537,143 @@
     "revoke": "",
     "example": "",
     "speech": ""
+  },
+  "group": {
+    "title": "",
+    "intro": "",
+    "new": "",
+    "empty": "",
+    "need_internet": "",
+    "progress": "",
+    "price": "",
+    "deadline": "",
+    "status_open": "",
+    "status_reached": "",
+    "status_closed": "",
+    "status_cancelled": "",
+    "organizer": "",
+    "you_organize": "",
+    "my_qty": "",
+    "product": "",
+    "product_placeholder": "",
+    "target_price": "",
+    "target_qty": "",
+    "deadline_label": "",
+    "in_1w": "",
+    "in_2w": "",
+    "in_1m": "",
+    "my_part": "",
+    "create": "",
+    "join": "",
+    "update": "",
+    "leave": "",
+    "cancel": "",
+    "cancel_confirm": "",
+    "contact": "",
+    "invalid": "",
+    "example": "",
+    "speech": ""
+  },
+  "trainings": {
+    "title": "",
+    "intro": "",
+    "speech": "",
+    "done_count": "",
+    "minutes_one": "",
+    "minutes_other": "",
+    "in_progress": "",
+    "done": "",
+    "paragraph": "",
+    "play": "",
+    "pause": "",
+    "previous": "",
+    "next": "",
+    "takeaway": "",
+    "finished": "",
+    "listen_again": "",
+    "wolof_soon": ""
+  },
+  "badges": {
+    "title": "",
+    "speech": "",
+    "earned_count": "",
+    "streak_one": "",
+    "streak_other": "",
+    "list": "",
+    "earned": "",
+    "progress": "",
+    "congrats": "",
+    "thanks": "",
+    "first_sale": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "streak_7": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "sales_100": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "expenses_10": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "collector_5": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "stock_5": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "first_lesson": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "all_lessons": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    },
+    "tontine": {
+      "title": "",
+      "how": "",
+      "cheer": ""
+    }
+  },
+  "goals": {
+    "title": "",
+    "set": "",
+    "change": "",
+    "remove": "",
+    "target_label": "",
+    "done": "",
+    "left": "",
+    "left_days_one": "",
+    "left_days_other": "",
+    "sales_amount": {
+      "title": "",
+      "status": "",
+      "why": ""
+    },
+    "record_days": {
+      "title": "",
+      "status": "",
+      "why": ""
+    },
+    "debt_collected": {
+      "title": "",
+      "status": "",
+      "why": ""
+    }
   }
 }

@@ -66,6 +66,12 @@ function Navigator() {
           <Stack.Screen name="tontine/new" />
           <Stack.Screen name="tontine/[id]" />
           <Stack.Screen name="trust-score" />
+          <Stack.Screen name="group-orders/index" />
+          <Stack.Screen name="group-orders/new" />
+          <Stack.Screen name="group-orders/[id]" />
+          <Stack.Screen name="trainings/index" />
+          <Stack.Screen name="trainings/[id]" />
+          <Stack.Screen name="badges" />
         </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
       </Stack>

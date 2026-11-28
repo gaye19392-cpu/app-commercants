@@ -16,7 +16,8 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 5 | Modules 3 et 4 : stock, reçus PDF | ✅ terminée |
 | 6 | Modules 5 et 6 : boutique en ligne, annuaire | ✅ terminée |
 | 7 | Modules 7 et 8 : tontine, score de confiance | ✅ terminée |
-| 8-9 | Achats groupés, formations audio, badges, abonnement, publication | à venir |
+| 8 | Modules 9, 10 et 11 : achats groupés, formations audio, badges et objectifs | ✅ terminée |
+| 9 | Abonnement, export et suppression des données, audit de sécurité, publication | à venir |
 | 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |
 
 **Mettre en ligne et tester sur un téléphone : [docs/deploiement.md](docs/deploiement.md).**

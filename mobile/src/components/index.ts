@@ -20,3 +20,6 @@ export { AmountCard, CategoryGrid, ChipGroup, ProductTile, QuantityStepper, Undo
 export { Avatar, DebtRow, initials, ProgressBar, StatusBadge } from "./Debts";
 export { CustomerPicker } from "./CustomerPicker";
 export { ScoreRing } from "./ScoreRing";
+export { GroupOrderCard } from "./GroupOrderCard";
+export { BADGE_ICON, BadgeCelebration, BadgeTile } from "./Badges";
+export { BadgeWatcher } from "./BadgeWatcher";

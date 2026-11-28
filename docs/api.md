@@ -92,6 +92,21 @@ Ce qui est publié : le nom, l'activité, le quartier et le téléphone de la bo
 
 Pondérations : régularité de saisie 30, ancienneté 15, volume 20, remboursements des clients 20 (note neutre de 10 sans dette échue), suivi des dépenses 15. Niveaux : moins de 40 « à construire », 40 à 69 « bon », 70 et plus « très bon ». Ce n'est pas une décision de crédit.
 
+## Achats groupés
+
+Toutes ces routes prennent `?shop_id=…` et renvoient la liste à jour des achats groupés.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/group-orders` | Achats groupés dont la date limite date de moins de 7 jours. Les achats annulés ne sont visibles que par l'organisateur et les participants. |
+| POST | `/group-orders` | `{"id", "product_label", "target_price", "target_qty", "deadline", "my_qty"}` (201). Idempotent sur `id`. La date limite est comprise entre aujourd'hui et 60 jours. |
+| PUT | `/group-orders/{id}/participation` | `{"qty": 5}` fixe ma quantité, `0` me retire. `409 group_order_closed` si l'achat est terminé ou annulé. |
+| DELETE | `/group-orders/{id}` | Annulation, réservée à l'organisateur (404 pour les autres). |
+
+Chaque élément contient : `joined_qty`, `participants`, `status` (`open`, `reached`, `closed`, `cancelled`), `my_qty`, `is_organizer`, et pour les autres commerçants `organizer_name`, `organizer_place` et `organizer_whatsapp`.
+
+Les formations, les badges et les objectifs n'ont pas de route : les leçons sont dans l'application, les badges sont calculés sur le téléphone, et les objectifs passent par la synchronisation (table `goals`).
+
 ## Synchronisation
 
 ### `POST /sync/push`

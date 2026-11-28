@@ -372,3 +372,19 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Score : consentement** | Rien n'est partagé par défaut. Avec l'accord explicite du commerçant, le rapport PDF (imprimé sur le téléphone) contient un lien de vérification `/v/{id}`. Dès que l'accord est retiré, ce lien n'affiche plus rien : l'accord est vraiment révocable, même après l'envoi du PDF. |
 | **Avertissement** | « Ce n'est pas une décision de crédit » figure sur l'écran, dans le PDF et sur la page de vérification. |
 | **Mode démonstration** | Un score d'exemple (68/100), clairement indiqué comme exemple, et une tontine de 5 membres. |
+
+## 15. Phase 8 : modules 9, 10 et 11 (achats groupés, formations audio, badges et objectifs)
+
+| Sujet | Décision |
+|---|---|
+| **Achats groupés : principe** | Un commerçant propose un produit, un prix visé par unité, une quantité totale et une date limite (60 jours au plus). Les autres indiquent leur quantité. La barre montre le total réuni. L'état est calculé par le serveur : « ouvert », « objectif atteint », « terminé » (date passée) ou « annulé ». |
+| **Achats groupés : en ligne** | Plusieurs boutiques sont concernées : ces écrans demandent internet et ne passent pas par l'outbox. Chaque action renvoie la liste à jour. La création est idempotente (UUID choisi par le téléphone). Une quantité de 0 retire le commerçant. Seul l'organisateur peut annuler. Après la date limite, plus aucune modification n'est possible (`409 group_order_closed`). |
+| **Achats groupés : contact** | Le paiement et la livraison se règlent hors de l'application, sur WhatsApp. Le lien WhatsApp de l'organisateur est montré aux participants, jamais son adresse précise. |
+| **Formations : contenu** | 5 leçons courtes (3 à 4 minutes) livrées avec l'application : séparer l'argent de la boutique et de la maison, calculer son bénéfice, faire crédit sans perdre d'argent, gérer son stock, Wave et Orange Money en sécurité. Elles marchent sans internet. |
+| **Formations : lecteur** | La voix du téléphone lit la leçon paragraphe par paragraphe. Le paragraphe lu est surligné, et un toucher sur un paragraphe y saute. Chaque lecture porte un jeton : une fin de lecture arrivée après une pause ou un saut est ignorée. La position est enregistrée sur le téléphone, et la lecture reprend là où elle s'était arrêtée. |
+| **Formations : wolof** | Les voix des téléphones ne parlent pas wolof. Chaque leçon a un champ `audio` (un enregistrement par paragraphe et par langue), vide pour l'instant. Quand les enregistrements existeront, ils remplaceront la voix du téléphone sans changer les écrans. |
+| **Badges** | 9 badges, calculés sur le téléphone à partir de SQLite : première vente, 7 jours de suite, 100 ventes, 10 dépenses, 5 remboursements, 5 produits, première leçon, toutes les leçons, une tontine. Les annulations ne comptent pas. Un badge se gagne et ne se perd jamais. Chaque badge non gagné montre sa progression (« 2 sur 5 »). |
+| **Fête** | Un nouveau badge est fêté une seule fois : vibration légère, fenêtre « Nouveau badge ! » et confettis. Les confettis ne s'affichent pas si le téléphone demande de réduire les animations. La liste des badges déjà fêtés reste sur le téléphone. |
+| **Objectifs** | 3 objectifs facultatifs, un par type : ventes du mois, jours notés dans la semaine, crédits récupérés dans le mois. Ils sont enregistrés dans la table synchronisée `goals` (cible seulement) ; la progression est recalculée sur le téléphone. Une suggestion de montant est proposée (10 % de plus que le mois en cours). |
+| **Ton** | Jamais de reproche ni de message culpabilisant : « Encore 4 jours cette semaine », « Objectif atteint, bravo ! ». Une suite de jours en cours compte encore la veille, car la journée n'est peut-être pas finie. |
+| **Mode démonstration** | 3 achats groupés d'exemple, 2 objectifs fixés. Les badges déjà mérités par les données d'exemple sont fêtés à l'arrivée sur l'accueil. |
