@@ -1,0 +1,88 @@
+# Application de gestion pour les petits commerçants du Sénégal
+
+Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de dettes, stock et reçus. Elle fonctionne sans internet, en français et en wolof.
+
+**Stack** : React Native (Expo) · Python (FastAPI) · Supabase (PostgreSQL + PostGIS, connexion Google / Apple / téléphone, stockage) · SQLite hors ligne · Design Figma.
+
+## Où en est le projet
+
+| Phase | Contenu | État |
+|---|---|---|
+| 0 | Architecture, base de données, design system | ✅ terminée |
+| 1 | Backend : connexion Supabase, synchronisation, socle | à venir |
+| 2 | Application mobile : navigation, connexion, hors ligne, onboarding | à venir |
+| 3 | Module 1 : ventes, dépenses, bénéfice | à venir |
+| 4 | Module 2 : carnet de dettes | à venir |
+| 5 | Modules 3 et 4 : stock, reçus PDF | à venir |
+| 6-9 | Boutique en ligne, annuaire, tontine, score, badges, abonnement, publication | après le MVP |
+| 12 | Marketplace (écrans déjà dessinés dans Figma) | après le MVP |
+
+Le détail de l'architecture (schéma, synchronisation, connexion, écrans) est dans [docs/architecture.md](docs/architecture.md).
+
+## Organisation
+
+```
+backend/   API FastAPI, modèles SQLAlchemy, migrations Alembic, tests
+mobile/    application Expo (Phase 0 : schéma SQLite local et tokens)
+design/    tokens.json (couleurs, typographie, espacements) et captures Figma
+docs/      documentation technique
+```
+
+## Lancer le backend
+
+Prérequis : [uv](https://docs.astral.sh/uv/), Docker, un projet [Supabase](https://supabase.com) (gratuit).
+
+1. Copiez la configuration et remplissez les valeurs de votre projet Supabase :
+
+```bash
+cp .env.example .env
+```
+
+```bash
+cp .env backend/.env
+```
+
+2. Activez PostGIS dans Supabase (Database > Extensions > postgis), puis appliquez les migrations :
+
+```bash
+cd backend && uv sync && uv run alembic upgrade head
+```
+
+3. Lancez l'API (documentation sur http://localhost:8000/docs) :
+
+```bash
+docker compose up --build
+```
+
+## Lancer les tests du backend
+
+Il faut une base PostgreSQL 16 avec PostGIS. Par exemple avec Docker :
+
+```bash
+docker run -d --name pg-test -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgis/postgis:16-3.4
+```
+
+```bash
+cd backend && TEST_DATABASE_URL=postgresql://postgres:postgres@localhost:5432/commercants_test uv run pytest
+```
+
+## Design system
+
+Les couleurs et tailles viennent de Figma et sont écrites une seule fois dans `design/tokens.json`. Après une modification, régénérez le fichier utilisé par l'application :
+
+```bash
+cd mobile && npm install && npm run tokens
+```
+
+Après une modification de `mobile/src/db/schema.ts`, régénérez les migrations SQLite :
+
+```bash
+cd mobile && npm run db:generate
+```
+
+## Règles importantes
+
+- Les montants sont des entiers en FCFA.
+- Une vente, une dépense ou un paiement ne se modifie jamais : « Annuler » crée une écriture d'annulation.
+- L'application mobile ne lit jamais la base directement : tout passe par l'API.
+- Aucun secret dans le dépôt : `.env` est ignoré par git, seule `.env.example` est versionnée.

@@ -1,0 +1,215 @@
+"""Modules 1 à 4 : ventes, dépenses, dettes, stock, reçus (MVP).
+
+Règle financière : les ventes, lignes de vente, dépenses et paiements sont IMMUABLES.
+Une correction (ex. « Annuler » juste après une vente) crée une écriture d'annulation
+dont `reverses_id` pointe vers l'écriture annulée. Les rapports ignorent la paire.
+Montants en FCFA, entiers (BigInteger), jamais de décimales.
+"""
+
+import uuid
+from datetime import date, datetime
+
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.db.base import Base, SyncMixin
+from app.models.enums import (
+    DebtStatus,
+    ExpenseCategory,
+    PaymentMethod,
+    ReminderChannel,
+    ReminderStatus,
+    Wallet,
+    check_in,
+)
+
+
+class Product(SyncMixin, Base):
+    __tablename__ = "products"
+    __table_args__ = (
+        CheckConstraint("buy_price >= 0 AND sell_price >= 0", name="prices_positive"),
+        CheckConstraint("low_stock_threshold >= 0", name="threshold_positive"),
+        Index("ix_products_shop_seq", "shop_id", "server_seq"),
+    )
+
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    category: Mapped[str | None] = mapped_column(String(40))
+    buy_price: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    sell_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Le stock peut devenir négatif si une vente hors ligne dépasse le stock connu :
+    # on l'affiche, on ne bloque jamais la vente.
+    stock_qty: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    low_stock_threshold: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=text("0")
+    )
+    unit: Mapped[str | None] = mapped_column(String(16))  # kg, L, pièce…
+    photo_url: Mapped[str | None] = mapped_column(Text)  # chemin dans Supabase Storage
+
+
+class Customer(SyncMixin, Base):
+    __tablename__ = "customers"
+    __table_args__ = (Index("ix_customers_shop_seq", "shop_id", "server_seq"),)
+
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    phone: Mapped[str | None] = mapped_column(String(16))
+    # Consentement du client aux rappels SMS (loi sénégalaise sur les données personnelles).
+    sms_consent: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
+    sms_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    notes: Mapped[str | None] = mapped_column(Text)
+
+
+class Sale(SyncMixin, Base):
+    __tablename__ = "sales"
+    __table_args__ = (
+        check_in("payment_method", PaymentMethod),
+        CheckConstraint("total >= 0", name="total_positive"),
+        Index("ix_sales_shop_seq", "shop_id", "server_seq"),
+        Index("ix_sales_shop_sold_at", "shop_id", "sold_at"),
+    )
+
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL")
+    )
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
+    sold_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200))
+    reverses_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="RESTRICT"), unique=True
+    )
+
+
+class SaleItem(SyncMixin, Base):
+    __tablename__ = "sale_items"
+    __table_args__ = (
+        CheckConstraint("qty > 0 AND unit_price >= 0", name="qty_price_positive"),
+        Index("ix_sale_items_shop_seq", "shop_id", "server_seq"),
+    )
+
+    sale_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id", ondelete="SET NULL")
+    )
+    label: Mapped[str] = mapped_column(String(80), nullable=False)  # nom figé au moment de la vente
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+
+
+class Expense(SyncMixin, Base):
+    __tablename__ = "expenses"
+    __table_args__ = (
+        check_in("wallet", Wallet),
+        check_in("category", ExpenseCategory),
+        CheckConstraint("amount > 0", name="amount_positive"),
+        Index("ix_expenses_shop_seq", "shop_id", "server_seq"),
+        Index("ix_expenses_shop_spent_at", "shop_id", "spent_at"),
+    )
+
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    category: Mapped[str] = mapped_column(String(16), nullable=False)
+    wallet: Mapped[str] = mapped_column(String(8), nullable=False, server_default="business")
+    spent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200))
+    reverses_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("expenses.id", ondelete="RESTRICT"), unique=True
+    )
+
+
+class Debt(SyncMixin, Base):
+    """Dette d'un client. amount_remaining et status sont recalculés à partir des paiements."""
+
+    __tablename__ = "debts"
+    __table_args__ = (
+        check_in("status", DebtStatus),
+        CheckConstraint(
+            "amount_initial > 0 AND amount_remaining >= 0 AND amount_remaining <= amount_initial",
+            name="amounts_coherent",
+        ),
+        Index("ix_debts_shop_seq", "shop_id", "server_seq"),
+        Index("ix_debts_shop_status_due", "shop_id", "status", "due_date"),
+    )
+
+    customer_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True),
+        ForeignKey("customers.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    sale_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="SET NULL")
+    )
+    amount_initial: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    amount_remaining: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(8), nullable=False, server_default="open")
+    last_reminder_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Payment(SyncMixin, Base):
+    __tablename__ = "payments"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("method IN ('cash', 'wave', 'orange_money')", name="method_valid"),
+        Index("ix_payments_shop_seq", "shop_id", "server_seq"),
+    )
+
+    debt_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("debts.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    paid_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    reverses_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("payments.id", ondelete="RESTRICT"), unique=True
+    )
+
+
+class Reminder(SyncMixin, Base):
+    """Rappel de dette. Les SMS sont envoyés par le serveur (worker ARQ) à la synchronisation."""
+
+    __tablename__ = "reminders"
+    __table_args__ = (
+        check_in("channel", ReminderChannel),
+        check_in("status", ReminderStatus),
+        Index("ix_reminders_shop_seq", "shop_id", "server_seq"),
+        Index("ix_reminders_status", "status"),
+    )
+
+    debt_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("debts.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    channel: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(24), nullable=False, server_default="pending")
+    sent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    provider_ref: Mapped[str | None] = mapped_column(String(128))
+
+
+class Receipt(SyncMixin, Base):
+    __tablename__ = "receipts"
+    __table_args__ = (
+        Index("ix_receipts_shop_seq", "shop_id", "server_seq"),
+        # Numéro attribué hors ligne par le téléphone : non unique (deux appareils possibles).
+        Index("ix_receipts_shop_number", "shop_id", "number"),
+    )
+
+    sale_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    number: Mapped[str] = mapped_column(String(24), nullable=False)  # ex. 0048 (par boutique)
+    pdf_path: Mapped[str | None] = mapped_column(Text)  # chemin Supabase Storage (bucket privé)

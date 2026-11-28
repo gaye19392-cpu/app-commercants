@@ -1,0 +1,33 @@
+# Backend en local : api + redis (+ worker à partir de la Phase 4).
+# La base PostgreSQL, l'authentification et le stockage sont fournis par Supabase :
+#   - en ligne : renseignez DATABASE_URL et SUPABASE_* dans .env
+#   - en local : lancez `supabase start` (Supabase CLI), puis utilisez les valeurs affichées
+# Lancement : docker compose up --build
+services:
+  api:
+    build: ./backend
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  migrate:
+    build: ./backend
+    env_file: .env
+    command: ["/app/.venv/bin/alembic", "upgrade", "head"]
+    profiles: ["migrate"]
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+    ports:
+      - "6379:6379"

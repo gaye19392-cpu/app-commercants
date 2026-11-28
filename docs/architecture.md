@@ -1,0 +1,297 @@
+# Phase 0 : architecture, base de données et design system
+
+Ce document décrit les choix techniques, le schéma de données, la synchronisation hors ligne, la connexion et l'inventaire des écrans Figma. Il sert de référence pour toutes les phases suivantes et pour la partie « conception » du mémoire.
+
+## 1. Arborescence du dépôt
+
+```
+app-commercants/
+├── backend/                     API Python (FastAPI)
+│   ├── app/
+│   │   ├── core/config.py       configuration (.env)
+│   │   ├── db/base.py           base SQLAlchemy, colonnes de synchronisation
+│   │   ├── models/              27 tables (account, commerce, community, enums)
+│   │   └── main.py              application FastAPI (santé uniquement en Phase 0)
+│   ├── alembic/versions/        migrations 0001 → 0003
+│   ├── tests/                   tests pytest (base réelle PostgreSQL)
+│   ├── Dockerfile
+│   └── pyproject.toml           dépendances figées par uv.lock
+├── mobile/                      application Expo (complète en Phase 2)
+│   ├── src/db/schema.ts         schéma SQLite local (Drizzle)
+│   ├── src/db/migrations/       migrations SQLite générées (drizzle-kit)
+│   ├── src/theme/tokens.ts      tokens générés depuis design/tokens.json
+│   └── scripts/build-tokens.ts  générateur de tokens
+├── design/
+│   ├── tokens.json              source unique des couleurs, typographies, espacements
+│   └── figma/                   captures des maquettes Figma
+├── docs/architecture.md         ce document
+├── docker-compose.yml           api + redis + worker (la base et le stockage sont chez Supabase)
+├── .env.example
+└── .github/workflows/ci.yml     lint, typage, migrations et tests à chaque push
+```
+
+## 2. Choix techniques justifiés
+
+| Choix | Pourquoi (lien avec l'enquête) |
+|---|---|
+| **React Native + Expo** | Un seul code pour Android et iOS ; mises à jour par EAS ; adapté aux téléphones d'entrée de gamme (Q17). |
+| **SQLite local + synchronisation** | Internet irrégulier et données mobiles chères (Q19, Q30) : tout fonctionne hors ligne, l'envoi se fait plus tard par petits lots compressés. |
+| **Supabase (PostgreSQL 16 + Auth + Storage)** | PostgreSQL standard (SQLAlchemy et Alembic inchangés), PostGIS pour l'annuaire, connexion Google / Apple / téléphone prête à l'emploi, offre gratuite suffisante pour le prototype. |
+| **FastAPI** | Typage strict avec Pydantic, documentation Swagger automatique, async. Toute la logique métier et les contrôles d'accès sont côté serveur. |
+| **Le mobile ne lit jamais la base directement** | RLS activée sans aucune politique : même si la clé publique `anon` fuit, aucune donnée n'est accessible. Tout passe par FastAPI. |
+| **Montants en entiers (FCFA)** | Le franc CFA n'a pas de centimes : aucune erreur d'arrondi. |
+| **Écritures financières immuables** | Une vente ou un paiement ne se modifie jamais : « Annuler » crée une écriture d'annulation. Historique fiable pour le score de confiance (Q25, Q26). |
+| **Figma → tokens.json → code** | Une seule source pour les couleurs et tailles : ce qui est dans Figma est ce qui est codé. |
+
+## 3. Schéma de la base de données
+
+Toutes les tables synchronisées ont les colonnes : `id` (UUID créé sur le téléphone), `shop_id`, `created_at`, `updated_at`, `deleted_at` (suppression logique), `version`, `device_id`, `server_seq` (ordre dans le flux de synchronisation).
+
+```mermaid
+erDiagram
+    users ||--o{ shops : "possède"
+    users ||--o{ devices : "utilise"
+    users ||--o{ subscriptions : "souscrit"
+    users ||--o{ notifications : "reçoit"
+    users ||--o{ training_progress : "écoute"
+    shops ||--o{ products : ""
+    shops ||--o{ customers : ""
+    shops ||--o{ sales : ""
+    shops ||--o{ expenses : ""
+    shops ||--o{ debts : ""
+    shops ||--o{ trust_scores : ""
+    shops ||--o{ tontines : ""
+    shops ||--o{ goals : ""
+    shops ||--o{ shop_badges : ""
+    shops ||--o{ group_orders : "organise"
+    customers ||--o{ sales : "achète"
+    customers ||--o{ debts : "doit"
+    sales ||--|{ sale_items : "contient"
+    sales ||--o| receipts : "reçu"
+    sales ||--o| debts : "à crédit"
+    sales ||--o| sales : "annule (reverses_id)"
+    products ||--o{ sale_items : "vendu"
+    debts ||--o{ payments : "remboursée par"
+    debts ||--o{ reminders : "rappels"
+    tontines ||--o{ tontine_members : ""
+    tontine_members ||--o{ contributions : "cotise"
+    group_orders ||--o{ group_order_participants : ""
+    badges ||--o{ shop_badges : ""
+    trainings ||--o{ training_progress : ""
+
+    users {
+        uuid id PK
+        uuid auth_user_id UK
+        string phone UK
+        string language
+        string usage_mode
+        string main_difficulty
+        timestamptz consent_at
+    }
+    shops {
+        uuid id PK
+        uuid owner_id FK
+        string name
+        string activity_type
+        geography location
+        bool is_public
+        string slug UK
+    }
+    products {
+        uuid id PK
+        bigint buy_price
+        bigint sell_price
+        int stock_qty
+        int low_stock_threshold
+    }
+    customers {
+        uuid id PK
+        string name
+        string phone
+        bool sms_consent
+    }
+    sales {
+        uuid id PK
+        bigint total
+        string payment_method
+        timestamptz sold_at
+        uuid reverses_id FK
+    }
+    sale_items {
+        uuid id PK
+        uuid sale_id FK
+        string label
+        int qty
+        bigint unit_price
+        bigint unit_cost
+    }
+    expenses {
+        uuid id PK
+        bigint amount
+        string category
+        string wallet
+        timestamptz spent_at
+    }
+    debts {
+        uuid id PK
+        uuid customer_id FK
+        bigint amount_initial
+        bigint amount_remaining
+        date due_date
+        string status
+    }
+    payments {
+        uuid id PK
+        uuid debt_id FK
+        bigint amount
+        string method
+        timestamptz paid_at
+    }
+```
+
+**Tables par module**
+
+| Module | Tables |
+|---|---|
+| Compte, boutique | `users`, `shops`, `devices`, `subscriptions`, `notifications`, `audit_log` |
+| 1. Ventes, dépenses, bénéfice | `sales`, `sale_items`, `expenses` |
+| 2. Carnet de dettes | `customers`, `debts`, `payments`, `reminders` |
+| 3. Stock | `products` |
+| 4. Reçus | `receipts` |
+| 5-6. Boutique en ligne, annuaire | colonnes `shops.is_public`, `shops.slug`, `shops.location` (PostGIS) |
+| 7. Tontine | `tontines`, `tontine_members`, `contributions` |
+| 8. Score de confiance | `trust_scores` |
+| 9. Achats groupés | `group_orders`, `group_order_participants` |
+| 10. Formations audio | `trainings`, `training_progress` |
+| 11. Badges et objectifs | `badges`, `shop_badges`, `goals` |
+| Synchronisation | `sync_batches` (+ séquence `sync_seq`) |
+
+**Règles appliquées par la base elle-même (testées)**
+
+- Contraintes CHECK sur toutes les valeurs (moyens de paiement, statuts, catégories, montants positifs, téléphone au format +221…).
+- Trigger `forbid_financial_update` : tout UPDATE sur `sales`, `sale_items`, `expenses`, `payments` est refusé (sauf la mise à NULL d'une clé étrangère par cascade).
+- Trigger `bump_sync_seq` : chaque modification reçoit un nouveau numéro de séquence et un nouvel `updated_at`.
+- RLS activée sur toutes les tables, droits retirés aux rôles Supabase `anon` et `authenticated`.
+
+**Calcul du bénéfice (pour la Phase 3)**
+
+`bénéfice = Σ ventes (hors paires annulées) − Σ dépenses du portefeuille « commerce » (hors paires annulées)`. Les dépenses « maison » sont affichées à part (« Argent de la maison ce mois »). Les ventes à crédit comptent dans les ventes du jour ; le total à recouvrer est affiché séparément.
+
+## 4. Synchronisation hors ligne
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant UI as Écran
+    participant DB as SQLite (téléphone)
+    participant OB as outbox
+    participant API as FastAPI
+    participant PG as PostgreSQL (Supabase)
+    UI->>DB: Enregistrer la vente (transaction locale)
+    DB->>OB: + 1 ligne par changement
+    UI-->>UI: « Enregistré sur le téléphone »
+    Note over OB,API: Dès que le réseau revient (ou en Wi-Fi seulement si l'option est activée)
+    OB->>API: POST /sync/push {batch_id, device_id, changes[≤ 200]} (gzip)
+    API->>PG: batch_id déjà connu ? → renvoie le résultat enregistré
+    API->>PG: Applique les changements (une transaction)
+    API-->>OB: {accepted, rejected[], conflicts[]}
+    OB->>OB: Supprime les lignes acceptées
+    DB->>API: GET /sync/pull?cursor=N
+    API->>PG: Lignes de la boutique avec server_seq > N (par lots)
+    API-->>DB: {changes[], next_cursor, has_more}
+    DB->>DB: Applique, enregistre next_cursor
+    UI-->>UI: « Synchronisé »
+```
+
+**Règles**
+
+1. **Écriture locale d'abord** : chaque action écrit dans SQLite et dans `outbox` dans la même transaction. L'écran ne dépend jamais du réseau.
+2. **Idempotence** : chaque lot a un `batch_id`. S'il est renvoyé après une coupure, le serveur répond le résultat déjà enregistré dans `sync_batches` sans rien réappliquer.
+3. **Insertion idempotente** : un `upsert` dont l'`id` existe déjà avec la même version est ignoré.
+4. **Conflits sur les données modifiables** (produits, clients, dettes) : le dernier écrit gagne **champ par champ**. Le téléphone envoie `base_version` ; si le serveur a une version plus récente, seuls les champs réellement modifiés par le téléphone sont appliqués, et le conflit est signalé dans la réponse.
+5. **Écritures financières** : jamais de conflit possible, elles ne sont qu'insérées. Une correction est une nouvelle écriture d'annulation.
+6. **Stock** : le serveur recalcule `stock_qty` à partir des ventes reçues (il ne prend pas la valeur du téléphone), pour ne rien perdre si deux téléphones vendent en même temps hors ligne. Un stock négatif est affiché, jamais bloquant.
+7. **Dettes** : `amount_remaining` et `status` sont recalculés à partir des paiements, sur le téléphone et sur le serveur, avec la même fonction testée.
+8. **Pull par curseur** : `server_seq` vient d'une séquence globale ; le curseur est le plus grand `server_seq` reçu. Lots de 500 lignes, reprise possible à tout moment.
+9. **Économie de données** : corps gzip, lots courts, photos envoyées séparément et compressées (≤ 200 Ko), option « Synchroniser en Wi-Fi seulement ».
+10. **Indicateur** (composant `SyncStatus` des maquettes) : « Enregistré sur le téléphone » (outbox non vide, hors ligne), « En attente » (envoi en cours), « Synchronisé » (outbox vide).
+
+## 5. Connexion (Google, Apple, téléphone)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant U as Commerçant
+    participant App as App Expo
+    participant P as Google / Apple / SMS
+    participant SA as Supabase Auth
+    participant API as FastAPI
+    U->>App: Touche « Continuer avec Google » (ou Apple, ou numéro)
+    alt Google ou Apple
+        App->>P: Connexion native (nonce pour Apple)
+        P-->>App: idToken
+        App->>SA: signInWithIdToken(provider, idToken, nonce)
+    else Numéro de téléphone
+        App->>SA: signInWithOtp(+221…)
+        SA->>U: SMS avec code à 6 chiffres
+        U->>App: Saisit le code
+        App->>SA: verifyOtp(code)
+    end
+    SA-->>App: session (access token court + refresh token)
+    App->>App: Session dans expo-secure-store
+    App->>API: POST /api/v1/me/bootstrap (Authorization: Bearer)
+    API->>API: Vérifie le JWT avec le JWKS Supabase (iss, aud, exp)
+    API-->>App: Profil users (créé à la première connexion)
+    U->>App: Crée son code secret (PIN) + empreinte
+    Note over App: Le PIN verrouille l'app sur ce téléphone.<br/>Il permet de rouvrir l'app hors ligne.
+```
+
+## 6. Design system (depuis Figma)
+
+Les couleurs relevées sur les captures Figma correspondent exactement à la palette du Prompt Figma : elles sont dans `design/tokens.json` (modes clair et sombre) et générées dans `mobile/src/theme/tokens.ts` avec `npm run tokens`.
+
+| Élément | Valeur |
+|---|---|
+| Vert principal | `#1B7F4C` (sombre : `#3FB57A`) |
+| Orange d'accent | `#E8870E` fond / `#A85A06` texte |
+| Fond des écrans | `#FBF8F3` crème |
+| Cartes | `#FFFFFF`, rayon 16, ombre douce |
+| Police | Inter (400, 500, 600, 700) |
+| Montants | 40 px gras (bénéfice, total des dettes), 28 px sur les cartes |
+| Zones tactiles | 48 px minimum, tuiles d'action 88 px, touches du pavé 64 px |
+
+**Composants** (mêmes noms dans Figma et dans le code, Phase 2) : `Button`, `BigActionButton`, `SocialLoginButton`, `Card`, `AmountInput`, `NumPad`, `PinPad`, `ListItem`, `Badge`, `EmptyState`, `ProgressRing`, `Toast`, `BottomSheet`, `SyncStatus`, `VoiceButton`, `TabBar`, `TopBar`, `SegmentedControl`, `ChoiceCard`.
+
+## 7. Inventaire des écrans Figma → routes Expo Router
+
+| Écran Figma | Route | Phase |
+|---|---|---|
+| 01 Choix de la langue | `/(onboarding)/language` | 2 |
+| 02 Connexion | `/(onboarding)/sign-in` | 2 |
+| 03A Votre numéro · 03B Code SMS | `/(onboarding)/phone`, `/(onboarding)/otp` | 2 |
+| 04A Code secret · 04B Confirmer | `/(onboarding)/pin` | 2 |
+| 05 Mode d'utilisation | `/(onboarding)/usage-mode` | 2 |
+| 06 Votre priorité | `/(onboarding)/difficulty` | 2 |
+| 07A-C Tutoriel | `/(onboarding)/tutorial` | 2 |
+| 08 Votre boutique | `/(onboarding)/shop` | 2 |
+| 09 Accueil | `/(tabs)/index` | 2-3 |
+| 10-11 Nouvelle vente (montant / produit) | `/sale/new` | 3 |
+| 12 Nouvelle dépense | `/expense/new` | 3 |
+| 13 Mes chiffres | `/(tabs)/sales` | 3 |
+| 14 Dettes (+ état vide) | `/(tabs)/debts` | 4 |
+| 15 Fiche client | `/customer/[id]` | 4 |
+| 16 Paiement reçu · Dette soldée | `/debt/[id]/payment` | 4 |
+| 17 Stock · 18 Nouveau produit | `/(tabs)/stock`, `/product/new` | 5 |
+| 19 Reçu | `/receipt/[saleId]` | 5 |
+| 20 Plus et réglages | `/(tabs)/more` | 2 |
+
+**À compléter dans Figma avant la Phase 5** : écrans 17 (Stock) et 18 (Nouveau produit), absents des captures. En attendant, ils seront codés à partir des composants existants (cartes produit de l'écran 11).
+
+**Marketplace (6 écrans dessinés)** : reportée après le MVP (décision du 28/11/2026), elle deviendra le **module 12**, accessible depuis l'onglet « Plus ». L'onglet du bas « Stock » reste la gestion du stock. Les tables nécessaires (annonces, conversations, commandes) seront ajoutées par une migration dédiée à ce moment-là.
+
+## 8. Limites connues de la Phase 0
+
+- Aucun module métier n'est codé (conforme au découpage) : seule la route `/health` répond.
+- Les migrations ont été testées sur PostgreSQL 16 + PostGIS en local, pas encore sur un projet Supabase réel (à faire au début de la Phase 1).
+- Les libellés wolof sont encore des « [wolof] » provisoires, à faire valider par un locuteur natif.
+- Le schéma de la Marketplace n'est pas encore conçu.

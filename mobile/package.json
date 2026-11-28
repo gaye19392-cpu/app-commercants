@@ -1,0 +1,20 @@
+{
+  "name": "commercants-mobile",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Application Expo (Android et iOS). Phase 0 : schéma SQLite local et design tokens. L'application complète arrive en Phase 2.",
+  "scripts": {
+    "tokens": "tsx scripts/build-tokens.ts",
+    "db:generate": "drizzle-kit generate",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "drizzle-orm": "0.45.4"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "drizzle-kit": "0.31.11",
+    "tsx": "4.23.15",
+    "typescript": "~6.0.3"
+  }
+}

@@ -1,0 +1,297 @@
+/**
+ * Schéma SQLite local (expo-sqlite + Drizzle). Miroir des tables synchronisées du serveur.
+ *
+ * Règles :
+ * - Toutes les écritures se font d'abord ici, puis partent au serveur via la table `outbox`.
+ * - Identifiants : UUID v4 générés sur le téléphone.
+ * - Dates : texte ISO 8601 en UTC (ex. 2026-11-28T08:31:54.503Z), triable comme du texte.
+ *   L'affichage se fait en heure de Dakar (Africa/Dakar = UTC+0, sans heure d'été).
+ * - Montants : entiers en FCFA, jamais de décimales.
+ * - Ventes, lignes de vente, dépenses, paiements : jamais modifiés. « Annuler » crée une
+ *   écriture dont reverses_id pointe vers l'écriture annulée.
+ */
+import { sql } from "drizzle-orm";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+const now = sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`;
+
+/** Colonnes communes à toutes les tables synchronisées. */
+const syncColumns = {
+  id: text("id").primaryKey(),
+  shopId: text("shop_id").notNull(),
+  createdAt: text("created_at").notNull().default(now),
+  updatedAt: text("updated_at").notNull().default(now),
+  deletedAt: text("deleted_at"),
+  version: integer("version").notNull().default(1),
+  deviceId: text("device_id"),
+  /** Position dans le flux du serveur ; NULL tant que la ligne n'est pas synchronisée. */
+  serverSeq: integer("server_seq"),
+};
+
+// ---------------------------------------------------------------- Compte et boutique
+
+/** Profil local de l'utilisateur connecté (une seule ligne). */
+export const profile = sqliteTable("profile", {
+  id: text("id").primaryKey(),
+  authUserId: text("auth_user_id").notNull(),
+  phone: text("phone"),
+  email: text("email"),
+  fullName: text("full_name"),
+  avatarUrl: text("avatar_url"),
+  authProviders: text("auth_providers", { mode: "json" }).$type<string[]>().notNull().default(sql`'[]'`),
+  language: text("language", { enum: ["fr", "wo", "both"] }).notNull().default("fr"),
+  usageMode: text("usage_mode", { enum: ["icons", "voice", "text"] }).notNull().default("icons"),
+  mainDifficulty: text("main_difficulty", {
+    enum: ["debts", "profit", "stock", "customers", "financing"],
+  }),
+  consentVersion: text("consent_version"),
+  consentAt: text("consent_at"),
+});
+
+export const shops = sqliteTable("shops", {
+  id: text("id").primaryKey(),
+  ownerId: text("owner_id").notNull(),
+  name: text("name").notNull(),
+  activityType: text("activity_type", {
+    enum: ["food", "clothing", "tailoring", "restaurant", "phones", "services", "other"],
+  }).notNull(),
+  zone: text("zone"),
+  city: text("city"),
+  phone: text("phone"),
+  isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+  slug: text("slug"),
+  currency: text("currency").notNull().default("XOF"),
+  version: integer("version").notNull().default(1),
+  updatedAt: text("updated_at").notNull().default(now),
+});
+
+// ---------------------------------------------------------------- Modules 1 à 4 (MVP)
+
+export const products = sqliteTable(
+  "products",
+  {
+    ...syncColumns,
+    name: text("name").notNull(),
+    category: text("category"),
+    buyPrice: integer("buy_price").notNull().default(0),
+    sellPrice: integer("sell_price").notNull(),
+    stockQty: integer("stock_qty").notNull().default(0),
+    lowStockThreshold: integer("low_stock_threshold").notNull().default(0),
+    unit: text("unit"),
+    photoUrl: text("photo_url"),
+    /** Photo prise hors ligne, pas encore envoyée au Storage. */
+    localPhotoUri: text("local_photo_uri"),
+  },
+  (t) => [index("ix_products_shop").on(t.shopId, t.deletedAt)],
+);
+
+export const customers = sqliteTable(
+  "customers",
+  {
+    ...syncColumns,
+    name: text("name").notNull(),
+    phone: text("phone"),
+    smsConsent: integer("sms_consent", { mode: "boolean" }).notNull().default(false),
+    smsConsentAt: text("sms_consent_at"),
+    notes: text("notes"),
+  },
+  (t) => [index("ix_customers_shop").on(t.shopId, t.deletedAt)],
+);
+
+export const sales = sqliteTable(
+  "sales",
+  {
+    ...syncColumns,
+    customerId: text("customer_id"),
+    total: integer("total").notNull(),
+    paymentMethod: text("payment_method", {
+      enum: ["cash", "wave", "orange_money", "credit"],
+    }).notNull(),
+    soldAt: text("sold_at").notNull(),
+    note: text("note"),
+    reversesId: text("reverses_id"),
+  },
+  (t) => [
+    index("ix_sales_shop_sold_at").on(t.shopId, t.soldAt),
+    uniqueIndex("uq_sales_reverses").on(t.reversesId),
+  ],
+);
+
+export const saleItems = sqliteTable(
+  "sale_items",
+  {
+    ...syncColumns,
+    saleId: text("sale_id").notNull(),
+    productId: text("product_id"),
+    label: text("label").notNull(),
+    qty: integer("qty").notNull(),
+    unitPrice: integer("unit_price").notNull(),
+    unitCost: integer("unit_cost").notNull().default(0),
+  },
+  (t) => [index("ix_sale_items_sale").on(t.saleId)],
+);
+
+export const expenses = sqliteTable(
+  "expenses",
+  {
+    ...syncColumns,
+    amount: integer("amount").notNull(),
+    category: text("category", {
+      enum: ["goods", "transport", "rent", "electricity", "salary", "food", "school", "other"],
+    }).notNull(),
+    wallet: text("wallet", { enum: ["business", "personal"] }).notNull().default("business"),
+    spentAt: text("spent_at").notNull(),
+    note: text("note"),
+    reversesId: text("reverses_id"),
+  },
+  (t) => [
+    index("ix_expenses_shop_spent_at").on(t.shopId, t.spentAt),
+    uniqueIndex("uq_expenses_reverses").on(t.reversesId),
+  ],
+);
+
+export const debts = sqliteTable(
+  "debts",
+  {
+    ...syncColumns,
+    customerId: text("customer_id").notNull(),
+    saleId: text("sale_id"),
+    amountInitial: integer("amount_initial").notNull(),
+    amountRemaining: integer("amount_remaining").notNull(),
+    dueDate: text("due_date"), // AAAA-MM-JJ
+    status: text("status", { enum: ["open", "partial", "paid", "late"] }).notNull().default("open"),
+    lastReminderAt: text("last_reminder_at"),
+  },
+  (t) => [
+    index("ix_debts_customer").on(t.customerId),
+    index("ix_debts_shop_status_due").on(t.shopId, t.status, t.dueDate),
+  ],
+);
+
+export const payments = sqliteTable(
+  "payments",
+  {
+    ...syncColumns,
+    debtId: text("debt_id").notNull(),
+    amount: integer("amount").notNull(),
+    method: text("method", { enum: ["cash", "wave", "orange_money"] }).notNull(),
+    paidAt: text("paid_at").notNull(),
+    reversesId: text("reverses_id"),
+  },
+  (t) => [index("ix_payments_debt").on(t.debtId), uniqueIndex("uq_payments_reverses").on(t.reversesId)],
+);
+
+export const reminders = sqliteTable(
+  "reminders",
+  {
+    ...syncColumns,
+    debtId: text("debt_id").notNull(),
+    channel: text("channel", { enum: ["sms", "whatsapp"] }).notNull(),
+    status: text("status", { enum: ["pending", "sent", "failed", "skipped_no_consent"] })
+      .notNull()
+      .default("pending"),
+    sentAt: text("sent_at"),
+    providerRef: text("provider_ref"),
+  },
+  (t) => [index("ix_reminders_debt").on(t.debtId)],
+);
+
+export const receipts = sqliteTable(
+  "receipts",
+  {
+    ...syncColumns,
+    saleId: text("sale_id").notNull(),
+    number: text("number").notNull(),
+    pdfPath: text("pdf_path"),
+  },
+  (t) => [index("ix_receipts_sale").on(t.saleId)],
+);
+
+// ---------------------------------------------------------------- Modules 7 et 11 (après le MVP)
+
+export const tontines = sqliteTable("tontines", {
+  ...syncColumns,
+  name: text("name").notNull(),
+  contributionAmount: integer("contribution_amount").notNull(),
+  frequency: text("frequency", { enum: ["daily", "weekly", "monthly"] }).notNull(),
+  startDate: text("start_date").notNull(),
+  status: text("status").notNull().default("active"),
+});
+
+export const tontineMembers = sqliteTable("tontine_members", {
+  ...syncColumns,
+  tontineId: text("tontine_id").notNull(),
+  name: text("name").notNull(),
+  phone: text("phone"),
+  turnOrder: integer("turn_order").notNull(),
+});
+
+export const contributions = sqliteTable("contributions", {
+  ...syncColumns,
+  memberId: text("member_id").notNull(),
+  roundNo: integer("round_no").notNull(),
+  amount: integer("amount").notNull(),
+  dueDate: text("due_date").notNull(),
+  paidAt: text("paid_at"),
+  status: text("status").notNull().default("due"),
+});
+
+export const goals = sqliteTable("goals", {
+  ...syncColumns,
+  type: text("type").notNull(),
+  target: integer("target").notNull(),
+  period: text("period", { enum: ["day", "week", "month"] }).notNull(),
+  progress: integer("progress").notNull().default(0),
+  note: text("note"),
+});
+
+// ---------------------------------------------------------------- Synchronisation
+
+/**
+ * File d'attente des changements locaux à envoyer (POST /sync/push).
+ * Une ligne = un INSERT, UPDATE ou suppression logique sur une table synchronisée.
+ */
+export const outbox = sqliteTable(
+  "outbox",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    tableName: text("table_name").notNull(),
+    rowId: text("row_id").notNull(),
+    op: text("op", { enum: ["upsert", "delete"] }).notNull(),
+    /** Ligne complète au moment du changement (JSON, noms de colonnes serveur). */
+    payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
+    /** Version de la ligne connue du téléphone avant ce changement (détection de conflit). */
+    baseVersion: integer("base_version"),
+    createdAt: text("created_at").notNull().default(now),
+    /** Lot en cours d'envoi : réutilisé tel quel en cas de coupure (idempotence). */
+    batchId: text("batch_id"),
+    attempts: integer("attempts").notNull().default(0),
+    lastError: text("last_error"),
+  },
+  (t) => [index("ix_outbox_batch").on(t.batchId), index("ix_outbox_created").on(t.createdAt)],
+);
+
+/** État de la synchronisation (clé / valeur) : curseur de pull, dernière synchro, Wi-Fi seul… */
+export const syncState = sqliteTable("sync_state", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});
+
+/** Tables synchronisées, dans l'ordre d'application (parents avant enfants). */
+export const SYNCED_TABLES = {
+  products,
+  customers,
+  sales,
+  sale_items: saleItems,
+  expenses,
+  debts,
+  payments,
+  reminders,
+  receipts,
+  tontines,
+  tontine_members: tontineMembers,
+  contributions,
+  goals,
+} as const;
+
+export type SyncedTableName = keyof typeof SYNCED_TABLES;
