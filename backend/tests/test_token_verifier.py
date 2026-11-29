@@ -39,7 +39,7 @@ class _Static:
 
 
 def _settings(**kw: Any) -> Settings:
-    return Settings(supabase_url=URL, **kw)  # type: ignore[call-arg]
+    return Settings(supabase_url=URL, **kw)
 
 
 async def test_es256_accepted_even_with_legacy_secret() -> None:
@@ -70,7 +70,7 @@ def test_jwks_resolver_built_when_secret_is_set() -> None:
 
 async def test_trailing_slash_in_url_and_reason_given() -> None:
     private = ec.generate_private_key(ec.SECP256R1())
-    settings = Settings(supabase_url=f" {URL}/ ")  # type: ignore[call-arg]
+    settings = Settings(supabase_url=f" {URL}/ ")
     assert settings.jwt_issuer == f"{URL}/auth/v1"
     verifier = TokenVerifier(settings, resolver=_Static(private.public_key()))
     assert (await verifier.verify(_token(private, "ES256"))).providers == ["phone"]
