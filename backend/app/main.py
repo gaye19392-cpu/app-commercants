@@ -54,3 +54,28 @@ app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), na
 @app.get("/health", tags=["système"], summary="État de l'API")
 async def health() -> dict[str, str]:
     return {"status": "ok", "environment": settings.environment}
+
+
+@app.get("/health/db", tags=["système"], summary="Connexion à la base")
+async def health_db() -> dict[str, str | int | None]:
+    """Aide au dépannage du déploiement : adresse de la base (jamais l'utilisateur ni le
+    mot de passe) et type d'erreur de connexion éventuelle."""
+    from urllib.parse import urlsplit
+
+    from sqlalchemy import text
+
+    from app.db.session import get_engine
+
+    parts = urlsplit(str(settings.database_url))
+    out: dict[str, str | int | None] = {
+        "host": parts.hostname,
+        "port": parts.port,
+        "kind": "pooler" if "pooler.supabase.com" in (parts.hostname or "") else "direct",
+    }
+    try:
+        async with get_engine().connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        out["status"] = "ok"
+    except Exception as exc:  # noqa: BLE001 - on renvoie seulement le type d'erreur
+        out["status"] = type(exc.__cause__ or exc).__name__
+    return out
