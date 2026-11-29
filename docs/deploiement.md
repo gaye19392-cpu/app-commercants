@@ -33,6 +33,16 @@ L'offre gratuite de Render suffit pour les tests et la soutenance. Limite : sans
 
 Si la page affiche une erreur, ouvrez l'onglet **Logs** du service sur Render et envoyez une capture des dernières lignes.
 
+**Vérifier la base** : ouvrez `…/health/db`. La page affiche l'adresse de la base (jamais l'utilisateur ni le mot de passe) et le résultat : `"kind":"pooler","status":"ok"` quand tout va bien.
+
+| `status` | Cause | Correction |
+|---|---|---|
+| `OSError` (Network is unreachable), `"kind":"direct"` | adresse « Direct » `db.….supabase.co:5432` | prendre l'adresse **Transaction pooler** (`…pooler.supabase.com:6543`) |
+| `InternalServerError`, `"host":"postgres.…"` | caractère `/`, `#` ou `?` dans le mot de passe | mot de passe en lettres et chiffres seulement |
+| `InvalidPasswordError` | mot de passe différent de celui de Supabase | **Reset database password**, puis coller le même mot de passe dans Render |
+
+Après chaque modification sur la page **Environment** de Render, cliquez sur **Save, rebuild and deploy**. Pour installer une nouvelle version du code : **Manual Deploy**, puis **Deploy latest commit**.
+
 ### Variante : Render est lié à un autre compte GitHub
 
 Le dépôt est public : Render peut le lire sans connexion GitHub.
@@ -100,6 +110,16 @@ La construction se fait dans le cloud d'Expo : 15 à 30 minutes d'attente avec l
 3. Android demande d'autoriser l'installation d'applications de cette source : acceptez pour le navigateur utilisé.
 
 ---
+
+### 2.5 Tester sur un iPhone (sans compte Apple Developer)
+
+L'APK ne fonctionne que sur Android. Sur iPhone, l'application de test **Expo Go** (App Store, gratuite) ouvre le projet depuis l'ordinateur :
+
+1. Dans `mobile/`, créez le fichier `.env` avec `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_ANON_KEY` (clé publishable), `EXPO_PUBLIC_API_URL` (adresse Render suivie de `/api/v1`) et `EXPO_PUBLIC_DEMO=1`.
+2. Lancez `npx expo start --go --tunnel`. Si le terminal affiche « Using development build », appuyez sur `s`.
+3. Scannez le QR code avec l'appareil photo de l'iPhone, puis « Ouvrir dans Expo Go ». Le terminal doit rester ouvert pendant le test.
+
+Dans Expo Go, la connexion Google n'est pas disponible (module natif) : utilisez le numéro de test. Une vraie application iPhone (TestFlight, App Store) demande un compte Apple Developer (99 $ par an).
 
 ## Étape 3 : tester
 
