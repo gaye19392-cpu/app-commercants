@@ -1,7 +1,7 @@
 /**
- * Paiement en ligne (PayDunya : Wave, Orange Money, Free Money, carte).
+ * Paiement en ligne (PayTech : Wave, Orange Money, Free Money, carte).
  * Le téléphone ouvre la page de paiement dans le navigateur, puis, au retour dans
- * l'application, demande l'état au serveur (qui le vérifie lui-même auprès de PayDunya).
+ * l'application, demande l'état au serveur (qui le vérifie lui-même auprès de PayTech).
  */
 import { useEffect, useRef } from "react";
 import { AppState, Linking } from "react-native";

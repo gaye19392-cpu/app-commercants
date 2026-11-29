@@ -1,25 +1,27 @@
-# Paiement en ligne avec PayDunya (Wave, Orange Money, Free Money, carte)
+# Paiement en ligne avec PayTech (Wave, Orange Money, Free Money, carte)
 
-Le code est prêt. Il reste à ouvrir le compte PayDunya et à coller les clés dans Render.
+Le code est prêt pour **PayTech** (paytech.sn). PayDunya reste possible : il n'est utilisé que si les clés PayTech sont absentes.
+
+**Coût PayTech** (affiché à l'inscription) : 10 000 F de frais d'inscription, puis **2 % TTC** par paiement mobile money et **3 % HT** par carte.
 
 ## Ce que le paiement couvre
 
-| Où | Dans les versions des stores | Dans l'APK hors store |
+| Où | Versions des stores | APK hors store |
 |---|---|---|
 | **Marketplace** (produits physiques) | ✅ autorisé | ✅ |
 | **Abonnement premium** (service numérique) | ❌ Google Play et Apple imposent leur propre paiement | ✅ |
 
-Le vendeur choisit, pour chaque annonce, « à la livraison » et/ou « en ligne ». L'acheteur choisit au moment de commander.
+## Étape 1 : récupérer les clés API PayTech
 
-## Étape 1 : ouvrir le compte PayDunya
+1. Connectez-vous sur **paytech.sn**.
+2. Menu de gauche : **Paramètres**, puis **API**.
+3. Notez la **clé API** (API_KEY) et la **clé secrète** (API_SECRET). Si besoin, régénérez-les.
 
-1. Créez un compte **Business** sur [paydunya.com](https://paydunya.com) et faites valider l'entreprise (pièce d'identité, NINEA, RCCM, compte bancaire ou mobile money pour recevoir l'argent).
-2. Dans le tableau de bord PayDunya : **Intégrez notre API** → **Configurer une nouvelle application**. Nom : « Mon Commerce ». Activez les moyens de paiement voulus : Wave, Orange Money, Free Money, carte.
-3. Activez le **mode test** (sandbox) : PayDunya affiche 3 clés de test : **Clé principale** (MasterKey), **Clé privée** (commence par `test_private_`) et **Token**.
+Le mode **test** est utilisable tout de suite. ⚠️ En test, PayTech débite réellement **100 à 150 F** sur le compte Wave ou Orange Money utilisé, quel que soit le prix affiché.
 
-## Étape 2 : ajouter les tables dans Supabase
+## Étape 2 : ajouter la table dans Supabase
 
-Supabase → **SQL Editor** → **New query**, collez le contenu de `supabase/migration_0005_paiements.sql`, puis **Run**. La table `online_payments` apparaît.
+Supabase → **SQL Editor** → **New query**, collez le contenu de `supabase/migration_0005_paiements.sql`, puis **Run**.
 
 ## Étape 3 : coller les clés dans Render (jamais dans le chat)
 
@@ -27,31 +29,31 @@ Service `mon-commerce-api` → **Environment** → **Edit** :
 
 | Variable | Valeur |
 |---|---|
-| `PAYDUNYA_MASTER_KEY` | Clé principale |
-| `PAYDUNYA_PRIVATE_KEY` | Clé privée (`test_private_…` pour commencer) |
-| `PAYDUNYA_TOKEN` | Token |
-| `PAYDUNYA_MODE` | `test` |
+| `PAYTECH_API_KEY` | la clé API |
+| `PAYTECH_API_SECRET` | la clé secrète |
+| `PAYTECH_ENV` | `test` |
 
-Puis **Save, rebuild and deploy**. Vérification : dans l'application, Marketplace › Publier : la case « Paiement en ligne » devient cochable.
+Puis **Save, rebuild and deploy**. Vérification : dans l'application, Marketplace › Publier, la case « Paiement en ligne » devient cochable.
 
-## Étape 4 : tester en mode test
+## Étape 4 : tester
 
-1. Compte 1 : publiez une annonce en cochant « Paiement en ligne ».
-2. Compte 2 : **Acheter** → « Payer en ligne » → **Confirmer**. La page PayDunya s'ouvre : utilisez un des comptes clients de test proposés par PayDunya en mode sandbox.
+1. Compte 1 : publiez une annonce en cochant « Paiement en ligne » (prix 1 000 F par exemple).
+2. Compte 2 : **Acheter** → « Payer en ligne » → **Confirmer**. La page PayTech s'ouvre : payez avec Wave ou Orange Money (100 à 150 F débités en mode test).
 3. Revenez dans l'application : Marketplace › Mes commandes. La commande passe de « En attente de paiement » à « En attente » avec « payé en ligne ».
-4. Compte 1 : Mes ventes : la commande apparaît (le vendeur ne voit une commande payée en ligne qu'une fois le paiement reçu).
+4. Compte 1 : Mes ventes, la commande apparaît.
 
-## Étape 5 : passer en vrai (production)
+## Étape 5 : passer en production
 
-Quand PayDunya a validé le compte : remplacez les 3 clés par les clés **live**, mettez `PAYDUNYA_MODE` à `live`, puis **Save, rebuild and deploy**.
+Envoyez un e-mail à **contact@paytech.sn** avec pour objet « Activation Compte PayTech » (procédure indiquée dans leur documentation). Une fois activé : `PAYTECH_ENV` = `prod` dans Render, puis **Save, rebuild and deploy**.
 
 ## Comment c'est sécurisé
 
 - Les clés ne sont que dans Render ; l'application ne les connaît pas.
-- L'application ouvre la page de paiement PayDunya : aucune donnée de carte ni code Wave ne passe par nos serveurs.
-- Un paiement n'est jamais cru sur parole : la notification de PayDunya (IPN, adresse `…/api/v1/payments/paydunya/ipn`) est vérifiée par son hash (SHA-512 de la clé principale), puis le serveur redemande l'état et le montant à PayDunya. Un montant différent est refusé.
-- Notifications reçues plusieurs fois : sans effet (une seule activation du premium, une seule commande payée).
+- Le client paie sur la page PayTech : aucune donnée de carte ni code Wave ou Orange Money ne passe par nos serveurs.
+- Chaque notification de PayTech (adresse `…/api/v1/payments/paytech/ipn`) est vérifiée par sa signature HMAC-SHA256 faite avec votre clé secrète. Une notification falsifiée est refusée.
+- En production, le montant payé doit être exactement le montant attendu, sinon le paiement est refusé.
+- Une notification reçue plusieurs fois n'a d'effet qu'une seule fois.
 
-## ⚠️ À clarifier avec PayDunya avant d'activer le marketplace en ligne
+## ⚠️ Marketplace : l'argent des acheteurs
 
-Avec ce fonctionnement, l'argent des acheteurs arrive sur **votre** compte PayDunya, puis vous reversez la part de chaque vendeur. Encaisser pour le compte d'autres commerçants peut demander un cadre particulier. Demandez à PayDunya leur offre **« Paiement et Redistribution »**, qui envoie automatiquement la part de chaque vendeur, et vérifiez les conditions légales. En attendant, le paiement à la livraison reste disponible et ne pose pas cette question.
+L'argent des acheteurs arrive sur **votre** compte PayTech, et vous devez reverser leur part aux vendeurs. PayTech propose une API de **transfert** (envoi vers un numéro Wave ou Orange Money) qui pourra automatiser ce reversement. Encaisser pour le compte d'autres commerçants peut demander un cadre particulier : vérifiez-le avec PayTech avant d'activer le paiement en ligne sur le marketplace. Le paiement à la livraison n'est pas concerné.

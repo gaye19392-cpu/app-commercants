@@ -35,7 +35,14 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
-      # Paiement en ligne PayDunya (clés « test » puis « live »), à coller uniquement dans Render.
+      # Paiement en ligne PayTech (Paramètres > API sur paytech.sn), uniquement dans Render.
+      - key: PAYTECH_API_KEY
+        sync: false
+      - key: PAYTECH_API_SECRET
+        sync: false
+      - key: PAYTECH_ENV
+        value: test
+      # Autre possibilité : PayDunya (utilisé seulement si les clés PayTech sont absentes).
       - key: PAYDUNYA_MASTER_KEY
         sync: false
       - key: PAYDUNYA_PRIVATE_KEY

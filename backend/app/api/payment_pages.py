@@ -1,8 +1,9 @@
-"""Pages de fin de paiement (PayDunya y renvoie le client avec ?token=…).
+"""Pages de fin de paiement (le prestataire y renvoie le client : ?payment=… ou ?token=…).
 
 Elles vérifient l'état auprès de PayDunya (au cas où la notification IPN arrive après)
 puis invitent à revenir dans l'application."""
 
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, Request
@@ -10,6 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 
 from app.api.deps import SessionDep
+from app.models import OnlinePayment
 from app.services import payments
 
 templates = Jinja2Templates(directory=Path(__file__).parents[1] / "templates")
@@ -39,10 +41,15 @@ PAGES = {
 
 
 async def _page(
-    request: Request, session: SessionDep, token: str | None, default: str
+    request: Request, session: SessionDep, token: str | None, payment_id: str | None, default: str
 ) -> HTMLResponse:
     status = default
     payment = await payments.by_token(session, token) if token else None
+    if payment is None and payment_id:
+        try:
+            payment = await session.get(OnlinePayment, uuid.UUID(payment_id))
+        except ValueError:
+            payment = None
     if payment is not None:
         await payments.refresh(session, payment)
         await session.commit()
@@ -55,13 +62,13 @@ async def _page(
 
 @router.get("/paiement/retour", response_class=HTMLResponse)
 async def payment_return(
-    request: Request, session: SessionDep, token: str | None = None
+    request: Request, session: SessionDep, token: str | None = None, payment: str | None = None
 ) -> HTMLResponse:
-    return await _page(request, session, token, "pending")
+    return await _page(request, session, token, payment, "pending")
 
 
 @router.get("/paiement/annule", response_class=HTMLResponse)
 async def payment_cancel(
-    request: Request, session: SessionDep, token: str | None = None
+    request: Request, session: SessionDep, token: str | None = None, payment: str | None = None
 ) -> HTMLResponse:
-    return await _page(request, session, token, "cancelled")
+    return await _page(request, session, token, payment, "cancelled")

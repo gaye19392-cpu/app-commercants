@@ -9,8 +9,8 @@ from urllib.parse import urlencode
 import httpx
 import pytest
 
-from app.services import paydunya
-from app.services.paydunya import Checkout, Confirmation
+from app.services import payment_providers as paydunya
+from app.services.payment_providers import Checkout, Confirmation, Notification, form_fields
 from tests.test_marketplace import publish, user
 
 MASTER = "cle-principale-de-test"
@@ -38,8 +38,11 @@ class FakePayDunya:
             self.status[token], self.amounts[token], f"https://paydunya.com/receipt/{token}.pdf"
         )
 
-    def verify_hash(self, received: str) -> bool:
-        return received == hashlib.sha512(MASTER.encode()).hexdigest()
+    def read_notification(self, body: bytes, content_type: str) -> Notification | None:
+        f = form_fields(body, content_type)
+        if f.get("hash") != hashlib.sha512(MASTER.encode()).hexdigest():
+            return None
+        return Notification(token=f["invoice.token"])
 
 
 @pytest.fixture
@@ -206,6 +209,7 @@ async def test_paydunya_client_requests(monkeypatch: pytest.MonkeyPatch) -> None
         description="Premium",
         items=[{"name": "Premium", "quantity": 1, "unit_price": 2000, "total_price": 2000}],
         custom_data={"payment_id": "p1"},
+        reference="p1",
         phone="+221771234567",
         return_url="https://a/r",
         cancel_url="https://a/c",
@@ -232,13 +236,163 @@ async def test_paydunya_client_requests(monkeypatch: pytest.MonkeyPatch) -> None
     confirmation = await client.confirm("test_X")
     assert str(seen[1].url).endswith("/sandbox-api/v1/checkout-invoice/confirm/test_X")
     assert confirmation == Confirmation("completed", 2000, "https://r.pdf")
-    assert client.verify_hash(hashlib.sha512(MASTER.encode()).hexdigest().upper())
+    ok = urlencode(
+        {
+            "data[hash]": hashlib.sha512(MASTER.encode()).hexdigest(),
+            "data[invoice][token]": "test_X",
+        }
+    )
+    note = client.read_notification(ok.encode(), "application/x-www-form-urlencoded")
+    assert note == Notification(token="test_X")  # noqa: S106
+    assert (
+        client.read_notification(b"data%5Bhash%5D=faux", "application/x-www-form-urlencoded")
+        is None
+    )
 
 
 def test_parse_ipn_nested_fields() -> None:
-    from app.services.payments import parse_ipn
-
-    fields = parse_ipn(
-        b"data%5Bhash%5D=abc&data%5Binvoice%5D%5Btoken%5D=test_1&data%5Bstatus%5D=completed&autre=1"
+    fields = form_fields(
+        b"data%5Bhash%5D=abc&data%5Binvoice%5D%5Btoken%5D=test_1&data%5Bstatus%5D=completed&autre=1",
+        "application/x-www-form-urlencoded",
     )
-    assert fields == {"hash": "abc", "invoice.token": "test_1", "status": "completed"}
+    assert fields == {"hash": "abc", "invoice.token": "test_1", "status": "completed", "autre": "1"}
+
+
+# ---------------------------------------------------------------- PayTech
+
+KEY, SECRET = "cle-api-paytech", "secret-api-paytech"  # noqa: S105 - valeurs fictives
+
+
+def paytech_ipn(
+    ref: str, token: str, price: int, event: str = "sale_complete", secret: str = SECRET
+) -> bytes:
+    import hmac
+
+    signature = hmac.new(
+        secret.encode(), f"{price}|{ref}|{KEY}".encode(), hashlib.sha256
+    ).hexdigest()
+    return urlencode(
+        {
+            "type_event": event,
+            "ref_command": ref,
+            "item_price": price,
+            "token": token,
+            "hmac_compute": signature,
+        }
+    ).encode()
+
+
+@pytest.fixture(params=["prod"])
+def paytech(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> Iterator[list[httpx.Request]]:
+    """Vrai client PayTech, API remplacée par une réponse conforme à la documentation."""
+    from app.core.config import Settings
+
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        token = f"tok{uuid.uuid4().hex[:12]}"  # unique : la base de test est partagée
+        return httpx.Response(
+            200,
+            json={
+                "success": 1,
+                "token": token,
+                "redirect_url": f"https://paytech.sn/payment/checkout/{token}",
+            },
+        )
+
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        httpx, "AsyncClient", lambda **kw: real(transport=httpx.MockTransport(handler), **kw)
+    )
+    settings = Settings(
+        supabase_url="http://x",
+        paytech_api_key=KEY,
+        paytech_api_secret=SECRET,
+        paytech_env=request.param,
+    )
+    paydunya.use_provider(paydunya.PayTechProvider(settings))
+    yield seen
+    paydunya.use_provider(None)
+
+
+async def test_paytech_premium_paid_by_signed_ipn(
+    client: httpx.AsyncClient, anon_client: httpx.AsyncClient, paytech: list[httpx.Request]
+) -> None:
+    import json
+
+    await client.post("/me/bootstrap")
+    body = (await client.post("/me/subscription/checkout", json={"months": 1})).json()
+    token = body["checkout_url"].rsplit("/", 1)[1]
+    assert body["checkout_url"] == f"https://paytech.sn/payment/checkout/{token}"
+    sent = json.loads(paytech[0].content)
+    assert str(paytech[0].url) == "https://paytech.sn/api/payment/request-payment"
+    assert paytech[0].headers["API_KEY"] == KEY and paytech[0].headers["API_SECRET"] == SECRET
+    assert (sent["item_price"], sent["currency"], sent["env"]) == (2000, "XOF", "prod")
+    assert sent["ref_command"] == body["payment_id"]
+    assert sent["ipn_url"].endswith("/api/v1/payments/paytech/ipn")
+    assert sent["success_url"].endswith(f"/paiement/retour?payment={body['payment_id']}")
+
+    url = "/api/v1/payments/paytech/ipn"
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    forged = paytech_ipn(body["payment_id"], token, 2000, secret="mauvais")  # noqa: S106
+    assert (await anon_client.post(url, content=forged, headers=form)).status_code == 403
+    assert (
+        await anon_client.post("/api/v1/payments/paydunya/ipn", content=b"", headers=form)
+    ).status_code == 404
+
+    good = paytech_ipn(body["payment_id"], token, 2000)
+    assert (await anon_client.post(url, content=good, headers=form)).status_code == 200
+    assert (await anon_client.post(url, content=good, headers=form)).status_code == 200
+    sub = (await client.get("/me/subscription")).json()
+    assert (sub["plan"], sub["status"]) == ("premium", "active")
+
+    page = await anon_client.get("/paiement/retour", params={"payment": body["payment_id"]})
+    assert "Paiement reçu" in page.text
+
+
+async def test_paytech_wrong_amount_and_cancel(
+    client: httpx.AsyncClient, anon_client: httpx.AsyncClient, paytech: list[httpx.Request]
+) -> None:
+    await client.post("/me/bootstrap")
+    form = {"Content-Type": "application/x-www-form-urlencoded"}
+    first = (await client.post("/me/subscription/checkout", json={"months": 1})).json()
+    await anon_client.post(
+        "/api/v1/payments/paytech/ipn",
+        content=paytech_ipn(first["payment_id"], first["checkout_url"].rsplit("/", 1)[1], 150),
+        headers=form,
+    )
+    payment = (await client.get(f"/payments/{first['payment_id']}")).json()
+    assert payment["status"] == "failed"
+
+    second = (await client.post("/me/subscription/checkout", json={"months": 12})).json()
+    await anon_client.post(
+        "/api/v1/payments/paytech/ipn",
+        content=paytech_ipn(
+            second["payment_id"],
+            second["checkout_url"].rsplit("/", 1)[1],
+            20000,
+            event="sale_canceled",
+        ),
+        headers=form,
+    )
+    assert (await client.get(f"/payments/{second['payment_id']}")).json()["status"] == "cancelled"
+    assert (await client.get("/me/subscription")).json()["plan"] == "free"
+
+
+@pytest.mark.parametrize("paytech", ["test"], indirect=True)
+async def test_paytech_test_mode_accepts_small_debit(
+    client: httpx.AsyncClient, anon_client: httpx.AsyncClient, paytech: list[httpx.Request]
+) -> None:
+    """En mode test, PayTech débite 100 à 150 F : le paiement est quand même accepté."""
+    await client.post("/me/bootstrap")
+    body = (await client.post("/me/subscription/checkout", json={"months": 1})).json()
+    token = body["checkout_url"].rsplit("/", 1)[1]
+    await anon_client.post(
+        "/api/v1/payments/paytech/ipn",
+        content=paytech_ipn(body["payment_id"], token, 123),
+        headers={"Content-Type": "application/x-www-form-urlencoded"},
+    )
+    assert (await client.get("/me/subscription")).json()["plan"] == "premium"

@@ -66,8 +66,11 @@ class Settings(BaseSettings):
     support_whatsapp: str | None = None  # ex. +221770000000 (contact pour payer)
     support_email: str | None = None
 
-    # Paiement en ligne (PayDunya). Clés dans Render uniquement. Mode « test » (sandbox)
-    # tant que le compte n'est pas validé, puis « live ».
+    # Paiement en ligne. PayTech (prioritaire si ses clés sont présentes) ou PayDunya.
+    # Clés dans Render uniquement. Mode test tant que le compte n'est pas activé.
+    paytech_api_key: str | None = None
+    paytech_api_secret: str | None = None
+    paytech_env: str = "test"  # test | prod
     paydunya_master_key: str | None = None
     paydunya_private_key: str | None = None
     paydunya_token: str | None = None
@@ -78,8 +81,22 @@ class Settings(BaseSettings):
     timezone: str = "Africa/Dakar"
 
     @property
-    def payments_enabled(self) -> bool:
+    def paytech_enabled(self) -> bool:
+        return bool(self.paytech_api_key and self.paytech_api_secret)
+
+    @property
+    def paydunya_enabled(self) -> bool:
         return bool(self.paydunya_master_key and self.paydunya_private_key and self.paydunya_token)
+
+    @property
+    def payments_enabled(self) -> bool:
+        return self.paytech_enabled or self.paydunya_enabled
+
+    @property
+    def payments_mode(self) -> str:
+        if self.paytech_enabled:
+            return "live" if self.paytech_env == "prod" else "test"
+        return self.paydunya_mode
 
     @property
     def supabase_base_url(self) -> str:

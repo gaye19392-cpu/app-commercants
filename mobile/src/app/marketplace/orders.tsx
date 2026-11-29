@@ -24,7 +24,7 @@ export default function OrdersScreen() {
   const load = useCallback(async () => {
     try {
       let d = await market.orders();
-      // Commandes payées en ligne pas encore confirmées : le serveur vérifie chez PayDunya.
+      // Commandes payées en ligne pas encore confirmées : le serveur vérifie leur état.
       const unpaid = d.bought.filter((o) => o.status === "unpaid" && o.payment_id);
       if (unpaid.length && !useSession.getState().demo) {
         await Promise.all(unpaid.map((o) => api.payment(o.payment_id!).catch(() => null)));

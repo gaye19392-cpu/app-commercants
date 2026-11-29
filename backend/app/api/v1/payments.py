@@ -9,7 +9,7 @@ from app.api.deps import CurrentUser, SessionDep
 from app.core.config import get_settings
 from app.models import OnlinePayment
 from app.services import payments
-from app.services.paydunya import get_payment_provider
+from app.services.payment_providers import get_payment_provider
 
 router = APIRouter(prefix="/payments", tags=["paiements"])
 
@@ -44,7 +44,7 @@ def payment_out(p: OnlinePayment) -> PaymentOut:
 )
 async def config(user: CurrentUser) -> PaymentsConfig:
     s = get_settings()
-    return PaymentsConfig(enabled=s.payments_enabled, mode=s.paydunya_mode)
+    return PaymentsConfig(enabled=s.payments_enabled, mode=s.payments_mode)
 
 
 @router.get(
@@ -56,16 +56,16 @@ async def get_payment(payment_id: uuid.UUID, user: CurrentUser, session: Session
     return payment_out(payment)
 
 
-@router.post("/paydunya/ipn", include_in_schema=False)
-async def paydunya_ipn(request: Request, session: SessionDep) -> Response:
-    """Notification de PayDunya. Le contenu n'est jamais cru tel quel : le hash prouve
-    l'origine, puis l'état est redemandé à PayDunya avant d'être appliqué."""
-    provider = get_payment_provider()
-    data = payments.parse_ipn(await request.body())
-    if provider is None or not provider.verify_hash(data.get("hash", "")):
+@router.post("/{provider}/ipn", include_in_schema=False)
+async def payment_ipn(provider: str, request: Request, session: SessionDep) -> Response:
+    """Notification du prestataire (PayTech ou PayDunya). Jamais crue sans vérification
+    de sa signature ; PayDunya : l'état est en plus redemandé à son API."""
+    current = get_payment_provider()
+    if current is None or current.name != provider:
+        return Response(status_code=404)
+    note = current.read_notification(await request.body(), request.headers.get("content-type", ""))
+    if note is None:
         return Response(status_code=403)
-    payment = await payments.by_token(session, data.get("invoice.token", ""))
-    if payment is not None:
-        await payments.refresh(session, payment)
-        await session.commit()
+    await payments.handle_notification(session, note)
+    await session.commit()
     return Response(status_code=200)

@@ -17,7 +17,12 @@ from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.models import Listing, OnlinePayment, Order, User
 from app.services import subscriptions
-from app.services.paydunya import PaymentProvider, PaymentProviderError, get_payment_provider
+from app.services.payment_providers import (
+    Notification,
+    PaymentProvider,
+    PaymentProviderError,
+    get_payment_provider,
+)
 
 logger = logging.getLogger("app.payments")
 
@@ -33,12 +38,12 @@ def provider_or_error() -> PaymentProvider:
     return provider
 
 
-def _urls() -> dict[str, str]:
+def _urls(payment_id: uuid.UUID, provider: str) -> dict[str, str]:
     base = get_settings().public_base_url.rstrip("/")
     return {
-        "return_url": f"{base}/paiement/retour",
-        "cancel_url": f"{base}/paiement/annule",
-        "callback_url": f"{base}/api/v1/payments/paydunya/ipn",
+        "return_url": f"{base}/paiement/retour?payment={payment_id}",
+        "cancel_url": f"{base}/paiement/annule?payment={payment_id}",
+        "callback_url": f"{base}/api/v1/payments/{provider}/ipn",
     }
 
 
@@ -72,8 +77,9 @@ async def _start(
             description=description,
             items=items,
             custom_data={"payment_id": str(payment.id)},
+            reference=str(payment.id),
             phone=user.phone,
-            **_urls(),
+            **_urls(payment.id, provider.name),
         )
     except PaymentProviderError as exc:
         raise AppError(
@@ -189,6 +195,29 @@ async def refresh(session: AsyncSession, payment: OnlinePayment) -> OnlinePaymen
     return payment
 
 
+async def handle_notification(session: AsyncSession, note: Notification) -> None:
+    """Notification authentique du prestataire. Avec état et montant (PayTech, signés),
+    on les applique après contrôle du montant ; sinon on redemande l'état (PayDunya)."""
+    payment = await by_token(session, note.token)
+    if payment is None:
+        return
+    if note.status is None:
+        await refresh(session, payment)
+        return
+    status = note.status
+    if status == "completed" and note.amount is not None and note.amount != payment.amount:
+        logger.error(
+            "paiement_montant_incorrect",
+            extra={
+                "payment_id": str(payment.id),
+                "expected": payment.amount,
+                "received": note.amount,
+            },
+        )
+        status = "failed"
+    await _apply(session, payment, status, None)
+
+
 async def by_token(session: AsyncSession, token: str) -> OnlinePayment | None:
     return await session.scalar(select(OnlinePayment).where(OnlinePayment.provider_token == token))
 
@@ -198,15 +227,3 @@ async def mine(session: AsyncSession, user: User, payment_id: uuid.UUID) -> Onli
     if payment is None or payment.user_id != user.id:
         raise not_found("paiement")
     return payment
-
-
-def parse_ipn(body: bytes) -> dict[str, str]:
-    """Champs « data[invoice][token]=… » → {"invoice.token": …} (format formulaire de PayDunya)."""
-    from urllib.parse import parse_qsl
-
-    out: dict[str, str] = {}
-    for key, value in parse_qsl(body.decode("utf-8", "replace"), keep_blank_values=True):
-        if key.startswith("data["):
-            parts = key[5:].rstrip("]").split("][")
-            out[".".join(parts)] = value
-    return out

@@ -170,7 +170,7 @@ export type MarketOrder = {
   created_at: string;
   paid_online: boolean;
   payment_id: string | null;
-  /** Page de paiement PayDunya à ouvrir tant que la commande n'est pas payée. */
+  /** Page de paiement (PayTech) à ouvrir tant que la commande n'est pas payée. */
   checkout_url: string | null;
 };
 export type OnlinePayment = {

@@ -713,7 +713,7 @@
     "offline": "Sans internet : dernière formule connue.",
     "pay_month": "Payer 1 mois · {{price}}",
     "pay_year": "Payer 1 an · {{price}}",
-    "pay_methods": "Wave, Orange Money, Free Money ou carte, sur la page sécurisée de PayDunya.",
+    "pay_methods": "Wave, Orange Money, Free Money ou carte, sur la page de paiement sécurisée.",
     "payment_checking": "Paiement en cours de vérification… Revenez ici après avoir payé.",
     "payment_not_done": "Le paiement n'a pas abouti. Aucun montant n'a été prélevé."
   },
@@ -886,7 +886,7 @@
     "action_confirmed": "Confirmer",
     "action_completed": "Livrée",
     "action_cancelled": "Annuler",
-    "pay_online_text": "Wave, Orange Money, Free Money ou carte, sur la page sécurisée de PayDunya.",
+    "pay_online_text": "Wave, Orange Money, Free Money ou carte, sur la page de paiement sécurisée.",
     "pay_online_selected": "Paiement en ligne sélectionné : la page de paiement va s'ouvrir.",
     "not_accepted": "Non accepté par ce vendeur.",
     "payment_not_accepted": "Choisissez un moyen de paiement accepté par le vendeur.",

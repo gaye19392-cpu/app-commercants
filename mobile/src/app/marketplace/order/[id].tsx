@@ -126,7 +126,7 @@ export default function OrderScreen() {
       });
       haptic.success();
       router.replace("/marketplace/orders");
-      // Paiement en ligne : la page PayDunya s'ouvre (Wave, Orange Money, Free Money, carte).
+      // Paiement en ligne : la page PayTech s'ouvre (Wave, Orange Money, Free Money, carte).
       if (order.checkout_url) await openCheckout(order.checkout_url);
     } catch (e) {
       const code = errorCode(e);
