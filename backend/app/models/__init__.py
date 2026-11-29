@@ -34,6 +34,7 @@ from app.models.marketplace import (
     Message,
     Order,
 )
+from app.models.payments import OnlinePayment
 
 # Tables synchronisées avec le téléphone (ordre = ordre d'application des changements,
 # parents avant enfants pour respecter les clés étrangères).
@@ -54,6 +55,7 @@ SYNCED_MODELS = [
 ]
 
 __all__ = [
+    "OnlinePayment",
     "Order",
     "Message",
     "ListingReport",

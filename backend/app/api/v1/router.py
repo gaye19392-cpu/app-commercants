@@ -1,6 +1,16 @@
 from fastapi import APIRouter
 
-from app.api.v1 import group_orders, marketplace, me, receipts, reports, shops, subscriptions, sync
+from app.api.v1 import (
+    group_orders,
+    marketplace,
+    me,
+    payments,
+    receipts,
+    reports,
+    shops,
+    subscriptions,
+    sync,
+)
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(me.router)
@@ -12,3 +22,4 @@ api_router.include_router(receipts.router)
 api_router.include_router(group_orders.router)
 api_router.include_router(marketplace.router)
 api_router.include_router(marketplace.photos)
+api_router.include_router(payments.router)

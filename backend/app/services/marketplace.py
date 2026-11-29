@@ -23,6 +23,7 @@ from app.models import (
     ListingPhoto,
     ListingReport,
     Message,
+    OnlinePayment,
     Order,
     Shop,
     User,
@@ -40,6 +41,7 @@ from app.schemas.marketplace import (
     OrderOut,
     SellerOut,
 )
+from app.services import payments
 
 PHOTO_MAX_BYTES = 300 * 1024
 PHOTOS_PER_USER = 200
@@ -445,7 +447,18 @@ async def _order_out(session: AsyncSession, order: Order, user: User) -> OrderOu
     listing = await session.get(Listing, order.listing_id)
     assert listing is not None
     other = order.seller_id if role == "buyer" else order.buyer_id
+    payment = await session.scalar(
+        select(OnlinePayment)
+        .where(OnlinePayment.order_id == order.id)
+        .order_by(OnlinePayment.created_at.desc())
+        .limit(1)
+    )
     return OrderOut(
+        payment_id=payment.id if payment else None,
+        checkout_url=payment.checkout_url
+        if payment and payment.status == "pending" and order.status == "unpaid"
+        else None,
+        paid_online=bool(order.paid_at),
         id=order.id,
         listing=(await cards(session, [listing]))[0],
         my_role=role,
@@ -474,13 +487,14 @@ async def place_order(
         raise AppError(409, "listing_unavailable", "Cette annonce n'est plus disponible.")
     if listing.seller_id == user.id:
         raise AppError(409, "own_listing", "C'est votre propre annonce.")
-    if data.payment_method == "online":
-        raise AppError(
-            409,
-            "online_payment_unavailable",
-            "Le paiement en ligne arrive bientôt : payez à la livraison.",
-        )
-    if not listing.accepts_cash_on_delivery:
+    online = data.payment_method == "online"
+    if online:
+        payments.provider_or_error()  # 409 online_payment_unavailable si pas configuré
+        if not listing.accepts_online:
+            raise AppError(
+                409, "payment_not_accepted", "Le vendeur n'accepte pas ce moyen de paiement."
+            )
+    elif not listing.accepts_cash_on_delivery:
         raise AppError(
             409, "payment_not_accepted", "Le vendeur n'accepte pas ce moyen de paiement."
         )
@@ -495,11 +509,14 @@ async def place_order(
         payment_method=data.payment_method,
         delivery_address=data.delivery_address,
         buyer_phone=data.phone.replace(" ", ""),
-        status="pending",
+        # Payée en ligne : invisible pour le vendeur tant que le paiement n'est pas reçu.
+        status="unpaid" if online else "pending",
     )
     session.add(order)
     await session.flush()
     await session.refresh(order)
+    if online:
+        await payments.start_order(session, user, order, listing)
     return await _order_out(session, order, user), True
 
 
@@ -513,7 +530,9 @@ async def orders(session: AsyncSession, user: User) -> tuple[list[OrderOut], lis
         )
     )
     out = [await _order_out(session, o, user) for o in rows]
-    return [o for o in out if o.my_role == "buyer"], [o for o in out if o.my_role == "seller"]
+    # Le vendeur ne voit une commande payée en ligne qu'une fois le paiement reçu.
+    sold = [o for o in out if o.my_role == "seller" and o.status != "unpaid"]
+    return [o for o in out if o.my_role == "buyer"], sold
 
 
 ALLOWED = {
@@ -521,6 +540,7 @@ ALLOWED = {
     ("seller", "pending"): {"confirmed", "cancelled"},
     ("seller", "confirmed"): {"completed", "cancelled"},
     ("buyer", "pending"): {"cancelled"},
+    ("buyer", "unpaid"): {"cancelled"},
 }
 
 

@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Mon Commerce</title><meta name="robots" content="noindex">
+<style>
+:root{--bg:#FBF8F3;--fg:#1F2421;--muted:#5C665F;--accent:{{ color }};--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1A13;--fg:#EEF2EF;--muted:#A9B5AD;--card:#16241B}}
+body{margin:0;font-family:-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--fg);text-align:center}
+main{max-width:420px;margin:0 auto;padding:56px 20px}
+.icon{font-size:56px;color:var(--accent)} h1{font-size:1.5rem} p{color:var(--muted);line-height:1.5}
+a.btn{display:inline-block;margin-top:16px;padding:14px 22px;border-radius:12px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600}
+</style></head>
+<body><main>
+<div class="icon">{{ icon }}</div>
+<h1>{{ title }}</h1>
+<p>{{ text }}</p>
+<a class="btn" href="moncommerce://">Retourner dans l'application</a>
+</main></body></html>

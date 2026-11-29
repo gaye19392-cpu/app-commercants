@@ -66,9 +66,20 @@ class Settings(BaseSettings):
     support_whatsapp: str | None = None  # ex. +221770000000 (contact pour payer)
     support_email: str | None = None
 
+    # Paiement en ligne (PayDunya). Clés dans Render uniquement. Mode « test » (sandbox)
+    # tant que le compte n'est pas validé, puis « live ».
+    paydunya_master_key: str | None = None
+    paydunya_private_key: str | None = None
+    paydunya_token: str | None = None
+    paydunya_mode: str = "test"  # test | live
+
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = []
     timezone: str = "Africa/Dakar"
+
+    @property
+    def payments_enabled(self) -> bool:
+        return bool(self.paydunya_master_key and self.paydunya_private_key and self.paydunya_token)
 
     @property
     def supabase_base_url(self) -> str:

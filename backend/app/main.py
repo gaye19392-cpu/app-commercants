@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import legal_pages, public_pages
+from app.api import legal_pages, payment_pages, public_pages
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
@@ -56,6 +56,7 @@ app.include_router(api_router)
 app.include_router(public_pages.api)
 app.include_router(public_pages.pages)
 app.include_router(legal_pages.router)
+app.include_router(payment_pages.router)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 

@@ -146,6 +146,10 @@ class OrderOut(BaseModel):
     buyer_phone: str
     status: str
     created_at: datetime
+    paid_online: bool = False
+    payment_id: uuid.UUID | None = None
+    # Page de paiement à ouvrir tant que la commande en ligne n'est pas payée.
+    checkout_url: str | None = None
 
 
 class OrdersOut(BaseModel):

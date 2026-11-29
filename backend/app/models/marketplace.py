@@ -129,7 +129,8 @@ class Order(TimestampMixin, Base):
     __tablename__ = "orders"
     __table_args__ = (
         CheckConstraint(
-            "status IN ('pending', 'confirmed', 'completed', 'cancelled')", name="status_valid"
+            "status IN ('unpaid', 'pending', 'confirmed', 'completed', 'cancelled')",
+            name="status_valid",
         ),
         CheckConstraint(
             "payment_method IN ('cash_on_delivery', 'online')", name="payment_method_valid"
@@ -153,7 +154,9 @@ class Order(TimestampMixin, Base):
     payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
     delivery_address: Mapped[str] = mapped_column(String(200), nullable=False)
     buyer_phone: Mapped[str] = mapped_column(String(20), nullable=False)
+    # unpaid : paiement en ligne pas encore reçu (le vendeur ne voit pas encore la commande).
     status: Mapped[str] = mapped_column(String(10), nullable=False, server_default="pending")
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ListingReport(Base):

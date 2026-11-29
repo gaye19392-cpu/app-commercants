@@ -44,3 +44,14 @@ def test_marketplace_migration_file_is_up_to_date() -> None:
     expected = buffer.getvalue()
     path = SQL_FILE.parent / "migration_0004_marketplace.sql"
     assert path.read_text(encoding="utf-8") == expected
+
+
+def test_payments_migration_file_is_up_to_date() -> None:
+    os.environ.setdefault("DATABASE_URL", "postgresql://postgres@localhost:5432/offline")
+    os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")
+    buffer = io.StringIO()
+    cfg = Config("alembic.ini", stdout=buffer)
+    with contextlib.redirect_stdout(buffer):
+        command.upgrade(cfg, "0004:0005", sql=True)
+    path = SQL_FILE.parent / "migration_0005_paiements.sql"
+    assert path.read_text(encoding="utf-8") == buffer.getvalue()

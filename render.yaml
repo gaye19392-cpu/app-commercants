@@ -35,6 +35,15 @@ services:
         sync: false
       - key: SUPPORT_EMAIL
         sync: false
+      # Paiement en ligne PayDunya (clés « test » puis « live »), à coller uniquement dans Render.
+      - key: PAYDUNYA_MASTER_KEY
+        sync: false
+      - key: PAYDUNYA_PRIVATE_KEY
+        sync: false
+      - key: PAYDUNYA_TOKEN
+        sync: false
+      - key: PAYDUNYA_MODE
+        value: test
       - key: SMS_PROVIDER
         value: log
       - key: RATE_LIMIT_STORAGE_URI
