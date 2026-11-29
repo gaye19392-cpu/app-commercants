@@ -1,0 +1,115 @@
+trainings.title	Njàng yu ñuy déglu
+trainings.intro	Njàng yu gàtt ngir déglu ci waxtu yu dal. Dañuy dox te amul internet.
+trainings.speech	Njàng yu ñuy déglu. Tànnal benn njàng te bës ci déglu.
+trainings.done_count	{{done}} njàng yu jeex ci {{total}}
+trainings.minutes_one	{{count}} simili
+trainings.minutes_other	{{count}} simili
+trainings.in_progress	mu ngi dox
+trainings.done	Jeex na
+trainings.paragraph	Pàcc {{n}} ci {{total}}
+trainings.play	Déglu
+trainings.pause	Taxawal
+trainings.previous	Pàcc bi weesu
+trainings.next	Pàcc bi topp
+trainings.takeaway	Li war a des ci xel
+trainings.finished	Njàng mi jeex na, baax na ! Mën ngaa ko déggaat saa su la neexee.
+trainings.listen_again	Déggaat ko ci njëlbéen
+trainings.wolof_soon	Baatu njàng mi ci wolof dina ñëw. Ci diggante bi, ci faranse lañu koy jàng.
+badges.title	Badge ak jubluwaay
+badges.speech	Am nga {{earned}} badge ci {{total}}.
+badges.earned_count	badge yu nga am
+badges.streak_one	bés bu toftalante ak sa lim
+badges.streak_other	bés yu toftalante ak sa lim
+badges.list	Sama badge yi
+badges.earned	Am nga ko
+badges.progress	{{current}} ci {{target}}
+badges.congrats	Badge bu bees !
+badges.thanks	Jërëjëf
+badges.first_sale.title	Njaay bu njëkk
+badges.first_sale.how	Bind benn njaay
+badges.first_sale.cheer	Tàmbali bu baax ! Njaay bu nekk boo bind dafay wone fu sa xaalis di dem.
+badges.streak_7.title	7 bés yu toftalante
+badges.streak_7.how	Bind sa lim 7 bés yu toftalante
+badges.streak_7.cheer	Benn ayu-bés bu mat ! Jàpp nga aada bu baax lool.
+badges.sales_100.title	100 njaay
+badges.sales_100.how	Bind 100 njaay
+badges.sales_100.cheer	100 njaay yu ñu bind : sa lim yi léegi dañuy wax dëgg.
+badges.expenses_10.title	Dépense yu ñu topp
+badges.expenses_10.how	Bind 10 dépense
+badges.expenses_10.cheer	Baax na, xam nga fu sa xaalis di dem.
+badges.collector_5.title	Fey yu baax
+badges.collector_5.how	Jot 5 fey yu kiliyaan
+badges.collector_5.cheer	Sa kiliyaan yi ñu ngi fey : sa téereb bor mi ngi dox.
+badges.stock_5.title	Stock bu tëdd
+badges.stock_5.how	Denc 5 produit
+badges.stock_5.cheer	Sa stock ñu ngi koy topp, doo jaaxle ci ñàkk.
+badges.first_lesson.title	Njàng mu njëkk
+badges.first_lesson.how	Déglu benn njàng ba mu jeex
+badges.first_lesson.cheer	Jàng tuuti ayu-bés bu nekk, loolu dafay soppi lépp.
+badges.all_lessons.title	Njàng yépp
+badges.all_lessons.how	Déglu njàng yépp
+badges.all_lessons.cheer	Déglu nga njàng yépp. Ndokklé !
+badges.tontine.title	Natt bu tëdd
+badges.tontine.how	Sos ab natt
+badges.tontine.cheer	Sa natt ñu ngi koy topp, amul kayit bu réer.
+goals.title	Sama jubluwaay
+goals.set	Taxawal ab jubluwaay
+goals.change	Soppi
+goals.remove	Far jubluwaay bii
+goals.target_label	Jubluwaay (F)
+goals.done	Jot nga ci sa jubluwaay, baax na !
+goals.left	Des na {{left}} ngir jot ci
+goals.left_days_one	Des na {{count}} bés ci ayu-bés bii
+goals.left_days_other	Des na {{count}} bés ci ayu-bés bii
+goals.sales_amount.title	Njaayu weer wi
+goals.sales_amount.status	{{current}} ci {{target}}
+goals.sales_amount.why	Tànnal xaalisu njaay bi nga bëgg a jot weer wii.
+goals.record_days.title	Bés yi nga bind ci ayu-bés bii
+goals.record_days.status	{{current}} bés ci {{target}}
+goals.record_days.why	Ñaata bés nga bëgga bind sa njaay ci ayu-bés bii ?
+goals.debt_collected.title	Bor yi ñu delloo weer wii
+goals.debt_collected.status	{{current}} ci {{target}}
+goals.debt_collected.why	Tànnal xaalisu bor bi nga bëgg a jot weer wii.
+subscription.title	Sama abonnement
+subscription.free	Formule bu amul pay
+subscription.premium	Premium
+subscription.free_plan	Yaa ngi jëfandikoo formule bu amul pay.
+subscription.trial_left_one	Jéem bu amul pay : des na {{count}} bés
+subscription.trial_left_other	Jéem bu amul pay : des na {{count}} bés
+subscription.active_until	Premium mi ngi dox ba {{date}}
+subscription.expired	Sa premium jeex na. Li gën a am solo lépp dafay des ci lu amul pay.
+subscription.always_free	Amul pay mukk
+subscription.premium_adds	Premium mi dafay yokk
+subscription.f_sales	Njaay, dépense ak tono
+subscription.f_debts	Téereb bor ak fàttali ci WhatsApp
+subscription.f_stock	Stock ak xamle yi
+subscription.f_receipts	Kayitu njaay PDF
+subscription.f_shop	Boutik ci internet ak annuaire
+subscription.f_community	Natt, score wóolu, jënd ci mbooloo, njàng
+subscription.f_offline	Dafay dox te amul internet
+subscription.p_sms_reminders	Fàttali SMS yu moom ci boppam ngir kiliyaan yu yéex
+subscription.p_multi_shop	Ay boutik ci benn compte
+subscription.price	{{month}} ci weer, walla {{year}} ci at (dinga denc {{saving}}).
+subscription.try_one	Jéem ko {{count}} bés te doo fey
+subscription.try_other	Jéem ko {{count}} bés te doo fey
+subscription.pay	Fey ak Wave walla Orange Money
+subscription.pay_message	Asalaa maalekum, bëgg naa jël premium bu Mon Commerce. Sama nimero : {{phone}}
+subscription.pay_soon	Feyu premium mi dina ñëw léegi-léegi.
+subscription.need_internet	Internet laa soxla ngir lii.
+subscription.offline	Amul internet : formule bu mujj bi ñu xam.
+subscription.pay_month	Fey 1 weer · {{price}}
+subscription.pay_year	Fey 1 at · {{price}}
+subscription.pay_methods	Wave, Orange Money, Free Money walla kart, ci xëtu fey bu aar.
+subscription.payment_checking	Ñu ngi seet fey bi… Dellusil fii bu nga feyee.
+subscription.payment_not_done	Fey bi antuwul. Jëluñu benn xaalis.
+delete.title	Far sama compte
+delete.warning	Far bi du dellu. Lii lañuy far :
+delete.what_sales	say njaay, dépense, kayit ak rapport
+delete.what_debts	sa téereb kiliyaan ak bor
+delete.what_shop	sa boutik, stock bi ak xëtam ci internet
+delete.what_login	sa compte ak mbir yi nekk ci telefon bii
+delete.final	Kenn, du sunu ekip sax, du ko mën a delloo. Bul fàtte génne say mbir bala ngay far.
+delete.export_first	Génne sama mbir yi ci njëlbéen
+delete.type	Ngir dëggal ko, bindal {{word}}
+delete.confirm	Far ba fàww
+delete.need_internet	Internet laa soxla ngir far compte bi. Faruñu dara.

@@ -1,0 +1,136 @@
+common.continue	Wéy
+common.next	Ci kanam
+common.skip	Romb
+common.back	Dellu
+common.cancel	Neenal
+common.retry	Jéemaat
+common.save	Denc
+common.soon	Dina ñëw
+common.listen	Déglu
+common.stop_listening	Taxawal
+common.loading	Xaaral tuuti…
+common.error_generic	Am na lu doxul. Jéemaatal.
+common.error_network	Amul internet fi mu nekk. Jéemaatal ci kanam.
+common.currency	F
+sync.local	Denc nañu ko ci telefon bi
+sync.pending	Mu ngi xaar
+sync.synced	Yónnee nañu ko
+sync.offline	Amul internet
+sync.error	Fàww ñu yónneeti ko
+sync.offline_pending_one	Amul internet · {{count}} ngi xaar
+sync.offline_pending_other	Amul internet · {{count}} ngi xaar
+language.title	Dalal ak jàmm
+language.heading	Tànnal sa làkk
+language.subtitle	Ngir nga dégg bu baax, dale ko ci njëlbéen.
+language.fr	Faranse
+language.wo	Wolof
+language.both	Ñoom ñaar
+language.both_hint	Faranse ak wolof
+signIn.title	Dugg
+signIn.heading	Toppatoo sa njaay ci lu yomb
+signIn.subtitle	Njaay, bor, stock : lépp ci sa telefon
+signIn.google	Dugg ak Google
+signIn.apple	Dugg ak Apple
+signIn.phone	Dugg ak sama nimero
+signIn.terms	Bu nga wéyee, nangu nga sàrti sutura gi.
+signIn.terms_link	Jàng sàrti sutura gi
+signIn.private	Say mbir dañuy des ci sutura.
+signIn.error_cancelled	Dugg gi neenu na.
+signIn.error_play_services	Services Google yi nekkuñu ci telefon bii.
+signIn.error_config	Dugg ak service bii defaruñu ko ba léegi.
+signIn.demo	Jéem te amul compte (misaal)
+phone.title	Sa nimero
+phone.heading	Nañu tàmbalee ak sa nimero
+phone.subtitle	Dinga jot benn code ci SMS.
+phone.private	Sa nimero dafay des ci sutura.
+phone.send	Jot code bi
+phone.invalid	Nimero bii baaxul.
+otp.title	Code bi ñu yónnee ci SMS
+otp.heading	Seetal sa nimero
+otp.sent_to	Yónnee nañu ko ci {{phone}}
+otp.resend	Yónneeti code bi
+otp.resend_in	Yónneeti code bi ({{time}})
+otp.hint	Bindal 6 siffar yi nga jot.
+otp.verify	Seet code bi
+otp.invalid	Code bii baaxul. Seetal SMS bi.
+pin.title	Code bu kumpa
+pin.create_heading	Defal sa code bu kumpa
+pin.create_subtitle	Code bii dafay aar sa application ci telefon bii.
+pin.keep_it	Bul ko wax kenn.
+pin.confirm_title	Dëggal code bi
+pin.confirm_heading	Dëggal sa code
+pin.confirm_subtitle	Bindaatal sa code.
+pin.mismatch	Code yi menuñu
+pin.biometrics	Jëfandikoo sama màndargaay baaraam
+pin.unlock_heading	Bindal sa code bu kumpa
+pin.unlock_subtitle	Dellusi nga, dalal ak jàmm !
+pin.locked	Jéem yi bari nañu. Jéemaatal ci {{seconds}} s.
+pin.forgot	Fàtte nga code bi ? Duggaat
+pin.biometric_prompt	Ubbi Mon Commerce
+pin.wrong_one	Code bi baaxul. {{count}} jéem rekk a des.
+pin.wrong_other	Code bi baaxul. {{count}} jéem rekk a des.
+usageMode.title	Li nga bëgg
+usageMode.heading	Naka nga bëgga jëfandikoo application bi ?
+usageMode.subtitle	Mën ngaa soppi li nga tànn ci kanam.
+usageMode.recommended	Ñu ngi koy digal
+usageMode.icons	Ak nataal ak butoŋ yu mag
+usageMode.voice	Ak baat
+usageMode.text	Ak bind
+difficulty.title	Li gën a am solo
+difficulty.heading	Lan mooy li gën a jafe ci yaw ?
+difficulty.subtitle	Tànnal li gën a am solo ci yaw.
+difficulty.debts	Topp bor yi
+difficulty.profit	Xam sama tono
+difficulty.stock	Toppatoo sama stock
+difficulty.customers	Gis ay kiliyaan
+difficulty.financing	Am ab dimbali xaalis
+tutorial.title	Tàmbali
+tutorial.skip	Tutoriel · Romb
+tutorial.sale_title	Bindal ab njaay ci 2 bës
+tutorial.sale_text	Bindal xaalis bi, te denc ko. Sa njaay yépp ñu ngi ci benn bérab.
+tutorial.debts_title	Topp ñi la ameel bor
+tutorial.debts_text	Gis xaalis bi ak fey yu kiliyaan bu nekk, te doo fàtte dara.
+tutorial.offline_title	Dafay dox te amul internet
+tutorial.offline_text	Wéyal di bind sa njaay. Dañuy yónnee bu internet dellusee.
+tutorial.start	Tàmbali
+shop.title	Sa boutik
+shop.last_step	Pas bu mujj bi
+shop.heading	Nañu xam sa boutik
+shop.name	Turu boutik bi
+shop.name_placeholder	Boutique Moussa
+shop.activity	Liggéey
+shop.zone	Gox / dëkk
+shop.zone_placeholder	Médina, Dakar
+shop.editable	Mën ngaa soppi xibaar yii saa su la neexee.
+shop.create	Sos sama boutik
+shop.name_required	Joxal sa boutik ab tur.
+activity.food	Lekk ak naan
+activity.clothing	Yére
+activity.tailoring	Ñaw
+activity.restaurant	Restoraŋ
+activity.phones	Telefon
+activity.services	Ay liggéey
+activity.other	Leneen
+tabs.home	Kër
+tabs.sales	Njaay
+tabs.debts	Bor
+tabs.stock	Stock
+tabs.more	Yeneen
+home.earned_today	Li ma am tey
+home.summary	Njaay {{sales}} · Dépense {{expenses}}
+home.encourage_positive	Baax na, sa njaay mi ngi dem ci kanam !
+home.encourage_zero	Bindal sa njaay bu njëkk bu tey.
+home.encourage_negative	Jàmm rekk, ëllëg dina gën.
+home.new_sale	Njaay bu bees
+home.expense	Dépense
+home.credit_sale	Njaay ci bor
+home.payment_received	Fey bu ñu jot
+home.debts_to_collect	Bor yi ñu war a fey
+home.no_debts	Kenn ameelu la bor.
+home.speech	Tey, am nga {{amount}}. Sa kiliyaan yi ameel nañu la {{debts}}.
+home.late_clients_one	{{count}} kiliyaan bu yéex · Seet bor yi
+home.late_clients_other	{{count}} kiliyaan yu yéex · Seet bor yi
+home.low_stock_one	{{count}} produit bu ñëw a jeex
+home.low_stock_other	{{count}} produit yu ñëw a jeex
+comingSoon.title	Dina ñëw
+comingSoon.text	Écran bii dina ñëw ci version bu topp bi.

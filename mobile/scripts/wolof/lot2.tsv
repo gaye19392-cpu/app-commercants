@@ -1,0 +1,118 @@
+more.title	Yeneen ak réglage yi
+more.connected_with	Dugg nga ak {{provider}}
+more.provider_google	Google
+more.provider_apple	Apple
+more.provider_phone	sama nimero
+more.my_business	Sama njaay
+more.online_shop	Sama boutik ci internet
+more.directory	Annuaire
+more.tontine	Natt
+more.trust_score	Score wóolu
+more.trainings	Njàng yu ñuy déglu
+more.badges	Sama badge yi
+more.settings	Réglage yi
+more.language	Làkk
+more.usage_mode	Anam jëfandikoo
+more.theme	Melo
+more.theme_system	Moom ci boppam
+more.theme_light	Leer
+more.theme_dark	Lëndëm
+more.security	Code bu kumpa ak màndargaay baaraam
+more.enabled	Dox na
+more.disabled	Fey nañu ko
+more.wifi_only	Yónnee ci Wi-Fi rekk
+more.privacy	Sutura
+more.export	Génne sama mbir yi
+more.delete_account	Far sama compte
+more.feedback	Am nga xalaat walla jafe-jafe ?
+more.sign_out	Génn
+more.sign_out_confirm	Mbir yi ñu yónneegul dinañu réer. Génn ?
+more.version	Version {{version}} · Say mbir ñu ngi ci sutura.
+more.sync_now	Yónnee léegi
+more.last_sync	Yónnee bu mujj : {{time}}
+more.tontine_value	{{count}} yu dox
+more.group_orders	Jënd ci mbooloo
+more.subscription	Sama abonnement
+more.exporting	Mu ngi waajal…
+more.export_local	Amul internet : fichier bi am na mbir yi nekk ci telefon bii rekk. Jéemaatal bu internet amee ngir am lépp.
+more.marketplace	Marketplace
+more.notifications	Notifications
+more.notif_denied	Nangu wuñu ko (réglage)
+more.notif_unavailable	Notifications yi nekkuñu fii (misaal, navigateur walla Expo Go ci Android).
+privacy.title	Sutura
+privacy.intro	Say mbir yaa leen moom. Lii mooy li application bi di def, ci lu leer.
+privacy.collect	Lii lanuy denc : sa tur, sa nimero walla sa e-mail, sa boutik, sa njaay, say bor ak sa stock.
+privacy.why	Lu tax : ngir dimbali la ci sa njaay, te denc ab copie bu sa telefon réeree.
+privacy.customers	Nimero yu say kiliyaan, ngir fàttali bor rekk lañuy jëfandikoo, te bu ñu nangoo rekk.
+privacy.sharing	Duñu wone dara te nanguwoo.
+privacy.rights	Saa su la neexee mën ngaa gis, defaraat, génne walla far say mbir.
+privacy.accept	Nangu naa
+privacy.full	Jàng sàrt yi yépp
+payment.cash	Xaalis ci loxo
+payment.wave	Wave
+payment.orange_money	Orange Money
+payment.credit	Bor
+payment.cash_lower	xaalis ci loxo
+sale.title	Njaay bu bees
+sale.mode_amount	Xaalis bi rekk
+sale.mode_product	Ci produit yi
+sale.amount_label	Xaalisu njaay mi
+sale.save	Denc njaay mi
+sale.saved	Denc nañu njaay mi
+sale.cancelled	Neenal nañu njaay mi
+sale.search	Seet ab produit
+sale.products	Say produit
+sale.in_stock	{{count}} ci stock
+sale.low_stock	Mu ngi ñëw a jeex
+sale.validate	Dëggal
+sale.no_products_title	Amul produit ba léegi
+sale.no_products_text	Mën ngaa yokk say produit ci Stock. Ci diggante bi, jëfandikool « Xaalis bi rekk ».
+sale.credit_hint	Njaay ci bor dina ñëw ak téereb bor yi.
+sale.speech	Njaay bu bees. Bindal xaalis bi, tànnal Xaalis ci loxo, Wave, Orange Money walla Bor, te denc ko.
+sale.cart_one	{{count}} produit · {{total}}
+sale.cart_other	{{count}} produit · {{total}}
+expense.title	Dépense bu bees
+expense.business	Njaay
+expense.personal	Kër
+expense.amount_label	Ñaata nga génne ?
+expense.for_what	Lu tax ?
+expense.note	Bind (su la neexee)
+expense.note_placeholder	Jënd marsandiis
+expense.save	Denc
+expense.saved	Denc nañu dépense bi
+expense.cancelled	Neenal nañu dépense bi
+expense.choose_category	Tànnal lu tax.
+expense.speech	Dépense bu bees. Tànnal Njaay walla Kër, bindal xaalis bi, te tànnal lu tax.
+category.goods	Marsandiis
+category.transport	Transpoor
+category.rent	Luwaas
+category.electricity	Kuraŋ
+category.salary	Peyoor
+category.food	Lekk
+category.school	Lekkool
+category.other	Leneen
+stats.title	Sama lim yi
+stats.day	Bés
+stats.week	Ayu-bés
+stats.month	Weer
+stats.earned	Li ma am
+stats.lost	Li ma ñàkk
+stats.period_day	Tey · {{sales}} ci njaay
+stats.period_week	Ayu-bés bii · {{sales}} ci njaay
+stats.period_month	Weer wii · {{sales}} ci njaay
+stats.last7	7 fan yi weesu
+stats.sales	Njaay
+stats.expenses	Dépense
+stats.best	Li gën a jaay
+stats.no_best	Produit yi ñu jaay dinañu feeñ fii.
+stats.home_money	Xaalisu kër gi ({{period}})
+stats.home_period_day	tey
+stats.home_period_week	ayu-bés bii
+stats.home_period_month	weer wii
+stats.listen	Déglu ndaje mi
+stats.speech	{{period}}, jaay nga {{sales}} te génne nga {{expenses}} ngir njaay mi. Am nga {{profit}}. Xaalisu kër gi : {{personal}}.
+stats.speech_period_day	Tey
+stats.speech_period_week	Ayu-bés bii
+stats.speech_period_month	Weer wii
+stats.sold_one	{{count}} lañu jaay
+stats.sold_other	{{count}} lañu jaay

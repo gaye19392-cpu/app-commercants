@@ -1,0 +1,127 @@
+online.title	Sama boutik ci internet
+online.intro	Benn xët wu yomb ak say produit ak say njëg. Say kiliyaan dinañu la jënde ci WhatsApp.
+online.visible	Ñépp mën nañu gis boutik bi
+online.consent	Li ñuy gis : turu boutik bi, gox bi, sa nimero, say produit ak seen njëgu jaay. Duñu gis mukk sa njëgu jënd, sa njaay walla say bor.
+online.link	Lien bu sa boutik
+online.share	Séddoo ko ci WhatsApp
+online.open	Gis sama xët
+online.share_text	Seetal sama boutik {{name}} te jënd ci WhatsApp : {{url}}
+online.directory_title	Ñu gis la ci sa wetu
+online.directory_text	Sa bérab ngir annuaire bi rekk la. Dañu koy jëkkale ba 500 m : sa adrees bu wóor duñu ko wone mukk.
+online.use_location	Jëfandikoo sama bérab
+online.location_saved	Denc nañu sa bérab (lu jege).
+online.no_location	Amul bérab ba léegi : nekkuloo ci annuaire bi.
+online.remove_location	Far sama bérab
+online.need_internet	Internet laa soxla ngir réglage bii. Jéemaatal bu internet amee.
+online.location_denied	Nanguwul localisation ngir ñu mën laa gis ci annuaire bi.
+online.saved	Denc nañu ko
+online.speech	Sama boutik ci internet. Ubbil ko ngir séddoo sa xët ak say kiliyaan.
+directory.title	Annuaire
+directory.intro	Gis njaaykat yi jege la.
+directory.search	Seet ci sama wetu
+directory.all	Ñépp
+directory.radius	Sori
+directory.distance	ci {{km}} km
+directory.see	Gis boutik bi
+directory.contact	WhatsApp
+directory.empty	Gisuñu benn njaaykat ci gox bii.
+directory.need_location	Nanguwul localisation ngir seet ci sa wetu.
+directory.need_internet	Internet laa soxla ngir seet ci annuaire bi.
+directory.speech	Annuaire. Tànnal ab liggéey ak ab sori, te seet ci sa wetu.
+tontine.title	Natt
+tontine.new	Natt bu bees
+tontine.empty_title	Amul natt
+tontine.empty_text	Topp cotisation yi, tour yi ak ñi yéex ci sa natt, ci lu leer.
+tontine.card	{{amount}} × {{count}} nit · {{frequency}}
+tontine.round	Tour {{round}}/{{total}}
+tontine.beneficiary	Tour bu {{name}} la
+tontine.late_one	{{count}} cotisation bu yéex
+tontine.late_other	{{count}} cotisation yu yéex
+tontine.daily	bés bu nekk
+tontine.weekly	ayu-bés bu nekk
+tontine.monthly	weer wu nekk
+tontine.f_daily	Bés
+tontine.f_weekly	Ayu-bés
+tontine.f_monthly	Weer
+tontine.name	Turu natt bi
+tontine.name_placeholder	Natt bu marse bi
+tontine.amount	Cotisation ci nit ku nekk (F)
+tontine.frequency	Ñaata yoon
+tontine.start	Tour bu njëkk
+tontine.start_today	Tey
+tontine.start_next_monday	Altine ji ñuy dégg
+tontine.start_next_month	1 bu weer wiy ñëw
+tontine.members	Ñi ci bokk (ci rëddu tour yi)
+tontine.member_name	Tur
+tontine.member_phone	Telefon
+tontine.add_member	Yokk ab nit
+tontine.create	Sos natt bi
+tontine.name_required	Joxal natt bi ab tur.
+tontine.amount_required	Bindal xaalisu cotisation bi.
+tontine.members_required	Fàww ñaari nit lu mu néew néew.
+tontine.pot	Xaalisu tour bi
+tontine.collected	{{collected}} ñu dajale ci {{pot}} · {{paid}}/{{count}}
+tontine.due	Bésu fey : {{date}}
+tontine.tap_hint	Bësal ci nit ki bu fey.
+tontine.paid	Fey na
+tontine.late	Yéex na
+tontine.waiting	Feyagul
+tontine.remind	Fàttali ko ci WhatsApp
+tontine.share	Séddoo ndaje mi
+tontine.previous	Tour bi weesu
+tontine.next	Tour bi topp
+tontine.all_late	Ñi yéex ci tour yi weesu
+tontine.remind_text	Asalaa maalekum {{name}}, fàttali tuuti ci natt {{tontine}} : cotisation {{amount}} ci tour {{round}} ({{date}}). Jërëjëf !
+tontine.speech	Natt {{name}}, tour {{round}} ci {{total}}. {{paid}} nit fey nañu ci {{count}}.
+trust.title	Score wóolu
+trust.intro	Ndaje mu gàtt ci sa liggéey, mu ngay mën a wone ngir laaj ab microcrédit.
+trust.disclaimer	Score bii dafay wone liggéey bi ñu bind ci application bi. Du ab dogal ci bor.
+trust.compute	Xayma sama score
+trust.recompute	Yeesal sama score
+trust.computed	Xayma nañu ko {{date}}
+trust.level	Dayo : {{level}}
+trust.how	Naka lañu koy xayme
+trust.tip	Ngir gën a yokku : {{tip}}
+trust.need_internet	Internet laa soxla ngir xayma score bi (dañuy jëkk a yónnee say mbir).
+trust.share_title	Séddoo sama rapport
+trust.share_consent	Nangu naa ñu séddoo rapport bii
+trust.share_hint	Su nangoo, ab lien dina may organisme bi mu xam ne rapport bi dëgg la. Mën ngaa neenal sa nangu saa su la neexee : lien bi du wone dara.
+trust.send_pdf	Yónnee rapport PDF bi
+trust.verify_link	Lien bu seet
+trust.revoke	Neenal sama nangu
+trust.example	Misaal (mode démonstration)
+trust.speech	Sa score wóolu mooy {{score}} ci 100, dayo {{level}}.
+group.title	Jënd ci mbooloo
+group.intro	Bokkal ak yeneen njaaykat ngir jënd ci lu bari, te gën a yomb.
+group.new	Def ab jënd ci mbooloo
+group.empty	Amul jënd ci mbooloo léegi. Defal bu njëkk bi !
+group.need_internet	Internet laa soxla ngir jënd ci mbooloo.
+group.progress	{{joined}} ci {{target}} · {{count}} ñu ci bokk
+group.price	Njëg li ñuy seet : {{price}} ci bu nekk
+group.deadline	Ba {{date}}
+group.status_open	Ubbeeku na
+group.status_reached	Jot nañu ci
+group.status_closed	Jeex na
+group.status_cancelled	Neenal nañu ko
+group.organizer	{{name}} moo ko def
+group.you_organize	Yaa koy jiite
+group.my_qty	Sama lim : {{qty}}
+group.product	Produit
+group.product_placeholder	Saaku ceeb 50 kg
+group.target_price	Njëg li ñuy seet ci bu nekk (F)
+group.target_qty	Lim bi ñuy seet lépp
+group.deadline_label	Bés bu mujj
+group.in_1w	1 ayu-bés
+group.in_2w	2 ayu-bés
+group.in_1m	1 weer
+group.my_part	Sama lim
+group.create	Def ko
+group.join	Bokk naa ci
+group.update	Yeesal sama lim
+group.leave	Génn ci
+group.cancel	Neenal jënd ci mbooloo bii
+group.cancel_confirm	Neenal jënd ci mbooloo bii ngir ñi ci bokk ñépp ?
+group.contact	Jokkoo ak ki ko def
+group.invalid	Bindal produit bi, njëg li ak lim bi.
+group.example	Misaal (mode démonstration)
+group.speech	Jënd ci mbooloo. Bokkal ci ab jënd te bindal sa lim, walla defal bu sa bopp.

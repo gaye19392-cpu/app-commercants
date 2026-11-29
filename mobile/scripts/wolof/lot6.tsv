@@ -1,0 +1,167 @@
+market.title	Marketplace
+market.subtitle	Jënd te jaay ci sa wetu
+market.speech	Marketplace. Seetal annonce yi walla def sa bos.
+market.tab_explore	Seet
+market.tab_mine	Sama bérab
+market.search	Lan ngay seet ?
+market.banner_title	Sa boutik, fépp.
+market.banner_text	Jaayal li nga bëgg.
+market.sell	Jaay
+market.all	Lépp
+market.cat_fashion	Yére
+market.cat_home	Kër
+market.cat_electronics	High-tech
+market.cat_food	Lekk
+market.cat_beauty	Rafetaay
+market.cat_other	Leneen
+market.condition_new	Bees
+market.condition_like_new	Niki bees
+market.condition_good	Baax na
+market.condition_used	Jëfandikoo nañu ko
+market.status_draft	Bindagul
+market.status_active	Mu ngi ci internet
+market.status_sold	Jaay nañu ko
+market.status_removed	Far nañu ko
+market.views_one	{{count}} xool
+market.views_other	{{count}} xool
+market.discover	Li ngay gis
+market.empty	Amul annonce ba léegi
+market.empty_text	Jéemal beneen wàll, walla def annonce bu njëkk bi.
+market.more	Gis yeneen
+market.error_network	Internet laa soxla ngir marketplace bi.
+market.error_generic	Am na lu doxul. Jéemaatal.
+market.member_since	Bokk na ci dale ko ci {{date}}
+market.publish	Def ab annonce
+market.stat_active	Ci internet
+market.stat_drafts	Yu jeexagul
+market.stat_unread	Bataaxal
+market.orders	Sama commande yi
+market.to_handle_one	{{count}} ngi xaar
+market.to_handle_other	{{count}} ngi xaar
+market.conversations	Sama waxtaan yi
+market.no_message	Amul bataaxal ba léegi
+market.my_listings	Sama annonce yi
+market.no_listing	Amoo annonce ba léegi.
+market.edit	Soppi
+market.finish_draft	Matal ko
+market.mark_sold	Jaay nañu ko
+market.detail	Xibaaru produit bi
+market.phone_verified	Telefon bu ñu seet
+market.seller_listings_one	{{count}} annonce ci internet
+market.seller_listings_other	{{count}} annonce ci internet
+market.your_pace	Ni nga ko bëgge
+market.delivery_fee	Indi ko walla jëli ko, dingeen ko waxtaan. Indi ko : {{fee}}.
+market.delivery_free	Indi ko walla jëli ko, dingeen ko waxtaan ak ki koy jaay.
+market.chat	Waxtaan
+market.buy	Jënd
+market.pay_on_delivery_hint	Fey bu ñu la ko indee
+market.report	Xamle annonce bi
+market.report_question	Lu tax ngay xamle annonce bii ?
+market.report_scam	Nax
+market.report_forbidden	Produit bu ñu tere
+market.report_wrong_info	Xibaar yu dul dëgg
+market.reported	Jërëjëf. Dinañu seet annonce bii.
+market.ago_now	léegi
+market.ago_min_one	am na {{count}} simili
+market.ago_min_other	am na {{count}} simili
+market.ago_h_one	am na {{count}} waxtu
+market.ago_h_other	am na {{count}} waxtu
+market.ago_d_one	am na {{count}} bés
+market.ago_d_other	am na {{count}} bés
+market.publish_title	Def ab produit
+market.edit_title	Soppi annonce bi
+market.publish_speech	Defal sa annonce : nataal, tur, njëg ak gox.
+market.photos	Nataal ({{count}} / {{max}}) · bu njëkk bi mooy kanam gi
+market.cover	Kanam
+market.remove_photo	Far nataal bi
+market.add_photo	Yokk ab nataal
+market.demo_photos	Misaal : nataal yi dañuy des ci telefon bii.
+market.name	Turu produit bi
+market.name_placeholder	Saku loxo bu wax
+market.category	Wàll
+market.condition	Na mu mel
+market.description	Melokaan
+market.description_placeholder	Bees na, ñu def ko ci Dakar…
+market.price	Njëgu jaay (F)
+market.fee	Peyu indi (F)
+market.fee_hint	0 su indi bi amul pay
+market.city	Dëkk
+market.zone	Gox
+market.payments	Anam fey yi ñu nangu
+market.pay_on_delivery	Fey bu ñu la ko indee
+market.pay_online_soon	Fey ci internet (dina ñëw)
+market.legal	Lu ñu nangu te jaarul ci yoon laay jaay.
+market.rules	Lu ñu tere : ngànnaay, garab, produit yu ñu nuróole walla yu ñu sàcc, rab yu ñu aar. Annonce yu ñu xamle lu bari dinañu leen far.
+market.publish_now	Def sama annonce
+market.save	Denc
+market.save_draft	Denc ko ba noppi
+market.photo_too_large	Nataal bi diis na lool : tànnal beneen.
+market.missing_title	Bindal turu produit bi (3 araf lu néew néew).
+market.missing_category	Tànnal ab wàll.
+market.missing_condition	Tànnal na produit bi mel.
+market.missing_price	Bindal njëg li.
+market.missing_city	Bindal dëkk bi.
+market.missing_payment	Nangul benn anam fey lu néew néew.
+market.missing_legal	Dëggalal ne produit bi ñu nangu ko te jaarul ci yoon.
+market.chat_title	Waxtaan
+market.with_seller	Yaa ngi waxtaan ak ki koy jaay : {{name}}
+market.with_buyer	Yaa ngi waxtaan ak ki koy jënd : {{name}}
+market.message_placeholder	Sa bataaxal…
+market.send	Yónnee
+market.never_share_pin	Bul wax kenn sa code bu kumpa walla code bu ñu la yónnee ci SMS.
+market.secret_title	Moytul
+market.secret_text	Bataaxal bii mel na ni am na ab code. Kenn warul la laaj sa code bu kumpa walla code bu ñu la yónnee ci SMS.
+market.send_anyway	Yónnee ko kay
+market.share_phone	Séddoo sama nimero
+market.share_phone_question	Nit kii rekk moo ciy gis sa nimero, ci waxtaan bii.
+market.share	Séddoo
+market.you_shared	Séddoo nga sa nimero ci waxtaan bii.
+market.phone_shared_by	✓ {{name}} séddoo na nimeroom
+market.call	Woo
+market.order_title	Sa commande
+market.order_speech	Sa commande. Lépp : {{total}}, dinga fey bu ñu la ko indee.
+market.address	Fu ñu koy indi
+market.address_placeholder	Parcelles Assainies, unité 15
+market.my_phone	Sama nimero
+market.phone_to_seller	Sa nimero dañu koy jox ki koy jaay ngir mu indi la ko.
+market.how_pay	Naka nga bëgga fey ?
+market.pay_on_delivery_text	Dinga fey bu produit bi agsee.
+market.pay_online	Fey ci internet
+market.pay_online_soon_text	Wave, Orange Money, kart : dina ñëw.
+market.product	Produit
+market.delivery	Indi
+market.total	Lépp
+market.confirm_total	Dëggal · {{total}}
+market.pay_on_delivery_selected	Tànn nga fey bu ñu la ko indee
+market.seller_confirms	Ki koy jaay dina dëggal ne am na ko te mën na koy indi.
+market.address_required	Bindal fu ñu koy indi.
+market.phone_required	Bindal sa nimero.
+market.unavailable	Annonce bii amatul.
+market.my_sales	Sama njaay
+market.my_purchases	Sama jënd
+market.no_orders	Amul commande
+market.no_sales_text	Commande yu say annonce dinañu feeñ fii.
+market.no_purchases_text	Say jënd dinañu feeñ fii.
+market.buyer	Ki koy jënd : {{name}}
+market.seller	Ki koy jaay : {{name}}
+market.order_pending	Mu ngi xaar
+market.order_confirmed	Dëggal nañu ko
+market.order_completed	Indi nañu ko
+market.order_cancelled	Neenal nañu ko
+market.total_line	Lépp {{total}} (indi bi {{fee}}) · fey bu ñu ko indee
+market.call_buyer	Woo {{phone}}
+market.action_confirmed	Dëggal
+market.action_completed	Indi nañu ko
+market.action_cancelled	Neenal
+market.pay_online_text	Wave, Orange Money, Free Money walla kart, ci xëtu fey bu aar.
+market.pay_online_selected	Tànn nga fey ci internet : xëtu fey bi dina ubbiku.
+market.not_accepted	Ki koy jaay nanguwul lii.
+market.payment_not_accepted	Tànnal anam fey bu ki koy jaay nangu.
+market.payment_error	Fey ci internet doxul léegi. Jéemaatal walla fey bu ñu la ko indee.
+market.pay_online_accept	Fey ci internet (Wave, Orange Money, Free Money, kart)
+market.order_unpaid	Mu ngi xaar fey bi
+market.paid_online	fey nañu ci internet
+market.pay_now	Fey léegi · {{total}}
+market.total_line_online	Lépp {{total}} (indi bi {{fee}}) · ci internet
+market.pay_both_hint	Fey ci internet walla bu ñu la ko indee
+market.pay_online_hint	Fey ci internet

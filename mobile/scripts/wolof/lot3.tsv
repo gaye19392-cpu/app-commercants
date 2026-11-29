@@ -1,0 +1,134 @@
+debts.title	Bor yi
+debts.total	Bor yi ñu war a fey
+debts.late	Yéex na
+debts.this_week	Ayu-bés bii
+debts.later	Ci kanam
+debts.filter_all	Ñépp
+debts.filter_late	Yéex na
+debts.filter_partial	Fey na lenn
+debts.filter_paid	Fey na
+debts.due	Bésu fey : {{date}}
+debts.no_due	Amul bésu fey
+debts.new_credit	Njaay ci bor
+debts.empty_title	Kenn ameelu la bor
+debts.empty_text	Bor yépp fey nañu. Say njaay ci bor yu ci topp dinañu feeñ fii.
+debts.empty_filter	Amul kiliyaan ci wàll wii.
+debts.speech	Sa kiliyaan yi ameel nañu la {{total}}. Ñi yéex : {{late}}.
+status.open	Mu ngi dox
+status.partial	Fey na lenn
+status.paid	Fey na
+status.late	Yéex na
+customer.late_since	Yéex na · dale ko ci {{date}}
+customer.remaining	Li des ci fey
+customer.on_total	ci {{total}} lépp
+customer.paid_progress	Fey na ba noppi {{paid}} · {{percent}} %
+customer.payment	Fey bu ñu jot
+customer.whatsapp	Fàttali ko ci WhatsApp
+customer.sms	Yónnee ab fàttali ci SMS
+customer.sms_requested	Fàttali SMS bi ñu ngi koy yónnee bu internet amee.
+customer.sms_consent	Kiliyaan bi nangu na fàttali SMS
+customer.sms_consent_hint	Kiliyaan bi nangu na ñu fàttali ko ci SMS. Mën na ko neenal saa su ko neexee.
+customer.no_phone	Amul nimero : yokkal ko ngir fàttali.
+customer.history	Li weesu
+customer.h_credit	Njaay ci bor · {{amount}}
+customer.h_payment	Fey bu ñu jot · {{amount}}
+customer.h_payment_cancelled	Fey bu ñu neenal · {{amount}}
+customer.h_reminder_whatsapp	Fàttali bu ñu yónnee · WhatsApp
+customer.h_reminder_sms	Fàttali · SMS
+customer.new_credit	Njaay ci bor bu bees
+customer.speech	{{name}} ameel na la ba léegi {{remaining}}.
+customer.sms_premium	Fàttali SMS bu moom ci boppam (premium)
+credit.title	Njaay ci bor
+credit.who	Ban kiliyaan ?
+credit.search	Seet ab kiliyaan
+credit.new_customer	Kiliyaan bu bees
+credit.name	Turu kiliyaan bi
+credit.phone	Telefon (su la neexee)
+credit.consent	Kiliyaan bi nangu na fàttali ci SMS
+credit.consent_hint	Laajal ko bala ngay bës fii.
+credit.amount_label	Xaalis bi ci bor
+credit.due	Kañ lay fey ?
+credit.due_1w	Ci benn ayu-bés
+credit.due_2w	Ci ñaari ayu-bés
+credit.due_1m	Ci benn weer
+credit.due_none	Amul bés
+credit.save	Denc njaay ci bor bi
+credit.saved	Denc nañu njaay ci bor bi
+credit.choose	Tànn
+credit.name_required	Joxal turu kiliyaan bi.
+credit.phone_invalid	Nimero bii baaxul.
+credit.speech	Njaay ci bor. Tànnal kiliyaan bi, bindal xaalis bi, te tànnal bésu fey bi.
+payment_screen.title	Fey bu ñu jot
+payment_screen.who	Kan moo fey ?
+payment_screen.heading	{{name}} ñaata la fey ?
+payment_screen.remaining	Li des ci fey · {{amount}}
+payment_screen.pay_all	Fey lépp ({{amount}})
+payment_screen.method	Anam fey
+payment_screen.save	Denc fey bi
+payment_screen.done_title	Denc nañu fey bi
+payment_screen.settled	Bor bi jeex na !
+payment_screen.settled_text	{{name}} ameelatu la dara.
+payment_screen.partial_text	{{name}} ameel na la ba léegi {{amount}}.
+payment_screen.received	Jot nga {{amount}} ci {{method}}
+payment_screen.start	Njaay bu njëkk
+payment_screen.total_paid	Li mu fey lépp
+payment_screen.left	Li des ci fey
+payment_screen.saved_local	Fey bi denc nañu ko ci sa telefon.
+payment_screen.back	Dellu ci bor yi
+payment_screen.no_debtors	Kenn ameelu la bor.
+payment_screen.speech	Fey bu ñu jot. Bindal xaalis bi mu fey, tànnal anam fey bi, te denc ko.
+stock.title	Stock
+stock.search	Seet ab produit
+stock.new	Produit bu bees
+stock.alert_one	{{count}} produit bu ñëw a jeex
+stock.alert_other	{{count}} produit yu ñëw a jeex
+stock.out_one	ci biir {{count}} bu jeex
+stock.out_other	ci biir {{count}} yu jeex
+stock.value	Njëgu stock bi (njëgu jënd)
+stock.in_stock	{{count}} ci stock
+stock.level_out	Jeex na
+stock.level_low	Mu ngi ñëw a jeex
+stock.level_ok	Stock bi baax na
+stock.margin	Dama am {{amount}} ci bu nekk
+stock.loss	Dama ñàkk {{amount}} ci bu nekk
+stock.empty_title	Amul produit ba léegi
+stock.empty_text	Yokkal say produit : stock bi dina wàcc ci boppam saa yu ngay jaay.
+stock.speech	Am nga {{count}} produit. {{low}} ñu ngi ñëw a jeex.
+product.new_title	Produit bu bees
+product.edit_title	Soppi produit bi
+product.photo	Nataalu produit bi
+product.take_photo	Fotoo
+product.choose_photo	Tànn ab nataal
+product.name	Turu produit bi
+product.name_placeholder	Ceeb parfumé 5 kg
+product.buy_price	Njëgu jënd (F)
+product.sell_price	Njëgu jaay (F)
+product.margin	Dinga am {{amount}} ci bu nekk.
+product.loss	Moytul : dinga ñàkk {{amount}} ci bu nekk.
+product.qty	Lim bi ci stock
+product.current_qty	Ci stock léegi : {{count}}
+product.restock	Yokk walla wàññi stock bi
+product.restock_apply	Yeesal stock bi ({{delta}})
+product.restocked	Yeesal nañu stock bi
+product.threshold	Xamal ma bu desee
+product.threshold_hint	Ab xamle dina feeñ ci lim bii.
+product.save	Denc
+product.saved	Denc nañu produit bi
+product.delete	Far produit bii
+product.delete_confirm	Far produit bii ? Njaay yi weesu dinañu des.
+product.name_required	Joxal produit bi ab tur.
+product.price_required	Joxal njëgu jaay bi.
+product.speech	Produit bu bees. Joxal tur bi, njëgu jënd bi, njëgu jaay bi ak lim bi.
+receipt.title	Kayitu njaay
+receipt.number	Kayit n° {{number}}
+receipt.total	Lépp
+receipt.paid	Fey na ba noppi
+receipt.left	Li des ci fey
+receipt.thanks	Jërëjëf ci sa wóolu !
+receipt.whatsapp	Yónnee ci WhatsApp
+receipt.sms	Yónnee ci SMS
+receipt.pdf	Yeb PDF bi
+receipt.share_hint	Séddoo kayit bi
+receipt.view	Gis kayit bi
+receipt.customer	Kiliyaan : {{name}}
+receipt.speech	Kayit nimero {{number}}. Lépp {{total}}.

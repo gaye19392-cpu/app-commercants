@@ -19,6 +19,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 8 | Modules 9, 10 et 11 : achats groupés, formations audio, badges et objectifs | ✅ terminée |
 | 9 | Abonnement, export et suppression des données, audit de sécurité, préparation de la publication | ✅ terminée |
 | 12 | Marketplace : annonces, photos, discussions, commandes à la livraison | ✅ terminé |
+| + | Traduction wolof des 797 textes (à faire relire) : [docs/wolof.md](docs/wolof.md) | ✅ première version |
 | + | Notifications push (messages, commandes, paiements) : [docs/notifications.md](docs/notifications.md) | ✅ terminé |
 | + | Paiement en ligne PayTech (Wave, Orange Money, Free Money, carte) : [docs/paiement.md](docs/paiement.md) | ✅ code prêt, clés PayTech à ajouter dans Render |
 

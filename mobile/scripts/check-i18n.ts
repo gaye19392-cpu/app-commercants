@@ -22,6 +22,14 @@ const missingInWo = [...fr.keys()].filter((k) => !wo.has(k));
 const extraInWo = [...wo.keys()].filter((k) => !fr.has(k));
 const untranslated = [...fr.keys()].filter((k) => wo.has(k) && !wo.get(k)?.trim());
 
+// Une traduction doit garder exactement les mêmes variables {{…}} que le français.
+const vars = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort().join(",");
+const badVars = [...fr.keys()].filter((k) => wo.get(k)?.trim() && vars(fr.get(k)!) !== vars(wo.get(k)!));
+if (badVars.length) {
+  console.error("Variables différentes entre français et wolof :", badVars);
+  process.exit(1);
+}
+
 if (missingInWo.length || extraInWo.length) {
   console.error("Clés différentes entre fr.json et wo.json :", { missingInWo, extraInWo });
   process.exit(1);
