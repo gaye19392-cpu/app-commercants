@@ -76,6 +76,13 @@ async def health_db() -> dict[str, str | int | None]:
         async with get_engine().connect() as conn:
             await conn.execute(text("SELECT 1"))
         out["status"] = "ok"
-    except Exception as exc:  # noqa: BLE001 - on renvoie seulement le type d'erreur
-        out["status"] = type(exc.__cause__ or exc).__name__
+    except Exception as exc:  # noqa: BLE001 - type et message de l'erreur la plus profonde
+        root: BaseException = exc
+        while root.__cause__ is not None:
+            root = root.__cause__
+        out["status"] = type(root).__name__
+        # Les messages de PostgreSQL ne contiennent jamais le mot de passe ; on retire
+        # malgré tout tout ce qui ressemble à une adresse de connexion.
+        message = str(root).split("postgresql://")[0]
+        out["message"] = message.replace(settings.database_url.unicode_string(), "")[:200]
     return out
