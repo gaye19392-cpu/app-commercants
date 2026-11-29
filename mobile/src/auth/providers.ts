@@ -2,12 +2,7 @@
  * Connexion par Google, Apple ou numéro de téléphone, via Supabase Auth.
  * Google et Apple : connexion native sur le téléphone → idToken → signInWithIdToken.
  */
-import {
-  GoogleSignin,
-  isErrorWithCode,
-  isSuccessResponse,
-  statusCodes,
-} from "@react-native-google-signin/google-signin";
+import type * as GoogleModule from "@react-native-google-signin/google-signin";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
 import { Platform } from "react-native";
@@ -43,8 +38,24 @@ function fromSupabase(error: { message: string; status?: number; code?: string }
 
 let googleConfigured = false;
 
+/**
+ * Module Google chargé seulement au moment de la connexion : il n'existe pas dans
+ * Expo Go (tests sur iPhone sans compte Apple Developer), où il lèverait une erreur
+ * dès l'ouverture de l'application.
+ */
+function loadGoogle(): typeof GoogleModule | null {
+  try {
+    return require("@react-native-google-signin/google-signin") as typeof GoogleModule; // eslint-disable-line @typescript-eslint/no-require-imports
+  } catch {
+    return null;
+  }
+}
+
 export async function signInWithGoogle(): Promise<void> {
   if (!config.googleWebClientId) throw new AuthFlowError("config");
+  const google = loadGoogle();
+  if (!google) throw new AuthFlowError("config", "Google indisponible dans Expo Go");
+  const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = google;
   if (!googleConfigured) {
     GoogleSignin.configure({
       webClientId: config.googleWebClientId,
@@ -121,5 +132,5 @@ export async function verifyPhoneCode(localDigits: string, code: string): Promis
 
 export async function signOutEverywhere(): Promise<void> {
   await supabase.auth.signOut().catch(() => undefined);
-  if (googleConfigured) await GoogleSignin.signOut().catch(() => undefined);
+  if (googleConfigured) await loadGoogle()?.GoogleSignin.signOut().catch(() => undefined);
 }
