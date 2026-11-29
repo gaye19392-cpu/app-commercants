@@ -190,7 +190,7 @@ async def test_paydunya_client_requests(monkeypatch: pytest.MonkeyPatch) -> None
 
     real = httpx.AsyncClient
     monkeypatch.setattr(
-        paydunya.httpx,
+        httpx,
         "AsyncClient",
         lambda **kw: real(transport=httpx.MockTransport(handler), **kw),
     )
