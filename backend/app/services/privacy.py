@@ -23,6 +23,9 @@ from app.models import (
     Device,
     GroupOrder,
     GroupOrderParticipant,
+    Listing,
+    Message,
+    Order,
     Shop,
     ShopBadge,
     Subscription,
@@ -75,6 +78,13 @@ async def export_user(session: AsyncSession, user: User) -> dict[str, Any]:
         "devices": await _rows(session, Device, Device.user_id == user.id),
         "subscriptions": await _rows(session, Subscription, Subscription.user_id == user.id),
         "shops": [],
+        "marketplace": {
+            "listings": await _rows(session, Listing, Listing.seller_id == user.id),
+            "orders": await _rows(
+                session, Order, (Order.buyer_id == user.id) | (Order.seller_id == user.id)
+            ),
+            "messages_sent": await _rows(session, Message, Message.sender_id == user.id),
+        },
     }
     for shop in shops:
         data: dict[str, Any] = {"shop": _row(shop)}

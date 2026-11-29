@@ -71,3 +71,21 @@ async def test_delete_requires_confirmation_and_erases_all(
     assert (await client.get("/me")).status_code == 409
     boot = await client.post("/me/bootstrap")
     assert boot.status_code == 201 and boot.json()["shops"] == []
+
+
+async def test_export_includes_marketplace(client: httpx.AsyncClient) -> None:
+    await client.post("/me/bootstrap")
+    listing_id = uuid.uuid4()
+    r = await client.put(
+        f"/marketplace/listings/{listing_id}",
+        json={
+            "title": "Chaise",
+            "category": "home",
+            "condition": "good",
+            "price": 25000,
+            "city": "Thiès",
+        },
+    )
+    assert r.status_code == 200
+    market = (await client.get("/me/export")).json()["marketplace"]
+    assert [item["title"] for item in market["listings"]] == ["Chaise"]

@@ -31,3 +31,16 @@ def test_supabase_sql_file_is_up_to_date() -> None:
     assert SQL_FILE.read_text(encoding="utf-8") == _offline_sql(), (
         "Régénérez le fichier : uv run alembic upgrade head --sql > ../supabase/schema_initial.sql"
     )
+
+
+def test_marketplace_migration_file_is_up_to_date() -> None:
+    """Fichier à coller dans Supabase pour une base déjà en version 0003."""
+    os.environ.setdefault("DATABASE_URL", "postgresql://postgres@localhost:5432/offline")
+    os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")
+    buffer = io.StringIO()
+    cfg = Config("alembic.ini", stdout=buffer)
+    with contextlib.redirect_stdout(buffer):
+        command.upgrade(cfg, "0003:0004", sql=True)
+    expected = buffer.getvalue()
+    path = SQL_FILE.parent / "migration_0004_marketplace.sql"
+    assert path.read_text(encoding="utf-8") == expected

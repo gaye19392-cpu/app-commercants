@@ -26,6 +26,14 @@ from app.models.community import (
     TrainingProgress,
     TrustScore,
 )
+from app.models.marketplace import (
+    Conversation,
+    Listing,
+    ListingPhoto,
+    ListingReport,
+    Message,
+    Order,
+)
 
 # Tables synchronisées avec le téléphone (ordre = ordre d'application des changements,
 # parents avant enfants pour respecter les clés étrangères).
@@ -46,6 +54,12 @@ SYNCED_MODELS = [
 ]
 
 __all__ = [
+    "Order",
+    "Message",
+    "ListingReport",
+    "ListingPhoto",
+    "Listing",
+    "Conversation",
     "SYNCED_MODELS",
     "AuditLog",
     "Badge",
