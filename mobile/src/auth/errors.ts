@@ -26,7 +26,10 @@ export function authErrorKey(error: unknown): string {
 
 /** Code technique court affiché sous le message (aide au dépannage, sans donnée personnelle). */
 export function authErrorDetail(error: unknown): string {
-  if (error instanceof ApiError) return ` (${error.status} ${error.code})`;
+  if (error instanceof ApiError) {
+    const reason = typeof error.details.reason === "string" ? ` · ${error.details.reason}` : "";
+    return ` (${error.status} ${error.code}${reason})`;
+  }
   if (error instanceof AuthFlowError && error.code === "unknown") return ` (${error.message.slice(0, 60)})`;
   return "";
 }

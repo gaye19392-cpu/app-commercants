@@ -6,6 +6,7 @@ L'API vérifie : la signature (clés publiques JWKS du projet, ou secret HS256 d
 projets), l'émetteur (iss), l'audience (aud = authenticated) et l'expiration (exp).
 """
 
+import logging
 import re
 import uuid
 from dataclasses import dataclass, field
@@ -20,6 +21,8 @@ from app.core.config import Settings, get_settings
 from app.core.errors import AppError
 
 ASYMMETRIC_ALGORITHMS = ["ES256", "RS256", "EdDSA"]
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -84,7 +87,17 @@ class TokenVerifier:
         except jwt.ExpiredSignatureError as exc:
             raise AppError(401, "token_expired", "Votre session a expiré.") from exc
         except (jwt.PyJWTError, ValueError) as exc:
-            raise AppError(401, "invalid_token", "Connexion invalide.") from exc
+            # La raison (type d'erreur seulement, jamais le jeton) aide au dépannage.
+            reason = type(exc).__name__
+            logger.warning(
+                "jeton refusé",
+                extra={
+                    "reason": reason,
+                    "detail": str(exc)[:120],
+                    "expected_issuer": self._settings.jwt_issuer,
+                },
+            )
+            raise AppError(401, "invalid_token", "Connexion invalide.", {"reason": reason}) from exc
         return claims_from_payload(payload)
 
 

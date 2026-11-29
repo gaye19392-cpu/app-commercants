@@ -66,3 +66,15 @@ async def test_hs256_with_secret_and_refused_without() -> None:
 def test_jwks_resolver_built_when_secret_is_set() -> None:
     verifier = TokenVerifier(_settings(supabase_jwt_secret="s" * 40))
     assert verifier._resolver is not None
+
+
+async def test_trailing_slash_in_url_and_reason_given() -> None:
+    private = ec.generate_private_key(ec.SECP256R1())
+    settings = Settings(supabase_url=f" {URL}/ ")  # type: ignore[call-arg]
+    assert settings.jwt_issuer == f"{URL}/auth/v1"
+    verifier = TokenVerifier(settings, resolver=_Static(private.public_key()))
+    assert (await verifier.verify(_token(private, "ES256"))).providers == ["phone"]
+    other = ec.generate_private_key(ec.SECP256R1())
+    with pytest.raises(AppError) as err:
+        await verifier.verify(_token(other, "ES256"))
+    assert err.value.details == {"reason": "InvalidSignatureError"}

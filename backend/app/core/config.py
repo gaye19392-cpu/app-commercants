@@ -62,12 +62,17 @@ class Settings(BaseSettings):
     timezone: str = "Africa/Dakar"
 
     @property
+    def supabase_base_url(self) -> str:
+        """URL du projet sans « / » final ni espace (erreurs de copier-coller fréquentes)."""
+        return self.supabase_url.strip().rstrip("/")
+
+    @property
     def jwks_url(self) -> str:
-        return self.supabase_jwks_url or f"{self.supabase_url}/auth/v1/.well-known/jwks.json"
+        return self.supabase_jwks_url or f"{self.supabase_base_url}/auth/v1/.well-known/jwks.json"
 
     @property
     def jwt_issuer(self) -> str:
-        return f"{self.supabase_url}/auth/v1"
+        return f"{self.supabase_base_url}/auth/v1"
 
     @property
     def alembic_url(self) -> str:
