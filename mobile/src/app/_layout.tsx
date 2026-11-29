@@ -23,6 +23,7 @@ import { AppText } from "@/components";
 import { hasPin } from "@/auth/pin";
 import { db, migrations } from "@/db/client";
 import { applyLanguage } from "@/i18n";
+import { useNotificationRouting } from "@/lib/notifications";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
 import { startSyncController } from "@/sync/controller";
@@ -40,6 +41,7 @@ function Navigator() {
   const shop = useSession((s) => s.shop);
   const step = useSettings((s) => s.onboardingStep);
   const inApp = status === "signedIn" && step === "done" && Boolean(shop);
+  useNotificationRouting(inApp && !locked);
 
   return (
     <>

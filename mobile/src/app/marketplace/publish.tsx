@@ -10,6 +10,7 @@ import { CATEGORIES, CONDITIONS, MAX_PHOTOS, missingForPublish } from "@/domain/
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { newId } from "@/lib/ids";
+import { askPushOnce } from "@/lib/notifications";
 import { usePaymentsConfig } from "@/lib/onlinePayment";
 import { pickListingPhoto, type PhotoSource } from "@/lib/photos";
 import { useSession } from "@/store/session";
@@ -110,6 +111,7 @@ export default function PublishScreen() {
       );
       haptic.success();
       router.back();
+      askPushOnce(); // être prévenu des messages et commandes
     } catch (e) {
       const code = errorCode(e);
       setError(t(code === "network" ? "market.error_network" : code === "photo_too_large" ? "market.photo_too_large" : "market.error_generic"));

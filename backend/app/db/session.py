@@ -39,5 +39,10 @@ def get_sessionmaker() -> async_sessionmaker[AsyncSession]:
 
 
 async def get_session() -> AsyncIterator[AsyncSession]:
+    from app.services import push
+
     async with get_sessionmaker()() as session:
-        yield session
+        try:
+            yield session
+        finally:
+            push.flush(session)

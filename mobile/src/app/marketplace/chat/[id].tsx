@@ -9,6 +9,7 @@ import { errorCode, market } from "@/data/market";
 import { looksLikeSecret } from "@/domain/marketplace";
 import { useTranslation } from "@/i18n";
 import { newId } from "@/lib/ids";
+import { askPushOnce } from "@/lib/notifications";
 import { useTheme } from "@/theme";
 
 const POLL_MS = 5000;
@@ -54,6 +55,7 @@ export default function ChatScreen() {
     setMessages((m) => (m.some((x) => x.id === message.id) ? m : [...m, { ...message, mine: true, created_at: new Date().toISOString() }]));
     try {
       await market.send(id, message);
+      askPushOnce(); // être prévenu de la réponse
     } catch {
       setError(t("market.error_network"));
       setText(body);

@@ -91,7 +91,7 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     updateMe: (patch: Partial<Pick<UserOut, "full_name" | "language" | "usage_mode" | "main_difficulty">>) =>
       request<UserOut>("PATCH", "/me", patch),
     giveConsent: (version: string) => request<UserOut>("POST", "/me/consent", { version, accepted: true }),
-    registerDevice: (device: { id: string; platform: "android" | "ios"; app_version?: string | null }) =>
+    registerDevice: (device: { id: string; platform: "android" | "ios"; app_version?: string | null; push_token?: string | null }) =>
       request<unknown>("PUT", "/me/devices", device),
     createShop: (shop: ShopCreate) => request<ShopOut>("POST", "/shops", shop),
     getShop: (id: string) => request<ShopOut>("GET", `/shops/${encodeURIComponent(id)}`),

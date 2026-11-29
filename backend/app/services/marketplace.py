@@ -41,7 +41,8 @@ from app.schemas.marketplace import (
     OrderOut,
     SellerOut,
 )
-from app.services import payments
+from app.services import payments, push
+from app.services.push import PushMessage
 
 PHOTO_MAX_BYTES = 300 * 1024
 PHOTOS_PER_USER = 200
@@ -421,9 +422,20 @@ async def send_message(
         conv.last_message_at = existing.created_at
         if _role(conv, user) == "buyer":
             conv.buyer_read_at = existing.created_at
+            recipient = conv.seller_id
         else:
             conv.seller_read_at = existing.created_at
+            recipient = conv.buyer_id
         await session.flush()
+        push.queue(
+            session,
+            recipient,
+            PushMessage(
+                title=await display_name(session, user.id),
+                body=body[:120],
+                data={"type": "message", "conversation_id": str(conv.id)},
+            ),
+        )
     return MessageOut(id=existing.id, mine=True, body=existing.body, created_at=existing.created_at)
 
 
@@ -517,6 +529,8 @@ async def place_order(
     await session.refresh(order)
     if online:
         await payments.start_order(session, user, order, listing)
+    else:
+        notify_new_order(session, order, listing.title)
     return await _order_out(session, order, user), True
 
 
@@ -533,6 +547,25 @@ async def orders(session: AsyncSession, user: User) -> tuple[list[OrderOut], lis
     # Le vendeur ne voit une commande payée en ligne qu'une fois le paiement reçu.
     sold = [o for o in out if o.my_role == "seller" and o.status != "unpaid"]
     return [o for o in out if o.my_role == "buyer"], sold
+
+
+def notify_new_order(session: AsyncSession, order: Order, title: str) -> None:
+    push.queue(
+        session,
+        order.seller_id,
+        PushMessage(
+            title="Nouvelle commande",
+            body=f"{title} · {order.total:,} F".replace(",", " "),
+            data={"type": "order", "order_id": str(order.id), "role": "seller"},
+        ),
+    )
+
+
+ORDER_TEXT = {
+    "confirmed": "Votre commande est confirmée par le vendeur.",
+    "completed": "Commande livrée. Merci !",
+    "cancelled": "La commande a été annulée.",
+}
 
 
 ALLOWED = {
@@ -554,6 +587,21 @@ async def set_order_status(
     if status not in ALLOWED.get((role, order.status), set()):
         raise AppError(409, "invalid_transition", "Cette action n'est pas possible maintenant.")
     order.status = status
+    listing = await session.get(Listing, order.listing_id)
+    other = order.buyer_id if role == "seller" else order.seller_id
+    push.queue(
+        session,
+        other,
+        PushMessage(
+            title=listing.title if listing else "Commande",
+            body=ORDER_TEXT[status],
+            data={
+                "type": "order",
+                "order_id": str(order.id),
+                "role": "buyer" if role == "seller" else "seller",
+            },
+        ),
+    )
     if status == "completed":
         await session.execute(
             update(Listing).where(Listing.id == order.listing_id).values(status="sold")

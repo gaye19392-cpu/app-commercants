@@ -37,7 +37,7 @@ Base : `https://<hôte>/api/v1`. Documentation interactive (Swagger) : `/docs` (
 | GET | `/me` | Mon profil |
 | PATCH | `/me` | `full_name`, `language` (`fr`/`wo`/`both`), `usage_mode` (`icons`/`voice`/`text`), `main_difficulty` |
 | POST | `/me/consent` | `{"version": "<consent_version>", "accepted": true}` : consentement horodaté |
-| PUT | `/me/devices` | `{"id", "platform": "android"/"ios", "app_version", "push_token"}` : enregistre ce téléphone |
+| PUT | `/me/devices` | `{"id", "platform": "android"/"ios", "app_version", "push_token"}` : enregistre ce téléphone. Sans `push_token`, le jeton déjà connu est gardé. Les notifications push (messages, commandes, paiements) partent vers ce jeton. |
 
 `user.consent_required` est vrai tant que la version en vigueur n'a pas été acceptée.
 

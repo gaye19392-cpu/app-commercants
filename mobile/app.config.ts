@@ -50,6 +50,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     "expo-localization",
     "expo-font",
     "expo-apple-authentication",
+    ["expo-notifications", { color: "#1B7F4C" }],
     [
       "expo-location",
       { locationWhenInUsePermission: "Pour placer votre boutique dans l'annuaire et trouver les commerçants proches." },

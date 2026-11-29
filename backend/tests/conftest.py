@@ -125,3 +125,18 @@ async def client(app: Any, auth_user_id: uuid.UUID) -> AsyncIterator[httpx.Async
 
 
 ClientFactory = Callable[..., httpx.AsyncClient]
+
+
+class _SilentPush:
+    async def send(self, tokens: list[str], message: Any) -> list[str]:
+        return []
+
+
+@pytest.fixture(autouse=True)
+def _no_real_push() -> Iterator[None]:
+    """Aucun test n'appelle le vrai service d'Expo."""
+    from app.services import push
+
+    push.use_sender(_SilentPush())
+    yield
+    push.use_sender(_SilentPush())

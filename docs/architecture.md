@@ -424,3 +424,13 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Abonnement** | Paiement d'1 mois ou 1 an ; la période s'ajoute à la période en cours. Proposé seulement dans l'APK hors store (règles Google Play et Apple pour les services numériques). |
 | **Marketplace** | Commande `unpaid` invisible pour le vendeur jusqu'au paiement ; prix figés ; paiement annulé ou refusé = commande annulée. Les fonds arrivent sur le compte de l'exploitant : reversement aux vendeurs à organiser (offre « Paiement et Redistribution » de PayDunya), voir [paiement.md](paiement.md). |
 | **Sans clés** | Tout fonctionne comme avant (paiement à la livraison) ; l'option en ligne est affichée « bientôt ». |
+
+## 19. Notifications push
+
+| Sujet | Décision |
+|---|---|
+| **Service** | Service push d'Expo (un seul envoi pour Android et iPhone, sans clé sur le serveur). Jeton enregistré avec l'appareil (`devices.push_token`) ; un enregistrement sans jeton garde le précédent. |
+| **Fiabilité** | Les services mettent la notification en file sur la session ; elle ne part qu'après validation de la transaction (événement `after_commit`), en tâche de fond à la fermeture de la session. Échec d'envoi : journalisé, sans effet sur l'action. Jeton « DeviceNotRegistered » : effacé. |
+| **Événements** | Message reçu, nouvelle commande (vendeur), changement d'état d'une commande (autre partie), paiement reçu (acheteur), premium activé. Toucher = ouverture de l'écran concerné. |
+| **Autorisation** | Demandée après une action du marketplace (publier, écrire, commander), une seule fois ; puis depuis Plus › Notifications (renvoie vers les réglages si refusée). |
+| **Limites** | Expo Go Android ne reçoit pas les notifications push ; APK et Google Play demandent Firebase (FCM), l'App Store une clé Apple (créée par EAS). Voir [notifications.md](notifications.md). |

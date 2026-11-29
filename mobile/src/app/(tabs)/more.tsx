@@ -13,12 +13,13 @@ import {
   Users,
 } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Image, View } from "react-native";
+import { Alert, Image, Linking, View } from "react-native";
 
 import { AppText, Button, Card, ListRow, OptionSheet, Screen } from "@/components";
 import { applyLanguage, useTranslation } from "@/i18n";
 import { config } from "@/lib/config";
 import { exportMyData } from "@/lib/exportData";
+import { enablePush, type PushResult } from "@/lib/notifications";
 import { isPremium } from "@/domain/subscription";
 import { useSession } from "@/store/session";
 import { useSettings, type ColorSchemePref, type Language, type UsageMode } from "@/store/settings";
@@ -41,6 +42,7 @@ export default function MoreScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
   const premium = useSubscription((s) => isPremium(s.sub));
   const [exporting, setExporting] = useState(false);
+  const [pushState, setPushState] = useState<PushResult | null>(null);
   const runExport = async () => {
     setExporting(true);
     try {
@@ -107,6 +109,18 @@ export default function MoreScreen() {
         <ListRow
           label={t("pin.biometrics")}
           toggle={{ value: settings.biometricsEnabled, onChange: settings.setBiometricsEnabled }}
+        />
+        <ListRow
+          testID="row-notifications"
+          label={t("more.notifications")}
+          value={pushState === "enabled" ? t("more.enabled") : pushState === "denied" ? t("more.notif_denied") : undefined}
+          onPress={() =>
+            void enablePush().then((r) => {
+              setPushState(r);
+              if (r === "denied") void Linking.openSettings();
+              if (r === "unavailable") Alert.alert(t("more.notifications"), t("more.notif_unavailable"));
+            })
+          }
         />
         <ListRow label={t("more.wifi_only")} toggle={{ value: settings.wifiOnlySync, onChange: settings.setWifiOnlySync }} />
         <ListRow label={t("more.privacy")} onPress={() => router.push("/privacy")} />

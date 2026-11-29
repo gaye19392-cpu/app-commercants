@@ -16,13 +16,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import AppError, not_found
 from app.models import Listing, OnlinePayment, Order, User
-from app.services import subscriptions
+from app.services import push, subscriptions
 from app.services.payment_providers import (
     Notification,
     PaymentProvider,
     PaymentProviderError,
     get_payment_provider,
 )
+from app.services.push import PushMessage
 
 logger = logging.getLogger("app.payments")
 
@@ -152,14 +153,41 @@ async def _apply(
         if payment.kind == "subscription":
             user = await session.get(User, payment.user_id)
             assert user is not None and payment.months
-            await subscriptions.activate(
-                session, user, payment.months, "paydunya", payment.provider_token or str(payment.id)
+            plan = await subscriptions.activate(
+                session,
+                user,
+                payment.months,
+                payment.provider,
+                payment.provider_token or str(payment.id),
+            )
+            end = plan.current_period_end.strftime("%d/%m/%Y") if plan.current_period_end else ""
+            push.queue(
+                session,
+                user.id,
+                PushMessage(
+                    "Premium activé",
+                    f"Merci ! Premium actif jusqu'au {end}.",
+                    {"type": "subscription"},
+                ),
             )
         elif payment.order_id:
             order = await session.get(Order, payment.order_id)
             if order is not None and order.status == "unpaid":
                 order.status = "pending"  # visible par le vendeur, qui confirme ensuite
                 order.paid_at = now
+                listing = await session.get(Listing, order.listing_id)
+                from app.services.marketplace import notify_new_order
+
+                notify_new_order(session, order, listing.title if listing else "Commande")
+                push.queue(
+                    session,
+                    order.buyer_id,
+                    PushMessage(
+                        "Paiement reçu",
+                        "Le vendeur va confirmer votre commande.",
+                        {"type": "order", "order_id": str(order.id), "role": "buyer"},
+                    ),
+                )
     elif payment.order_id:
         order = await session.get(Order, payment.order_id)
         if order is not None and order.status == "unpaid":

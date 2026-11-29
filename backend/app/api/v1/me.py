@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import JSONResponse
+from sqlalchemy import func
 from sqlalchemy.dialects.postgresql import insert
 
 from app.api.deps import ClaimsDep, CurrentUser, SessionDep
@@ -91,7 +92,8 @@ async def register_device(data: DeviceIn, user: CurrentUser, session: SessionDep
         set_={
             "platform": base.excluded.platform,
             "app_version": base.excluded.app_version,
-            "push_token": base.excluded.push_token,
+            # Sans jeton dans la requête, on garde celui déjà connu.
+            "push_token": func.coalesce(base.excluded.push_token, Device.push_token),
             "last_seen_at": now,
         },
         where=Device.user_id == user.id,  # un appareil ne change jamais de propriétaire

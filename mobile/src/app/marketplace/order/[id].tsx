@@ -18,6 +18,7 @@ import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { askPushOnce } from "@/lib/notifications";
 import { openCheckout, usePaymentsConfig } from "@/lib/onlinePayment";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
@@ -126,6 +127,7 @@ export default function OrderScreen() {
       });
       haptic.success();
       router.replace("/marketplace/orders");
+      askPushOnce(); // être prévenu quand le vendeur confirme
       // Paiement en ligne : la page PayTech s'ouvre (Wave, Orange Money, Free Money, carte).
       if (order.checkout_url) await openCheckout(order.checkout_url);
     } catch (e) {

@@ -203,7 +203,10 @@
     "subscription": "Mon abonnement",
     "exporting": "Préparation…",
     "export_local": "Sans internet : le fichier contient les données de ce téléphone. Réessayez en ligne pour l'export complet.",
-    "marketplace": "Marketplace"
+    "marketplace": "Marketplace",
+    "notifications": "Notifications",
+    "notif_denied": "Refusées (réglages)",
+    "notif_unavailable": "Les notifications ne sont pas disponibles ici (mode démonstration, navigateur ou Expo Go sur Android)."
   },
   "privacy": {
     "title": "Confidentialité",
