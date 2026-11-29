@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { HandCoins, MessageCircle, MessageSquareText, Plus } from "lucide-react-native";
+import { Crown, HandCoins, MessageCircle, MessageSquareText, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
@@ -10,7 +10,9 @@ import { reminderText, whatsappLink } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount, formatDay, formatPhone } from "@/lib/format";
+import { isPremium } from "@/domain/subscription";
 import { useSession } from "@/store/session";
+import { useSubscription } from "@/store/subscription";
 
 /** Écran 15 · Fiche client : reste à payer, paiement, rappels, historique. */
 export default function CustomerScreen() {
@@ -19,6 +21,7 @@ export default function CustomerScreen() {
   const shop = useSession((s) => s.shop!);
   const card = useCustomerCard(id);
   const [smsRequested, setSmsRequested] = useState(false);
+  const premium = useSubscription((st) => isPremium(st.sub));
   const c = card.customer;
   if (!c) return <Screen title="" back>{null}</Screen>;
 
@@ -102,9 +105,10 @@ export default function CustomerScreen() {
             testID="customer-sms"
             variant="ghost"
             size="md"
-            icon={MessageSquareText}
-            label={t("customer.sms")}
+            icon={premium ? MessageSquareText : Crown}
+            label={premium ? t("customer.sms") : t("customer.sms_premium")}
             onPress={() => {
+              if (!premium) return router.push("/subscription");
               requestSmsReminder(shop.id, card.mainDebtId!);
               haptic.success();
               setSmsRequested(true);

@@ -64,3 +64,13 @@ describe("annuaire", () => {
     expect((init.headers as Record<string, string>).Authorization).toBeUndefined();
   });
 });
+
+describe("compte", () => {
+  it("la suppression envoie la confirmation SUPPRIMER en DELETE /me", async () => {
+    const fetchMock = jest.fn(async () => json(200, { deleted: true, auth_deleted: true }));
+    const api = createApi("https://api.test/api/v1", { getAccessToken: async () => "tok", refresh: async () => null }, fetchMock as unknown as typeof fetch);
+    await expect(api.deleteAccount()).resolves.toEqual({ deleted: true, auth_deleted: true });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect([url, init.method, init.body]).toEqual(["https://api.test/api/v1/me", "DELETE", JSON.stringify({ confirm: "SUPPRIMER" })]);
+  });
+});

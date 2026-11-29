@@ -35,6 +35,13 @@ async def session(app: Any) -> Any:
         yield s
 
 
+async def premium_shop(client: httpx.AsyncClient) -> uuid.UUID:
+    """Les rappels SMS font partie du premium : boutique en période d'essai."""
+    shop = await onboard(client)
+    assert (await client.post("/me/subscription/trial")).status_code == 200
+    return shop
+
+
 async def _debt(
     client: httpx.AsyncClient,
     shop: uuid.UUID,
@@ -61,7 +68,7 @@ async def _debt(
 async def test_overdue_debts_become_late_every_night(
     client: httpx.AsyncClient, session: Any
 ) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     _, overdue = await _debt(client, shop, consent=False, due=TODAY + timedelta(days=1))
     _, later = await _debt(client, shop, consent=False, due=TODAY + timedelta(days=30))
     assert (await row(client, shop, "debts", overdue))["status"] == "open"
@@ -75,7 +82,7 @@ async def test_overdue_debts_become_late_every_night(
 async def test_auto_reminder_only_with_consent_and_not_too_often(
     client: httpx.AsyncClient, session: Any
 ) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     yesterday = TODAY - timedelta(days=1)
     _, with_consent = await _debt(client, shop, consent=True, due=yesterday)
     _, without = await _debt(client, shop, consent=False, due=yesterday)
@@ -113,7 +120,7 @@ async def _reminders(client: httpx.AsyncClient, shop: uuid.UUID) -> list[dict[st
 async def test_sms_requested_offline_is_sent_when_synced(
     client: httpx.AsyncClient, session: Any
 ) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     _, debt = await _debt(client, shop, consent=True, due=TODAY + timedelta(days=10))
     reminder = uuid.uuid4()
     # Le téléphone essaie de dire « envoyé » : le serveur l'ignore et l'enverra lui-même.
@@ -137,7 +144,7 @@ async def test_sms_requested_offline_is_sent_when_synced(
 
 
 async def test_sms_without_consent_is_never_sent(client: httpx.AsyncClient, session: Any) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     _, debt = await _debt(client, shop, consent=False, due=TODAY)
     reminder = uuid.uuid4()
     await push(client, shop, [change("reminders", reminder, debt_id=str(debt), channel="sms")])
@@ -148,7 +155,7 @@ async def test_sms_without_consent_is_never_sent(client: httpx.AsyncClient, sess
 
 
 async def test_failed_sms_is_marked_failed(client: httpx.AsyncClient, session: Any) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     _, debt = await _debt(client, shop, consent=True, due=TODAY)
     reminder = uuid.uuid4()
     await push(client, shop, [change("reminders", reminder, debt_id=str(debt), channel="sms")])
@@ -157,7 +164,7 @@ async def test_failed_sms_is_marked_failed(client: httpx.AsyncClient, session: A
 
 
 async def test_whatsapp_reminder_is_logged_as_sent(client: httpx.AsyncClient) -> None:
-    shop = await onboard(client)
+    shop = await premium_shop(client)
     _, debt = await _debt(client, shop, consent=False, due=TODAY)
     reminder = uuid.uuid4()
     await push(client, shop, [change("reminders", reminder, debt_id=str(debt), channel="whatsapp")])

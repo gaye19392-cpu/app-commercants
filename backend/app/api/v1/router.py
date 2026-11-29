@@ -1,9 +1,10 @@
 from fastapi import APIRouter
 
-from app.api.v1 import group_orders, me, receipts, reports, shops, sync
+from app.api.v1 import group_orders, me, receipts, reports, shops, subscriptions, sync
 
 api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(me.router)
+api_router.include_router(subscriptions.router)
 api_router.include_router(shops.router)
 api_router.include_router(sync.router)
 api_router.include_router(reports.router)

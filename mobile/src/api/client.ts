@@ -2,7 +2,7 @@
  * Client HTTP de l'API FastAPI : jeton Supabase, erreurs normalisées, délai maximal,
  * nouvelle tentative unique après rafraîchissement de la session si le jeton a expiré.
  */
-import type { BootstrapOut, DirectoryEntry, GroupOrder, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
+import type { AccountDeleted, BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -85,6 +85,10 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
       request<TrustScore>("POST", `/reports/trust-score?shop_id=${encodeURIComponent(shopId)}`),
     setTrustConsent: (scoreId: string, shopId: string, shared: boolean) =>
       request<TrustScore>("PUT", `/reports/trust-score/${encodeURIComponent(scoreId)}/consent?shop_id=${encodeURIComponent(shopId)}`, { shared }),
+    subscription: () => request<SubscriptionOut>("GET", "/me/subscription"),
+    startTrial: () => request<SubscriptionOut>("POST", "/me/subscription/trial"),
+    exportData: () => request<Record<string, unknown>>("GET", "/me/export"),
+    deleteAccount: () => request<AccountDeleted>("DELETE", "/me", { confirm: "SUPPRIMER" }),
     groupOrders: (shopId: string) => request<GroupOrder[]>("GET", `/group-orders?shop_id=${encodeURIComponent(shopId)}`),
     createGroupOrder: (shopId: string, order: GroupOrderCreate) =>
       request<GroupOrder[]>("POST", `/group-orders?shop_id=${encodeURIComponent(shopId)}`, order),

@@ -198,7 +198,10 @@
     "sync_now": "Synchroniser maintenant",
     "last_sync": "Dernière synchronisation : {{time}}",
     "tontine_value": "{{count}} active(s)",
-    "group_orders": "Achats groupés"
+    "group_orders": "Achats groupés",
+    "subscription": "Mon abonnement",
+    "exporting": "Préparation…",
+    "export_local": "Sans internet : le fichier contient les données de ce téléphone. Réessayez en ligne pour l'export complet."
   },
   "privacy": {
     "title": "Confidentialité",
@@ -331,7 +334,8 @@
     "h_reminder_whatsapp": "Rappel envoyé · WhatsApp",
     "h_reminder_sms": "Rappel · SMS",
     "new_credit": "Nouvelle vente à crédit",
-    "speech": "{{name}} vous doit encore {{remaining}}."
+    "speech": "{{name}} vous doit encore {{remaining}}.",
+    "sms_premium": "Rappel SMS automatique (premium)"
   },
   "credit": {
     "title": "Vente à crédit",
@@ -675,5 +679,47 @@
       "status": "{{current}} sur {{target}}",
       "why": "Fixez un montant de crédits à récupérer ce mois-ci."
     }
+  },
+  "subscription": {
+    "title": "Mon abonnement",
+    "free": "Formule gratuite",
+    "premium": "Premium",
+    "free_plan": "Vous utilisez la formule gratuite.",
+    "trial_left_one": "Essai gratuit : encore {{count}} jour",
+    "trial_left_other": "Essai gratuit : encore {{count}} jours",
+    "active_until": "Premium actif jusqu'au {{date}}",
+    "expired": "Votre premium est terminé. Tout l'essentiel reste gratuit.",
+    "always_free": "Toujours gratuit",
+    "premium_adds": "Le premium ajoute",
+    "f_sales": "Ventes, dépenses et bénéfice",
+    "f_debts": "Carnet de dettes et rappels WhatsApp",
+    "f_stock": "Stock et alertes",
+    "f_receipts": "Reçus PDF",
+    "f_shop": "Boutique en ligne et annuaire",
+    "f_community": "Tontine, score de confiance, achats groupés, formations",
+    "f_offline": "Fonctionne sans internet",
+    "p_sms_reminders": "Rappels SMS automatiques aux clients en retard",
+    "p_multi_shop": "Plusieurs boutiques sur le même compte",
+    "price": "{{month}} par mois, ou {{year}} par an (vous économisez {{saving}}).",
+    "try_one": "Essayer {{count}} jour gratuitement",
+    "try_other": "Essayer {{count}} jours gratuitement",
+    "pay": "Payer par Wave ou Orange Money",
+    "pay_message": "Bonjour, je souhaite passer au premium de Mon Commerce. Mon numéro : {{phone}}",
+    "pay_soon": "Le paiement du premium sera bientôt disponible.",
+    "need_internet": "Il faut internet pour cette action.",
+    "offline": "Sans internet : dernière formule connue."
+  },
+  "delete": {
+    "title": "Supprimer mon compte",
+    "warning": "La suppression est définitive. Seront effacés :",
+    "what_sales": "vos ventes, dépenses, reçus et rapports",
+    "what_debts": "votre carnet de clients et de dettes",
+    "what_shop": "votre boutique, son stock et sa page publique",
+    "what_login": "votre compte de connexion et les données de ce téléphone",
+    "final": "Personne, pas même notre équipe, ne pourra les récupérer. Pensez à exporter vos données avant.",
+    "export_first": "Exporter mes données d'abord",
+    "type": "Pour confirmer, tapez {{word}}",
+    "confirm": "Supprimer définitivement",
+    "need_internet": "Il faut internet pour supprimer le compte. Rien n'a été effacé."
   }
 }

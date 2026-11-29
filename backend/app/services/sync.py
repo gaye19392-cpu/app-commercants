@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError
 from app.models import SYNCED_MODELS, Debt, Payment, Product, SaleItem, SyncBatch
 from app.schemas.sync import Change, Conflict, PulledRow, PullOut, PushIn, PushOut, Rejected
+from app.services import subscriptions
 from app.services.debts import compute_debt_state, today_in_dakar
 
 TABLES: dict[str, Table] = {m.__tablename__: m.__table__ for m in SYNCED_MODELS}  # type: ignore[misc]
@@ -246,6 +247,10 @@ async def _apply_mutable(
             values["amount_remaining"] = values.get("amount_initial", 0)
         if change.table == "reminders":
             if values.get("channel") == "sms":
+                if not await subscriptions.shop_is_premium(session, shop_id):
+                    raise ChangeRejectedError(
+                        "premium_required", "Les rappels SMS font partie du premium."
+                    )
                 # Demandé depuis le téléphone (peut-être hors ligne) : le worker l'enverra.
                 values.update(status="pending", sent_at=None, provider_ref=None)
             else:

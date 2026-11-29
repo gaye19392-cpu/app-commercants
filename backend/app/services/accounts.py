@@ -144,6 +144,17 @@ async def create_shop(session: AsyncSession, user: User, data: ShopCreate) -> tu
         if existing.owner_id != user.id or existing.deleted_at is not None:
             raise AppError(409, "id_conflict", "Cet identifiant de boutique est déjà utilisé.")
         return existing, False
+    # Formule gratuite : une boutique. Les suivantes demandent le premium.
+    owned = await session.scalar(
+        select(func.count())
+        .select_from(Shop)
+        .where(Shop.owner_id == user.id, Shop.deleted_at.is_(None))
+    )
+    if owned:
+        from app.services import subscriptions  # import local : évite un cycle
+
+        if not (await subscriptions.plan_of(session, user.id)).is_premium:
+            raise subscriptions.premium_required("multi_shop")
     shop = Shop(
         id=data.id,
         owner_id=user.id,

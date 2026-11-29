@@ -17,6 +17,7 @@ from sqlalchemy import and_, exists, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Customer, Debt, Reminder, Shop
+from app.services import subscriptions
 from app.services.sms import SmsError, SmsProvider
 from app.services.sync import _lock_shop
 
@@ -71,6 +72,8 @@ async def schedule_auto_reminders(session: AsyncSession, now: datetime, interval
     )
     created = 0
     for shop_id in await _shops_with(session, candidates):
+        if not await subscriptions.shop_is_premium(session, shop_id):
+            continue  # rappels SMS automatiques : formule premium
         await _lock_shop(session, shop_id, shared=False)
         rows = await session.execute(
             select(Debt.id)

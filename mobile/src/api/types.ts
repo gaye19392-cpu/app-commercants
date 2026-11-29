@@ -81,6 +81,18 @@ export type TrustScore = {
   disclaimer: string;
 };
 
+export type SubscriptionOut = {
+  plan: "free" | "premium";
+  status: "none" | "trialing" | "active" | "expired";
+  current_period_end: string | null;
+  trial_available: boolean;
+  trial_days: number;
+  premium_features: string[];
+  prices: { month: number; year: number };
+  support_whatsapp: string | null;
+};
+export type AccountDeleted = { deleted: boolean; auth_deleted: boolean };
+
 export type GroupOrder = {
   id: string;
   product_label: string;

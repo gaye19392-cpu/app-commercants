@@ -1,6 +1,7 @@
 import { router } from "expo-router";
 import {
   Award,
+  Crown,
   BookOpen,
   Gauge,
   HandCoins,
@@ -16,8 +17,11 @@ import { Alert, Image, View } from "react-native";
 import { AppText, Button, Card, ListRow, OptionSheet, Screen } from "@/components";
 import { applyLanguage, useTranslation } from "@/i18n";
 import { config } from "@/lib/config";
+import { exportMyData } from "@/lib/exportData";
+import { isPremium } from "@/domain/subscription";
 import { useSession } from "@/store/session";
 import { useSettings, type ColorSchemePref, type Language, type UsageMode } from "@/store/settings";
+import { useSubscription } from "@/store/subscription";
 import { useSyncState } from "@/store/sync";
 import { syncNow } from "@/sync/controller";
 import { useTheme } from "@/theme";
@@ -34,6 +38,19 @@ export default function MoreScreen() {
   const lastSyncAt = useSyncState((s) => s.lastSyncAt);
   const syncing = useSyncState((s) => s.phase === "syncing");
   const [sheet, setSheet] = useState<Sheet>(null);
+  const premium = useSubscription((s) => isPremium(s.sub));
+  const [exporting, setExporting] = useState(false);
+  const runExport = async () => {
+    setExporting(true);
+    try {
+      const { source } = await exportMyData();
+      if (source === "phone") Alert.alert(t("more.export"), t("more.export_local"));
+    } catch {
+      Alert.alert(t("more.export"), t("common.error_generic"));
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const provider = profile?.authProviders[0] ?? "phone";
   const languageLabel = settings.language ? t(`language.${settings.language}`) : "";
@@ -74,6 +91,7 @@ export default function MoreScreen() {
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} />
         <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} />
         <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} />
+        <ListRow testID="row-subscription" icon={Crown} label={t("more.subscription")} value={premium ? t("subscription.premium") : t("subscription.free")} onPress={() => router.push("/subscription")} />
         <ListRow testID="row-group-orders" icon={Users} label={t("more.group_orders")} onPress={() => router.push("/group-orders")} />
         <ListRow testID="row-trainings" icon={BookOpen} label={t("more.trainings")} onPress={() => router.push("/trainings")} />
         <ListRow testID="row-badges" icon={Award} label={t("more.badges")} onPress={() => router.push("/badges")} />
@@ -90,8 +108,8 @@ export default function MoreScreen() {
         />
         <ListRow label={t("more.wifi_only")} toggle={{ value: settings.wifiOnlySync, onChange: settings.setWifiOnlySync }} />
         <ListRow label={t("more.privacy")} onPress={() => router.push("/privacy")} />
-        <ListRow label={t("more.export")} value={t("common.soon")} />
-        <ListRow label={t("more.delete_account")} value={t("common.soon")} danger />
+        <ListRow testID="row-export" label={t("more.export")} value={exporting ? t("more.exporting") : undefined} onPress={() => void runExport()} />
+        <ListRow testID="row-delete" label={t("more.delete_account")} danger onPress={() => router.push("/delete-account")} />
       </Card>
 
       <Button

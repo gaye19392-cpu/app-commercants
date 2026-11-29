@@ -198,7 +198,10 @@
     "sync_now": "",
     "last_sync": "",
     "tontine_value": "",
-    "group_orders": ""
+    "group_orders": "",
+    "subscription": "",
+    "exporting": "",
+    "export_local": ""
   },
   "privacy": {
     "title": "",
@@ -331,7 +334,8 @@
     "h_reminder_whatsapp": "",
     "h_reminder_sms": "",
     "new_credit": "",
-    "speech": ""
+    "speech": "",
+    "sms_premium": ""
   },
   "credit": {
     "title": "",
@@ -675,5 +679,47 @@
       "status": "",
       "why": ""
     }
+  },
+  "subscription": {
+    "title": "",
+    "free": "",
+    "premium": "",
+    "free_plan": "",
+    "trial_left_one": "",
+    "trial_left_other": "",
+    "active_until": "",
+    "expired": "",
+    "always_free": "",
+    "premium_adds": "",
+    "f_sales": "",
+    "f_debts": "",
+    "f_stock": "",
+    "f_receipts": "",
+    "f_shop": "",
+    "f_community": "",
+    "f_offline": "",
+    "p_sms_reminders": "",
+    "p_multi_shop": "",
+    "price": "",
+    "try_one": "",
+    "try_other": "",
+    "pay": "",
+    "pay_message": "",
+    "pay_soon": "",
+    "need_internet": "",
+    "offline": ""
+  },
+  "delete": {
+    "title": "",
+    "warning": "",
+    "what_sales": "",
+    "what_debts": "",
+    "what_shop": "",
+    "what_login": "",
+    "final": "",
+    "export_first": "",
+    "type": "",
+    "confirm": "",
+    "need_internet": ""
   }
 }

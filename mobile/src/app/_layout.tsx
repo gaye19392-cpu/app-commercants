@@ -72,6 +72,8 @@ function Navigator() {
           <Stack.Screen name="trainings/index" />
           <Stack.Screen name="trainings/[id]" />
           <Stack.Screen name="badges" />
+          <Stack.Screen name="subscription" />
+          <Stack.Screen name="delete-account" />
         </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
       </Stack>

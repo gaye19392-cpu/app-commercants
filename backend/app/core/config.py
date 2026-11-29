@@ -57,6 +57,15 @@ class Settings(BaseSettings):
     # Délai minimal entre deux rappels automatiques pour la même dette.
     reminder_interval_days: int = 3
 
+    # Abonnement (Phase 9). Paiement par Wave / Orange Money hors de l'application, puis
+    # activation par l'équipe (script app.scripts.premium) tant qu'aucun prestataire de
+    # paiement n'est branché.
+    premium_price_month: int = 2000
+    premium_price_year: int = 20000
+    trial_days: int = 30
+    support_whatsapp: str | None = None  # ex. +221770000000 (contact pour payer)
+    support_email: str | None = None
+
     redis_url: str = "redis://localhost:6379/0"
     cors_origins: list[str] = []
     timezone: str = "Africa/Dakar"

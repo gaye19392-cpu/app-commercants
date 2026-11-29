@@ -4,6 +4,7 @@ consentement, appareils."""
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, Response
+from fastapi.responses import JSONResponse
 from sqlalchemy.dialects.postgresql import insert
 
 from app.api.deps import ClaimsDep, CurrentUser, SessionDep
@@ -19,7 +20,8 @@ from app.schemas.account import (
     UserOut,
     UserUpdate,
 )
-from app.services import accounts
+from app.schemas.privacy import AccountDeleted, DeleteAccountIn
+from app.services import accounts, privacy
 
 router = APIRouter(
     prefix="/me",
@@ -99,3 +101,22 @@ async def register_device(data: DeviceIn, user: CurrentUser, session: SessionDep
         raise AppError(409, "id_conflict", "Cet identifiant d'appareil est déjà utilisé.")
     await session.commit()
     return DeviceOut.model_validate(device)
+
+
+@router.get("/export", summary="Exporter toutes mes données (JSON)")
+async def export_my_data(user: CurrentUser, session: SessionDep) -> JSONResponse:
+    data = await privacy.export_user(session, user)
+    await session.commit()
+    day = datetime.now(UTC).date().isoformat()
+    return JSONResponse(
+        data,
+        headers={"Content-Disposition": f'attachment; filename="mon-commerce-{day}.json"'},
+    )
+
+
+@router.delete("", response_model=AccountDeleted, summary="Supprimer mon compte et mes données")
+async def delete_my_account(
+    data: DeleteAccountIn, user: CurrentUser, session: SessionDep
+) -> AccountDeleted:
+    auth_deleted = await privacy.delete_user(session, user)
+    return AccountDeleted(deleted=True, auth_deleted=auth_deleted)
