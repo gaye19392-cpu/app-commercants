@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
 import { AppText, Button, CodeBoxes, ErrorText, NumPad, Screen } from "@/components";
-import { authErrorKey } from "@/auth/errors";
+import { authErrorDetail, authErrorKey } from "@/auth/errors";
 import { sendPhoneCode, verifyPhoneCode } from "@/auth/providers";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -41,7 +41,7 @@ export default function OtpScreen() {
       router.replace(onboardingRoute({ language: settings.language, status: s.status, step: settings.onboardingStep, shop: s.shop }));
     } catch (e) {
       haptic.error();
-      setError(t(authErrorKey(e)));
+      setError(t(authErrorKey(e)) + authErrorDetail(e));
       setCode("");
     } finally {
       setBusy(false);

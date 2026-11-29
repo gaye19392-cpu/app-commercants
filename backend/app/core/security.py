@@ -53,8 +53,10 @@ class JwksKeyResolver:
 class TokenVerifier:
     def __init__(self, settings: Settings, resolver: KeyResolver | None = None) -> None:
         self._settings = settings
+        # Toujours les clés publiques : un projet récent signe en ES256 même si son ancien
+        # secret HS256 (« legacy ») est aussi renseigné. Les deux sont alors acceptés.
         self._resolver = resolver or (
-            None if settings.supabase_jwt_secret else JwksKeyResolver(settings.jwks_url)
+            JwksKeyResolver(settings.jwks_url) if settings.supabase_url else None
         )
 
     async def verify(self, token: str) -> AuthClaims:
