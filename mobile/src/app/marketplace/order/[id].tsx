@@ -1,0 +1,219 @@
+import { router, useLocalSearchParams } from "expo-router";
+import { Circle, CircleDot } from "lucide-react-native";
+import { useEffect, useState } from "react";
+import { Pressable, View } from "react-native";
+
+import type { ListingDetail } from "@/api";
+import {
+  AppText,
+  Button,
+  Card,
+  ErrorText,
+  ListingLine,
+  Screen,
+  TextField,
+} from "@/components";
+import { errorCode, market } from "@/data/market";
+import { useTranslation } from "@/i18n";
+import { haptic } from "@/lib/feedback";
+import { formatAmount } from "@/lib/format";
+import { newId } from "@/lib/ids";
+import { useSession } from "@/store/session";
+import { useTheme } from "@/theme";
+
+function Option({
+  selected,
+  title,
+  text,
+  disabled,
+}: {
+  selected: boolean;
+  title: string;
+  text: string;
+  disabled?: boolean;
+}) {
+  const theme = useTheme();
+  const Icon = selected ? CircleDot : Circle;
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: selected, disabled }}
+      disabled={disabled}
+      style={{
+        flexDirection: "row",
+        gap: 10,
+        padding: 14,
+        borderRadius: theme.radius.md,
+        borderWidth: selected ? 2 : 1,
+        borderColor: selected ? theme.colors.primary : theme.colors.border,
+        backgroundColor: selected
+          ? theme.colors.primarySoft
+          : theme.colors.surface,
+        opacity: disabled ? 0.55 : 1,
+      }}
+    >
+      <Icon
+        size={20}
+        color={selected ? theme.colors.primary : theme.colors.textSecondary}
+      />
+      <View style={{ flex: 1 }}>
+        <AppText
+          variant="bodyMd"
+          color={selected ? "primary" : "text"}
+          style={{ fontFamily: "Inter_600SemiBold" }}
+        >
+          {title}
+        </AppText>
+        <AppText variant="caption" color="textSecondary">
+          {text}
+        </AppText>
+      </View>
+    </Pressable>
+  );
+}
+
+/** Votre commande : adresse, numéro, paiement à la livraison, total. */
+export default function OrderScreen() {
+  const { t } = useTranslation();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const profile = useSession((s) => s.profile);
+  const shop = useSession((s) => s.shop);
+  const [item, setItem] = useState<ListingDetail | null>(null);
+  const [orderId] = useState(newId);
+  const [address, setAddress] = useState(
+    shop?.zone ? `${shop.zone}, ${shop.city ?? "Dakar"}` : "",
+  );
+  const [phone, setPhone] = useState(profile?.phone ?? "");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    market
+      .listing(id)
+      .then(setItem)
+      .catch(() => setError(t("market.error_network")));
+  }, [id, t]);
+  if (!item)
+    return (
+      <Screen title={t("market.order_title")} back subtitle={null}>
+        <ErrorText>{error}</ErrorText>
+      </Screen>
+    );
+  const total = item.price + item.delivery_fee;
+
+  const confirm = async () => {
+    if (address.trim().length < 5)
+      return setError(t("market.address_required"));
+    if (phone.replace(/\D/g, "").length < 8)
+      return setError(t("market.phone_required"));
+    setBusy(true);
+    setError(null);
+    try {
+      await market.order(item.id, {
+        id: orderId,
+        payment_method: "cash_on_delivery",
+        delivery_address: address.trim(),
+        phone: phone.trim(),
+      });
+      haptic.success();
+      router.replace("/marketplace/orders");
+    } catch (e) {
+      const code = errorCode(e);
+      setError(
+        t(
+          code === "listing_unavailable"
+            ? "market.unavailable"
+            : code === "network"
+              ? "market.error_network"
+              : "market.error_generic",
+        ),
+      );
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Screen
+      title={t("market.order_title")}
+      back
+      subtitle={null}
+      speech={t("market.order_speech", { total: formatAmount(total) })}
+      footer={
+        <View style={{ gap: 6 }}>
+          <Button
+            testID="order-confirm"
+            label={t("market.confirm_total", { total: formatAmount(total) })}
+            loading={busy}
+            onPress={() => void confirm()}
+          />
+          <AppText variant="caption" color="textSecondary" align="center">
+            {t("market.pay_on_delivery_selected")}
+          </AppText>
+        </View>
+      }
+    >
+      <Card>
+        <ListingLine item={item} />
+      </Card>
+      <TextField
+        testID="order-address"
+        label={t("market.address")}
+        value={address}
+        onChangeText={setAddress}
+        maxLength={200}
+        placeholder={t("market.address_placeholder")}
+      />
+      <TextField
+        label={t("market.my_phone")}
+        value={phone}
+        onChangeText={setPhone}
+        keyboardType="phone-pad"
+        maxLength={20}
+      />
+      <AppText variant="caption" color="textSecondary">
+        {t("market.phone_to_seller")}
+      </AppText>
+      <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>
+        {t("market.how_pay")}
+      </AppText>
+      <Option
+        selected
+        title={t("market.pay_on_delivery")}
+        text={t("market.pay_on_delivery_text")}
+      />
+      <Option
+        selected={false}
+        disabled
+        title={t("market.pay_online")}
+        text={t("market.pay_online_soon_text")}
+      />
+      <Card style={{ gap: 6 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <AppText color="textSecondary">{t("market.product")}</AppText>
+          <AppText>{formatAmount(item.price)}</AppText>
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <AppText color="textSecondary">{t("market.delivery")}</AppText>
+          <AppText>{formatAmount(item.delivery_fee)}</AppText>
+        </View>
+        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+          <AppText variant="bodyLg" style={{ fontFamily: "Inter_700Bold" }}>
+            {t("market.total")}
+          </AppText>
+          <AppText
+            variant="bodyLg"
+            color="primary"
+            style={{ fontFamily: "Inter_700Bold" }}
+          >
+            {formatAmount(total)}
+          </AppText>
+        </View>
+      </Card>
+      <AppText variant="caption" color="textSecondary">
+        {t("market.seller_confirms")}
+      </AppText>
+      <ErrorText>{error}</ErrorText>
+    </Screen>
+  );
+}

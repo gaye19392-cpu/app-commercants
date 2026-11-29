@@ -2,7 +2,20 @@
  * Client HTTP de l'API FastAPI : jeton Supabase, erreurs normalisées, délai maximal,
  * nouvelle tentative unique après rafraîchissement de la session si le jeton a expiré.
  */
-import type { AccountDeleted, BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
+import type {
+  AccountDeleted,
+  ChatMessage,
+  Conversation,
+  ListingDetail,
+  ListingInput,
+  ListingPage,
+  MarketCategory,
+  MarketOrder,
+  MySpace,
+  OrderInput,
+  OrderStatus,
+  Thread,
+  BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -55,6 +68,7 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     } finally {
       clearTimeout(timer);
     }
+    if (response.status === 204) return undefined as T;
     if (response.ok) return (await response.json()) as T;
 
     let error: { code?: string; message?: string; details?: Record<string, unknown> } = {};
@@ -89,6 +103,39 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     startTrial: () => request<SubscriptionOut>("POST", "/me/subscription/trial"),
     exportData: () => request<Record<string, unknown>>("GET", "/me/export"),
     deleteAccount: () => request<AccountDeleted>("DELETE", "/me", { confirm: "SUPPRIMER" }),
+    market: {
+      browse: (p: { q?: string; category?: MarketCategory | null; city?: string; before?: string | null }) => {
+        const query = new URLSearchParams();
+        if (p.q) query.set("q", p.q);
+        if (p.category) query.set("category", p.category);
+        if (p.city) query.set("city", p.city);
+        if (p.before) query.set("before", p.before);
+        const qs = query.toString();
+        return request<ListingPage>("GET", `/marketplace/listings${qs ? `?${qs}` : ""}`);
+      },
+      listing: (id: string) => request<ListingDetail>("GET", `/marketplace/listings/${encodeURIComponent(id)}`),
+      save: (id: string, input: ListingInput) => request<ListingDetail>("PUT", `/marketplace/listings/${encodeURIComponent(id)}`, input),
+      setStatus: (id: string, status: "active" | "sold" | "removed") =>
+        request<ListingDetail>("POST", `/marketplace/listings/${encodeURIComponent(id)}/status`, { status }),
+      report: (id: string, reason: "scam" | "forbidden" | "wrong_info" | "other") =>
+        request<void>("POST", `/marketplace/listings/${encodeURIComponent(id)}/report`, { reason }),
+      uploadPhoto: (base64: string) => request<{ id: string; url: string }>("POST", "/marketplace/photos", { data: base64 }),
+      mySpace: () => request<MySpace>("GET", "/marketplace/me"),
+      openConversation: (listingId: string) =>
+        request<Conversation>("POST", `/marketplace/listings/${encodeURIComponent(listingId)}/conversation`),
+      conversations: () => request<Conversation[]>("GET", "/marketplace/conversations"),
+      thread: (id: string, after?: string) =>
+        request<Thread>("GET", `/marketplace/conversations/${encodeURIComponent(id)}${after ? `?after=${encodeURIComponent(after)}` : ""}`),
+      send: (conversationId: string, message: { id: string; body: string }) =>
+        request<ChatMessage>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/messages`, message),
+      sharePhone: (conversationId: string) =>
+        request<Conversation>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/share-phone`),
+      order: (listingId: string, input: OrderInput) =>
+        request<MarketOrder>("POST", `/marketplace/listings/${encodeURIComponent(listingId)}/orders`, input),
+      orders: () => request<{ bought: MarketOrder[]; sold: MarketOrder[] }>("GET", "/marketplace/orders"),
+      setOrderStatus: (orderId: string, status: Exclude<OrderStatus, "pending">) =>
+        request<MarketOrder>("POST", `/marketplace/orders/${encodeURIComponent(orderId)}/status`, { status }),
+    },
     groupOrders: (shopId: string) => request<GroupOrder[]>("GET", `/group-orders?shop_id=${encodeURIComponent(shopId)}`),
     createGroupOrder: (shopId: string, order: GroupOrderCreate) =>
       request<GroupOrder[]>("POST", `/group-orders?shop_id=${encodeURIComponent(shopId)}`, order),

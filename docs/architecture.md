@@ -400,3 +400,17 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Suppression** | Le commerçant tape « SUPPRIMER ». Les lignes sont effacées table par table, des enfants vers les parents (les annulations avant les écritures annulées, à cause des clés RESTRICT), puis le profil ; le compte Supabase Auth est supprimé si la clé service_role est configurée. Le téléphone efface ensuite ses données et revient à l'écran de connexion. Seule une ligne d'audit sans donnée personnelle reste. |
 | **Sécurité** | Voir [securite.md](securite.md) : en-têtes de sécurité, schéma de l'API masqué en production, politique de contenu stricte sur les pages HTML, dépendances auditées. |
 | **Publication** | Voir [publication.md](publication.md) : version 1.0.0, profil EAS `production`, autorisations réduites au nécessaire (micro et position en arrière-plan bloqués), pages légales publiques, textes des stores et formulaires de confidentialité. |
+
+## 17. Module 12 : marketplace
+
+| Sujet | Décision |
+|---|---|
+| **Accès** | Depuis Plus › Marketplace. L'onglet Stock reste la gestion du stock (décision prise au lancement du projet). |
+| **Écrans** | D'après les maquettes Figma : Explorer (recherche, bandeau « Vendre », catégories, grille), Détail du produit, Discussion, Mon espace (compteurs, mes annonces, discussions, commandes), Publier un produit, Votre commande, plus Mes commandes (ventes et achats). |
+| **En ligne seulement** | Le marketplace concerne plusieurs utilisateurs : pas d'outbox ni de copie SQLite. Sans internet, un message clair s'affiche. Le mode démonstration fonctionne avec des données d'exemple en mémoire. |
+| **Photos** | Recadrées en carré, 800 px, JPEG 60 % sur le téléphone (environ 80 à 200 Ko), envoyées en base64, refusées au-delà de 300 Ko ou si ce n'est pas un JPEG ou un PNG. Elles sont gardées en base (`listing_photos`) pour fonctionner sans réglage de stockage ; à déplacer vers Supabase Storage quand le volume augmentera. Lecture publique par identifiant non devinable, mise en cache 7 jours. |
+| **Confiance** | Le numéro du vendeur n'est jamais publié. Dans une discussion, chacun peut partager son numéro, visible par l'autre personne seulement. Pour commander, l'acheteur donne son numéro au vendeur. « Téléphone vérifié » = compte créé avec un numéro confirmé par SMS. Pas de notes ni d'avis tant qu'il n'existe pas de transactions vérifiées : aucun chiffre inventé. |
+| **Sécurité** | Publier demande d'accepter les règles (produit légal et autorisé, liste des interdits). Trois signalements de personnes différentes retirent l'annonce. Un message qui ressemble à un code (« code 4821 ») déclenche un avertissement avant l'envoi. Messages limités à 30 par minute. |
+| **Commandes** | Paiement à la livraison seulement : le paiement en ligne (Wave, Orange Money, carte) demande un prestataire de paiement, pas encore branché ; l'option est affichée « bientôt ». Prix et livraison figés au moment de la commande. Le vendeur confirme, puis marque « livrée » (l'annonce passe « vendue ») ; chacun peut annuler selon l'étape. |
+| **Discussions** | Rafraîchies toutes les 5 secondes tant que l'écran est ouvert (pas de notifications push pour l'instant). Messages idempotents (UUID du téléphone). |
+| **Données personnelles** | Les annonces, commandes et messages envoyés sont dans l'export ; tout est effacé avec le compte (clés étrangères en cascade). |

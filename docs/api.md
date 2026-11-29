@@ -110,6 +110,29 @@ Le premium couvre les rappels SMS (`premium_required` dans `rejected` de `/sync/
 
 Pages publiques : `/confidentialite`, `/suppression-compte`, et `/health/db` (état de la connexion à la base, sans identifiants).
 
+## Marketplace
+
+Toutes les routes sont sous `/marketplace` et demandent la connexion, sauf la lecture des photos.
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/marketplace/listings?q=&category=&city=&before=` | Annonces en ligne, les plus récentes d'abord (20 par page, `next_before` pour la suite). `category` : `fashion`, `home`, `electronics`, `food`, `beauty`, `other`. |
+| GET | `/marketplace/listings/{id}` | Détail (photos, vendeur : nom, « téléphone vérifié », ancienneté, annonces en ligne ; jamais son numéro). Compte une vue. |
+| PUT | `/marketplace/listings/{id}` | Créer ou modifier (`id` choisi par le téléphone). `publish: true` demande `legal_confirmed: true` (`422 legal_confirmation_required`). |
+| POST | `/marketplace/listings/{id}/status` | `{"status": "active" \| "sold" \| "removed"}` |
+| POST | `/marketplace/listings/{id}/report` | `{"reason": "scam" \| "forbidden" \| "wrong_info" \| "other"}` (204). 3 signalements de personnes différentes retirent l'annonce. |
+| POST | `/marketplace/photos` | `{"data": "<JPEG ou PNG en base64>"}`, 300 Ko au plus (`413 photo_too_large`). Renvoie `id` et `url`. |
+| GET | `/marketplace/photos/{id}` | L'image (publique, mise en cache 7 jours). |
+| GET | `/marketplace/me` | Mon espace : nom, ancienneté, compteurs (en ligne, brouillons, vendues, discussions non lues, commandes à traiter), mes annonces. |
+| POST | `/marketplace/listings/{id}/conversation` | Ouvre (ou retrouve) la discussion avec le vendeur. `409 own_listing` sur sa propre annonce. |
+| GET | `/marketplace/conversations` | Mes discussions (acheteur et vendeur), avec `unread`. |
+| GET | `/marketplace/conversations/{id}?after=` | Messages (200 au plus) ; marque la discussion comme lue. |
+| POST | `/marketplace/conversations/{id}/messages` | `{"id", "body"}` (1 000 caractères au plus, idempotent, 30 par minute). |
+| POST | `/marketplace/conversations/{id}/share-phone` | Rend mon numéro visible par l'autre personne de cette discussion seulement. |
+| POST | `/marketplace/listings/{id}/orders` | `{"id", "payment_method": "cash_on_delivery", "delivery_address", "phone"}` (201, idempotent). Prix et livraison figés. `online` : `409 online_payment_unavailable`. |
+| GET | `/marketplace/orders` | `{"bought": [...], "sold": [...]}` |
+| POST | `/marketplace/orders/{id}/status` | Vendeur : `pending` → `confirmed` ou `cancelled`, `confirmed` → `completed` (l'annonce passe « vendue ») ou `cancelled`. Acheteur : `pending` → `cancelled`. Sinon `409 invalid_transition`. |
+
 ## Achats groupés
 
 Toutes ces routes prennent `?shop_id=…` et renvoient la liste à jour des achats groupés.

@@ -73,6 +73,12 @@ function Navigator() {
           <Stack.Screen name="trainings/[id]" />
           <Stack.Screen name="badges" />
           <Stack.Screen name="subscription" />
+          <Stack.Screen name="marketplace/index" />
+          <Stack.Screen name="marketplace/[id]" />
+          <Stack.Screen name="marketplace/publish" />
+          <Stack.Screen name="marketplace/orders" />
+          <Stack.Screen name="marketplace/chat/[id]" />
+          <Stack.Screen name="marketplace/order/[id]" />
           <Stack.Screen name="delete-account" />
         </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />

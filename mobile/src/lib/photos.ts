@@ -44,3 +44,24 @@ export function deletePhoto(uri: string | null): void {
     // photo déjà absente : rien à faire
   }
 }
+
+/**
+ * Photo d'annonce du marketplace : carrée, 800 px, JPEG 60 % (environ 80 à 200 Ko, sous
+ * la limite de 300 Ko du serveur). Renvoie aussi le contenu en base64 pour l'envoi.
+ */
+export async function pickListingPhoto(source: PhotoSource): Promise<{ uri: string; base64: string } | null> {
+  const permission =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) return null;
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.8 };
+  const result =
+    source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const asset = result.canceled ? null : result.assets[0];
+  if (!asset) return null;
+  const image = await ImageManipulator.manipulate(asset.uri).resize({ width: 800 }).renderAsync();
+  const saved = await image.saveAsync({ compress: 0.6, format: SaveFormat.JPEG, base64: true });
+  if (!saved.base64) return null;
+  return { uri: saved.uri, base64: saved.base64 };
+}

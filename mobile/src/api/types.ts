@@ -93,6 +93,84 @@ export type SubscriptionOut = {
 };
 export type AccountDeleted = { deleted: boolean; auth_deleted: boolean };
 
+export type MarketCategory = "fashion" | "home" | "electronics" | "food" | "beauty" | "other";
+export type MarketCondition = "new" | "like_new" | "good" | "used";
+export type ListingStatus = "draft" | "active" | "sold" | "removed";
+export type ListingCard = {
+  id: string;
+  title: string;
+  price: number;
+  condition: MarketCondition;
+  category: MarketCategory;
+  city: string;
+  zone: string | null;
+  photo: string | null;
+  status: ListingStatus;
+  views: number;
+  published_at: string | null;
+};
+export type ListingDetail = ListingCard & {
+  description: string;
+  delivery_fee: number;
+  accepts_cash_on_delivery: boolean;
+  accepts_online: boolean;
+  photos: string[];
+  seller: { name: string; phone_verified: boolean; member_since: string; active_listings: number };
+  is_mine: boolean;
+  created_at: string;
+};
+export type ListingInput = {
+  title: string;
+  category: MarketCategory;
+  condition: MarketCondition;
+  description: string;
+  price: number;
+  delivery_fee: number;
+  city: string;
+  zone: string | null;
+  accepts_cash_on_delivery: boolean;
+  accepts_online: boolean;
+  photo_ids: string[];
+  publish: boolean;
+  legal_confirmed: boolean;
+};
+export type ListingPage = { items: ListingCard[]; next_before: string | null };
+export type MySpace = {
+  name: string;
+  member_since: string;
+  stats: { active: number; drafts: number; sold: number; unread_conversations: number; orders_to_handle: number };
+  listings: ListingCard[];
+};
+export type Conversation = {
+  id: string;
+  listing: ListingCard;
+  my_role: "buyer" | "seller";
+  other_name: string;
+  other_phone: string | null;
+  my_phone_shared: boolean;
+  last_message: string | null;
+  last_message_at: string | null;
+  unread: boolean;
+};
+export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string };
+export type Thread = { conversation: Conversation; messages: ChatMessage[] };
+export type OrderStatus = "pending" | "confirmed" | "completed" | "cancelled";
+export type MarketOrder = {
+  id: string;
+  listing: ListingCard;
+  my_role: "buyer" | "seller";
+  other_name: string;
+  price: number;
+  delivery_fee: number;
+  total: number;
+  payment_method: "cash_on_delivery" | "online";
+  delivery_address: string;
+  buyer_phone: string;
+  status: OrderStatus;
+  created_at: string;
+};
+export type OrderInput = { id: string; payment_method: "cash_on_delivery" | "online"; delivery_address: string; phone: string };
+
 export type GroupOrder = {
   id: string;
   product_label: string;
