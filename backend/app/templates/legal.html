@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} · Mon Commerce</title>
+<style>
+:root{--bg:#FBF8F3;--fg:#1F2421;--muted:#5C665F;--accent:#1B7F4B;--card:#fff;--line:#E6E1D8}
+@media (prefers-color-scheme:dark){:root{--bg:#0E1A13;--fg:#EEF2EF;--muted:#A9B5AD;--accent:#4CC387;--card:#16241B;--line:#2C332F}}
+body{margin:0;font-family:-apple-system,Roboto,Arial,sans-serif;background:var(--bg);color:var(--fg);line-height:1.6}
+main{max-width:720px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:1.6rem;margin:0 0 4px} h2{font-size:1.15rem;margin:28px 0 8px;color:var(--accent)}
+p,li{color:var(--fg)} .muted{color:var(--muted);font-size:.9rem}
+section{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 18px 12px;margin-top:16px}
+a{color:var(--accent)}
+</style></head>
+<body><main>
+<h1>{{ title }}</h1>
+<p class="muted">Mon Commerce · mise à jour : {{ updated }}</p>
+{% for block in blocks %}
+<section><h2>{{ block.title }}</h2>
+{% for line in block.lines %}<p>{{ line }}</p>{% endfor %}
+{% if block.points %}<ul>{% for item in block.points %}<li>{{ item }}</li>{% endfor %}</ul>{% endif %}
+</section>
+{% endfor %}
+{% if contact %}<section><h2>Nous contacter</h2>{% for c in contact %}<p>{{ c }}</p>{% endfor %}</section>{% endif %}
+</main></body></html>

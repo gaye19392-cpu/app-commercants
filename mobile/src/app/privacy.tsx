@@ -1,8 +1,10 @@
 import { router } from "expo-router";
-import { ShieldCheck } from "lucide-react-native";
+import { ExternalLink, ShieldCheck } from "lucide-react-native";
+import { Linking } from "react-native";
 
 import { AppText, Button, Card, Screen } from "@/components";
 import { useTranslation } from "@/i18n";
+import { privacyUrl } from "@/lib/config";
 import { useTheme } from "@/theme";
 
 const POINTS = ["collect", "why", "customers", "sharing", "rights"] as const;
@@ -27,6 +29,7 @@ export default function PrivacyScreen() {
           <AppText>{t(`privacy.${p}`)}</AppText>
         </Card>
       ))}
+      <Button variant="ghost" size="md" icon={ExternalLink} label={t("privacy.full")} onPress={() => void Linking.openURL(privacyUrl())} />
     </Screen>
   );
 }

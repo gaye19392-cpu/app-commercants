@@ -388,3 +388,15 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Objectifs** | 3 objectifs facultatifs, un par type : ventes du mois, jours notés dans la semaine, crédits récupérés dans le mois. Ils sont enregistrés dans la table synchronisée `goals` (cible seulement) ; la progression est recalculée sur le téléphone. Une suggestion de montant est proposée (10 % de plus que le mois en cours). |
 | **Ton** | Jamais de reproche ni de message culpabilisant : « Encore 4 jours cette semaine », « Objectif atteint, bravo ! ». Une suite de jours en cours compte encore la veille, car la journée n'est peut-être pas finie. |
 | **Mode démonstration** | 3 achats groupés d'exemple, 2 objectifs fixés. Les badges déjà mérités par les données d'exemple sont fêtés à l'arrivée sur l'accueil. |
+
+## 16. Phase 9 : abonnement, données personnelles, sécurité, publication
+
+| Sujet | Décision |
+|---|---|
+| **Formules** | Gratuit : tout l'essentiel (ventes, dettes, stock, reçus, boutique en ligne, tontine, score, achats groupés, formations, hors ligne). Premium (2 000 F par mois ou 20 000 F par an) : rappels SMS automatiques et plusieurs boutiques, c'est-à-dire ce qui coûte à l'exploitant. Essai de 30 jours, une fois par compte. |
+| **Droits** | Calculés par le serveur (`plan_of`) : premium tant que `current_period_end` n'est pas dépassée. Le téléphone garde la dernière réponse et l'applique hors ligne. Le serveur refuse un rappel SMS (`premium_required`) et une deuxième boutique sans premium ; les rappels automatiques du worker ne concernent que les boutiques premium. |
+| **Paiement** | Pas de prestataire branché : paiement Wave / Orange Money hors application, puis activation par script (`app.scripts.premium`). La période payée s'ajoute à la fin de la période en cours. Aucun bouton de paiement dans les versions des stores (règles Google Play et Apple) ; seulement dans l'APK de test. |
+| **Export** | JSON complet côté serveur (toutes les tables de chaque boutique, sans la position exacte). Sans internet ou en démonstration, export de ce qui est sur le téléphone. Partage par la feuille de partage du téléphone. |
+| **Suppression** | Le commerçant tape « SUPPRIMER ». Les lignes sont effacées table par table, des enfants vers les parents (les annulations avant les écritures annulées, à cause des clés RESTRICT), puis le profil ; le compte Supabase Auth est supprimé si la clé service_role est configurée. Le téléphone efface ensuite ses données et revient à l'écran de connexion. Seule une ligne d'audit sans donnée personnelle reste. |
+| **Sécurité** | Voir [securite.md](securite.md) : en-têtes de sécurité, schéma de l'API masqué en production, politique de contenu stricte sur les pages HTML, dépendances auditées. |
+| **Publication** | Voir [publication.md](publication.md) : version 1.0.0, profil EAS `production`, autorisations réduites au nécessaire (micro et position en arrière-plan bloqués), pages légales publiques, textes des stores et formulaires de confidentialité. |

@@ -119,3 +119,36 @@ async def _plain_error(send: Send, status: int, code: str, message: str) -> None
         }
     )
     await send({"type": "http.response.body", "body": payload})
+
+
+class SecurityHeadersMiddleware:
+    """En-têtes de sécurité sur toutes les réponses ; politique de contenu stricte pour le HTML
+    (les pages publiques n'utilisent ni JavaScript ni ressources externes)."""
+
+    CSP = (
+        "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; "
+        "base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    )
+
+    def __init__(self, app: ASGIApp, hsts: bool) -> None:
+        self.app = app
+        self.hsts = hsts
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_wrapper(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = MutableHeaders(scope=message)
+                headers.setdefault("X-Content-Type-Options", "nosniff")
+                headers.setdefault("X-Frame-Options", "DENY")
+                headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+                if self.hsts:
+                    headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+                if headers.get("content-type", "").startswith("text/html"):
+                    headers.setdefault("Content-Security-Policy", self.CSP)
+            await send(message)
+
+        await self.app(scope, receive, send_wrapper)

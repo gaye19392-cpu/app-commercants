@@ -7,19 +7,23 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from app.api import public_pages
+from app.api import legal_pages, public_pages
 from app.api.v1.router import api_router
 from app.core.config import get_settings
 from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
-from app.core.middleware import GzipRequestMiddleware, RequestContextMiddleware
+from app.core.middleware import (
+    GzipRequestMiddleware,
+    RequestContextMiddleware,
+    SecurityHeadersMiddleware,
+)
 
 settings = get_settings()
 configure_logging(settings.log_level)
 
 app = FastAPI(
     title="API Commerçants",
-    version="0.2.0",
+    version="1.0.0",
     description=(
         "API de l'application de gestion pour les petits commerçants du Sénégal.\n\n"
         "**Connexion** : chaque requête porte l'access token Supabase "
@@ -29,6 +33,8 @@ app = FastAPI(
         "Le `code` est stable et traduit par l'application (français / wolof)."
     ),
     docs_url="/docs" if settings.environment != "production" else None,
+    # En production, ni documentation ni schéma : moins d'informations pour un attaquant.
+    openapi_url="/openapi.json" if settings.environment != "production" else None,
     redoc_url=None,
 )
 
@@ -43,11 +49,13 @@ if settings.cors_origins:
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Authorization", "Content-Type", "Content-Encoding", "X-Request-ID"],
     )
+app.add_middleware(SecurityHeadersMiddleware, hsts=settings.environment == "production")
 app.add_middleware(RequestContextMiddleware)
 
 app.include_router(api_router)
 app.include_router(public_pages.api)
 app.include_router(public_pages.pages)
+app.include_router(legal_pages.router)
 app.mount("/static", StaticFiles(directory=Path(__file__).parent / "static"), name="static")
 
 
@@ -68,7 +76,8 @@ async def health_db() -> dict[str, str | int | None]:
 
     parts = urlsplit(str(settings.database_url))
     out: dict[str, str | int | None] = {
-        "host": parts.hostname,
+        # Le nom d'hôte n'est montré qu'hors production.
+        "host": parts.hostname if settings.environment != "production" else None,
         "port": parts.port,
         "kind": "pooler" if "pooler.supabase.com" in (parts.hostname or "") else "direct",
     }

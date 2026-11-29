@@ -45,7 +45,8 @@
     "private": "Vos données restent confidentielles.",
     "error_cancelled": "Connexion annulée.",
     "error_play_services": "Les services Google ne sont pas disponibles sur ce téléphone.",
-    "error_config": "La connexion avec ce service n'est pas encore configurée."
+    "error_config": "La connexion avec ce service n'est pas encore configurée.",
+    "demo": "Essayer sans compte (démonstration)"
   },
   "phone": {
     "title": "Votre numéro",
@@ -211,7 +212,8 @@
     "customers": "Les numéros de vos clients ne servent qu'aux rappels, seulement s'ils sont d'accord.",
     "sharing": "Nous ne partageons rien sans votre accord.",
     "rights": "Vous pouvez à tout moment voir, corriger, exporter ou supprimer vos données.",
-    "accept": "J'accepte"
+    "accept": "J'accepte",
+    "full": "Lire la politique complète"
   },
   "payment": {
     "cash": "Espèces",

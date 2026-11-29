@@ -26,6 +26,15 @@ services:
       # https://mon-commerce-api.onrender.com (l'adresse donnée par Render)
       - key: PUBLIC_BASE_URL
         sync: false
+      # Clé « secret » / service_role de Supabase : suppression complète du compte.
+      # À coller UNIQUEMENT dans Render (jamais dans le chat ni dans le code).
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      # Contact affiché sur /confidentialite et /suppression-compte (ex. +221770000000).
+      - key: SUPPORT_WHATSAPP
+        sync: false
+      - key: SUPPORT_EMAIL
+        sync: false
       - key: SMS_PROVIDER
         value: log
       - key: RATE_LIMIT_STORAGE_URI

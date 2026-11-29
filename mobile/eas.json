@@ -23,14 +23,25 @@
         "EXPO_PUBLIC_DEMO": "1",
         "EXPO_PUBLIC_SUPABASE_URL": "https://pybmbhpjxffwqkdbpfnh.supabase.co",
         "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_ImHYP038jix8hMMblNUNAg_ZENZOmlU",
-        "EXPO_PUBLIC_API_URL": "https://mon-commerce-api.onrender.com/api/v1"
+        "EXPO_PUBLIC_API_URL": "https://mon-commerce-api.onrender.com/api/v1",
+        "EXPO_PUBLIC_EXTERNAL_PAYMENT": "1"
       }
     },
     "production": {
-      "autoIncrement": true
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_DEMO": "1",
+        "EXPO_PUBLIC_SUPABASE_URL": "https://pybmbhpjxffwqkdbpfnh.supabase.co",
+        "EXPO_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_ImHYP038jix8hMMblNUNAg_ZENZOmlU",
+        "EXPO_PUBLIC_API_URL": "https://mon-commerce-api.onrender.com/api/v1"
+      }
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "android": {
+        "track": "internal"
+      }
+    }
   }
 }

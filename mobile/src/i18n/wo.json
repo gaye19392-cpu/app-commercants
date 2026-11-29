@@ -45,7 +45,8 @@
     "private": "",
     "error_cancelled": "",
     "error_play_services": "",
-    "error_config": ""
+    "error_config": "",
+    "demo": ""
   },
   "phone": {
     "title": "",
@@ -211,7 +212,8 @@
     "customers": "",
     "sharing": "",
     "rights": "",
-    "accept": ""
+    "accept": "",
+    "full": ""
   },
   "payment": {
     "cash": "",

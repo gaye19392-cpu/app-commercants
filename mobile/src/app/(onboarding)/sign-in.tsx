@@ -75,7 +75,7 @@ export default function SignInScreen() {
               testID="demo-mode"
               variant="ghost"
               size="md"
-              label="Mode démonstration"
+              label={t("signIn.demo")}
               // eslint-disable-next-line @typescript-eslint/no-require-imports -- mode démo chargé à la demande
               onPress={() => (require("@/dev/demo") as typeof import("@/dev/demo")).seedDemo()}
             />

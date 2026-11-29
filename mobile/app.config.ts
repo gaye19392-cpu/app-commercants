@@ -15,7 +15,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   slug: "mon-commerce",
   owner: "xaviergaye",
   scheme: "moncommerce",
-  version: "0.2.0",
+  version: "1.0.0",
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
@@ -39,6 +39,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     },
     predictiveBackGestureEnabled: false,
     permissions: ["USE_BIOMETRIC", "USE_FINGERPRINT"],
+    // Jamais de micro ni de position en arrière-plan : moins d'autorisations, revue plus simple.
+    blockedPermissions: ["android.permission.RECORD_AUDIO", "android.permission.ACCESS_BACKGROUND_LOCATION"],
   },
   web: { favicon: "./assets/favicon.png", output: "single" },
   plugins: [

@@ -92,6 +92,24 @@ Ce qui est publié : le nom, l'activité, le quartier et le téléphone de la bo
 
 Pondérations : régularité de saisie 30, ancienneté 15, volume 20, remboursements des clients 20 (note neutre de 10 sans dette échue), suivi des dépenses 15. Niveaux : moins de 40 « à construire », 40 à 69 « bon », 70 et plus « très bon ». Ce n'est pas une décision de crédit.
 
+## Abonnement
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/me/subscription` | `plan` (`free`/`premium`), `status` (`none`, `trialing`, `active`, `expired`), `current_period_end`, `trial_available`, `trial_days`, `premium_features`, `prices` (`month`, `year`), `support_whatsapp` |
+| POST | `/me/subscription/trial` | Essai premium de 30 jours, une seule fois (`409 trial_used` ensuite) |
+
+Le premium couvre les rappels SMS (`premium_required` dans `rejected` de `/sync/push` sinon) et une deuxième boutique (`403 premium_required`, `details.feature = multi_shop`). Le reste est gratuit.
+
+## Mes données
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/me/export` | Tout ce que le serveur garde : profil, appareils, abonnements, et pour chaque boutique toutes ses tables, scores, achats groupés et badges (JSON, en pièce jointe) |
+| DELETE | `/me` | `{"confirm": "SUPPRIMER"}`. Efface le profil et toutes les boutiques, puis le compte Supabase Auth si la clé service_role est configurée. Réponse `{"deleted": true, "auth_deleted": bool}` |
+
+Pages publiques : `/confidentialite`, `/suppression-compte`, et `/health/db` (état de la connexion à la base, sans identifiants).
+
 ## Achats groupés
 
 Toutes ces routes prennent `?shop_id=…` et renvoient la liste à jour des achats groupés.

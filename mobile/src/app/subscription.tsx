@@ -8,6 +8,7 @@ import { daysLeft, isPremium, yearlySaving } from "@/domain/subscription";
 import { whatsappLink } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
+import { config } from "@/lib/config";
 import { formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
 import { useSubscription } from "@/store/subscription";
@@ -63,8 +64,9 @@ export default function SubscriptionScreen() {
         ? t("subscription.expired")
         : t("subscription.free_plan");
 
-  // Sur iPhone, l'App Store interdit de renvoyer vers un paiement extérieur.
-  const canPayHere = Platform.OS === "android" && sub?.support_whatsapp;
+  // Google Play et l'App Store interdisent de renvoyer vers un paiement extérieur pour un
+  // service vendu dans l'application : bouton réservé aux APK distribués hors des stores.
+  const canPayHere = config.externalPayment && Platform.OS === "android" && sub?.support_whatsapp;
 
   return (
     <Screen title={t("subscription.title")} back subtitle={null} speech={status ?? t("subscription.title")}>
