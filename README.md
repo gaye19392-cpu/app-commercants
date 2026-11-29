@@ -19,6 +19,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | 8 | Modules 9, 10 et 11 : achats groupés, formations audio, badges et objectifs | ✅ terminée |
 | 9 | Abonnement, export et suppression des données, audit de sécurité, préparation de la publication | ✅ terminée |
 | 12 | Marketplace : annonces, photos, discussions, commandes à la livraison | ✅ terminé |
+| + | Paiement en ligne PayDunya (Wave, Orange Money, Free Money, carte) : [docs/paiement.md](docs/paiement.md) | ✅ code prêt, compte PayDunya à ouvrir |
 
 **Mettre en ligne et tester sur un téléphone : [docs/deploiement.md](docs/deploiement.md).** Publier sur les stores : [docs/publication.md](docs/publication.md). Audit de sécurité : [docs/securite.md](docs/securite.md).
 

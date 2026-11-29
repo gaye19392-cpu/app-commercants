@@ -414,3 +414,13 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Commandes** | Paiement à la livraison seulement : le paiement en ligne (Wave, Orange Money, carte) demande un prestataire de paiement, pas encore branché ; l'option est affichée « bientôt ». Prix et livraison figés au moment de la commande. Le vendeur confirme, puis marque « livrée » (l'annonce passe « vendue ») ; chacun peut annuler selon l'étape. |
 | **Discussions** | Rafraîchies toutes les 5 secondes tant que l'écran est ouvert (pas de notifications push pour l'instant). Messages idempotents (UUID du téléphone). |
 | **Données personnelles** | Les annonces, commandes et messages envoyés sont dans l'export ; tout est effacé avec le compte (clés étrangères en cascade). |
+
+## 18. Paiement en ligne (PayDunya)
+
+| Sujet | Décision |
+|---|---|
+| **Prestataire** | PayDunya, « Paiement avec redirection » : une seule intégration pour Wave, Orange Money, Free Money et la carte. Le client paie sur la page PayDunya ; ni carte ni code ne passent par nos serveurs. Interface `PaymentProvider` : un autre prestataire peut être branché sans toucher aux écrans. |
+| **Source de vérité** | L'état vient toujours de l'API de vérification de PayDunya (`checkout-invoice/confirm`), déclenchée par la notification IPN (hash SHA-512 de la clé principale vérifié), le retour sur la page de fin de paiement, ou le téléphone. Le montant reçu doit égaler le montant attendu. Application idempotente. |
+| **Abonnement** | Paiement d'1 mois ou 1 an ; la période s'ajoute à la période en cours. Proposé seulement dans l'APK hors store (règles Google Play et Apple pour les services numériques). |
+| **Marketplace** | Commande `unpaid` invisible pour le vendeur jusqu'au paiement ; prix figés ; paiement annulé ou refusé = commande annulée. Les fonds arrivent sur le compte de l'exploitant : reversement aux vendeurs à organiser (offre « Paiement et Redistribution » de PayDunya), voir [paiement.md](paiement.md). |
+| **Sans clés** | Tout fonctionne comme avant (paiement à la livraison) ; l'option en ligne est affichée « bientôt ». |

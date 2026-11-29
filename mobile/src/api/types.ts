@@ -154,7 +154,7 @@ export type Conversation = {
 };
 export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string };
 export type Thread = { conversation: Conversation; messages: ChatMessage[] };
-export type OrderStatus = "pending" | "confirmed" | "completed" | "cancelled";
+export type OrderStatus = "unpaid" | "pending" | "confirmed" | "completed" | "cancelled";
 export type MarketOrder = {
   id: string;
   listing: ListingCard;
@@ -168,6 +168,18 @@ export type MarketOrder = {
   buyer_phone: string;
   status: OrderStatus;
   created_at: string;
+  paid_online: boolean;
+  payment_id: string | null;
+  /** Page de paiement PayDunya à ouvrir tant que la commande n'est pas payée. */
+  checkout_url: string | null;
+};
+export type OnlinePayment = {
+  id: string;
+  kind: "order" | "subscription";
+  status: "pending" | "completed" | "cancelled" | "failed";
+  amount: number;
+  checkout_url: string | null;
+  receipt_url: string | null;
 };
 export type OrderInput = { id: string; payment_method: "cash_on_delivery" | "online"; delivery_address: string; phone: string };
 

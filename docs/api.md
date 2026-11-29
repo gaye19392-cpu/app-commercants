@@ -110,6 +110,18 @@ Le premium couvre les rappels SMS (`premium_required` dans `rejected` de `/sync/
 
 Pages publiques : `/confidentialite`, `/suppression-compte`, et `/health/db` (état de la connexion à la base, sans identifiants).
 
+## Paiement en ligne (PayDunya)
+
+| Méthode | Route | Rôle |
+|---|---|---|
+| GET | `/payments/config` | `{"enabled", "mode"}` : le paiement en ligne est-il configuré (clés PayDunya présentes) ? |
+| POST | `/me/subscription/checkout` | `{"months": 1 \| 12}` → `{"payment_id", "checkout_url", "amount"}`. Ouvrir `checkout_url`. |
+| GET | `/payments/{id}` | État vérifié chez PayDunya : `pending`, `completed`, `cancelled`, `failed`. Le premium s'active, ou la commande passe à `pending`, dès `completed`. |
+| POST | `/payments/paydunya/ipn` | Notification de PayDunya (formulaire `data[...]`, hash SHA-512 vérifié, puis état redemandé à PayDunya). |
+| GET | `/paiement/retour`, `/paiement/annule` | Pages où PayDunya renvoie le client (`?token=`), avec un bouton pour revenir dans l'application. |
+
+Commande du marketplace avec `"payment_method": "online"` : la commande est créée en `unpaid` avec `checkout_url` et `payment_id` ; le vendeur ne la voit qu'une fois payée (`paid_online: true`, état `pending`). Un paiement annulé ou refusé annule la commande. Erreurs : `409 online_payment_unavailable` (pas de clés), `409 payment_not_accepted` (le vendeur ne l'accepte pas), `502 payment_provider_error`.
+
 ## Marketplace
 
 Toutes les routes sont sous `/marketplace` et demandent la connexion, sauf la lecture des photos.

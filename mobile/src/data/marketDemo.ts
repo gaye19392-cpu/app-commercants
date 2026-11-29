@@ -63,6 +63,7 @@ state.conversations.push({
 state.orders.push({
   id: "o1", listing: card(state.listings[5]!), my_role: "seller", other_name: "Fatou", price: 12500, delivery_fee: 2000, total: 14500,
   payment_method: "cash_on_delivery", delivery_address: "Grand Yoff, près de la mosquée", buyer_phone: "+221781234567", status: "pending", created_at: ago(90),
+  paid_online: false, payment_id: null, checkout_url: null,
 });
 
 const fail = (code: string) => Object.assign(new Error(code), { code });
@@ -153,6 +154,7 @@ export const demoMarket = {
       id: input.id, listing: card(l), my_role: "buyer", other_name: l.sellerName, price: l.price, delivery_fee: l.delivery_fee,
       total: l.price + l.delivery_fee, payment_method: input.payment_method, delivery_address: input.delivery_address,
       buyer_phone: input.phone, status: "pending", created_at: new Date().toISOString(),
+      paid_online: false, payment_id: null, checkout_url: null,
     };
     state.orders.unshift(order);
     return order;

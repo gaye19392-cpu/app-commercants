@@ -18,6 +18,7 @@ import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { newId } from "@/lib/ids";
+import { openCheckout, usePaymentsConfig } from "@/lib/onlinePayment";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -26,11 +27,13 @@ function Option({
   title,
   text,
   disabled,
+  onPress,
 }: {
   selected: boolean;
   title: string;
   text: string;
   disabled?: boolean;
+  onPress?: () => void;
 }) {
   const theme = useTheme();
   const Icon = selected ? CircleDot : Circle;
@@ -39,6 +42,7 @@ function Option({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected, disabled }}
       disabled={disabled}
+      onPress={onPress}
       style={{
         flexDirection: "row",
         gap: 10,
@@ -85,6 +89,8 @@ export default function OrderScreen() {
   );
   const [phone, setPhone] = useState(profile?.phone ?? "");
   const [busy, setBusy] = useState(false);
+  const onlineEnabled = usePaymentsConfig((c) => c.enabled);
+  const [method, setMethod] = useState<"cash_on_delivery" | "online" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -100,6 +106,8 @@ export default function OrderScreen() {
       </Screen>
     );
   const total = item.price + item.delivery_fee;
+  const canOnline = onlineEnabled && item.accepts_online;
+  const chosen = method ?? (item.accepts_cash_on_delivery ? "cash_on_delivery" : canOnline ? "online" : null);
 
   const confirm = async () => {
     if (address.trim().length < 5)
@@ -109,14 +117,17 @@ export default function OrderScreen() {
     setBusy(true);
     setError(null);
     try {
-      await market.order(item.id, {
+      if (!chosen) return setError(t("market.payment_not_accepted"));
+      const order = await market.order(item.id, {
         id: orderId,
-        payment_method: "cash_on_delivery",
+        payment_method: chosen,
         delivery_address: address.trim(),
         phone: phone.trim(),
       });
       haptic.success();
       router.replace("/marketplace/orders");
+      // Paiement en ligne : la page PayDunya s'ouvre (Wave, Orange Money, Free Money, carte).
+      if (order.checkout_url) await openCheckout(order.checkout_url);
     } catch (e) {
       const code = errorCode(e);
       setError(
@@ -125,7 +136,9 @@ export default function OrderScreen() {
             ? "market.unavailable"
             : code === "network"
               ? "market.error_network"
-              : "market.error_generic",
+              : code === "payment_provider_error" || code === "online_payment_unavailable"
+                ? "market.payment_error"
+                : "market.error_generic",
         ),
       );
     } finally {
@@ -148,7 +161,7 @@ export default function OrderScreen() {
             onPress={() => void confirm()}
           />
           <AppText variant="caption" color="textSecondary" align="center">
-            {t("market.pay_on_delivery_selected")}
+            {t(chosen === "online" ? "market.pay_online_selected" : "market.pay_on_delivery_selected")}
           </AppText>
         </View>
       }
@@ -178,15 +191,18 @@ export default function OrderScreen() {
         {t("market.how_pay")}
       </AppText>
       <Option
-        selected
+        selected={chosen === "cash_on_delivery"}
+        disabled={!item.accepts_cash_on_delivery}
         title={t("market.pay_on_delivery")}
-        text={t("market.pay_on_delivery_text")}
+        text={t(item.accepts_cash_on_delivery ? "market.pay_on_delivery_text" : "market.not_accepted")}
+        onPress={() => setMethod("cash_on_delivery")}
       />
       <Option
-        selected={false}
-        disabled
+        selected={chosen === "online"}
+        disabled={!canOnline}
         title={t("market.pay_online")}
-        text={t("market.pay_online_soon_text")}
+        text={t(canOnline ? "market.pay_online_text" : onlineEnabled ? "market.not_accepted" : "market.pay_online_soon_text")}
+        onPress={() => setMethod("online")}
       />
       <Card style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", justifyContent: "space-between" }}>

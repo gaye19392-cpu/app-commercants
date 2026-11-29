@@ -710,7 +710,12 @@
     "pay_message": "",
     "pay_soon": "",
     "need_internet": "",
-    "offline": ""
+    "offline": "",
+    "pay_month": "",
+    "pay_year": "",
+    "pay_methods": "",
+    "payment_checking": "",
+    "payment_not_done": ""
   },
   "delete": {
     "title": "",
@@ -880,6 +885,18 @@
     "call_buyer": "",
     "action_confirmed": "",
     "action_completed": "",
-    "action_cancelled": ""
+    "action_cancelled": "",
+    "pay_online_text": "",
+    "pay_online_selected": "",
+    "not_accepted": "",
+    "payment_not_accepted": "",
+    "payment_error": "",
+    "pay_online_accept": "",
+    "order_unpaid": "",
+    "paid_online": "",
+    "pay_now": "",
+    "total_line_online": "",
+    "pay_both_hint": "",
+    "pay_online_hint": ""
   }
 }

@@ -1,8 +1,9 @@
 import { useFocusEffect } from "expo-router";
-import { Check, Crown, MessageCircle } from "lucide-react-native";
+import { Check, CreditCard, Crown, MessageCircle } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
+import { api } from "@/api";
 import { AppText, Button, Card, ErrorText, Notice, Screen } from "@/components";
 import { daysLeft, isPremium, yearlySaving } from "@/domain/subscription";
 import { whatsappLink } from "@/domain/debts";
@@ -10,6 +11,7 @@ import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { config } from "@/lib/config";
 import { formatAmount } from "@/lib/format";
+import { openCheckout, usePaymentsConfig, usePaymentWatcher } from "@/lib/onlinePayment";
 import { useSession } from "@/store/session";
 import { useSubscription } from "@/store/subscription";
 import { useTheme } from "@/theme";
@@ -34,9 +36,19 @@ export default function SubscriptionScreen() {
   const profile = useSession((s) => s.profile);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const onlineEnabled = usePaymentsConfig((c) => c.enabled);
+  const [watching, setWatching] = useState<string | null>(null);
+  usePaymentWatcher(watching, (p) => {
+    setWatching(null);
+    if (p.status === "completed") {
+      haptic.success();
+      void refresh();
+    } else setError(t("subscription.payment_not_done"));
+  });
   useFocusEffect(
     useCallback(() => {
       refresh().catch(() => setError(t("subscription.offline")));
+      void usePaymentsConfig.getState().load();
     }, [refresh, t]),
   );
   const premium = isPremium(sub);
@@ -66,7 +78,23 @@ export default function SubscriptionScreen() {
 
   // Google Play et l'App Store interdisent de renvoyer vers un paiement extérieur pour un
   // service vendu dans l'application : bouton réservé aux APK distribués hors des stores.
-  const canPayHere = config.externalPayment && Platform.OS === "android" && sub?.support_whatsapp;
+  const outsideStores = config.externalPayment && Platform.OS === "android";
+  const canPayOnline = outsideStores && onlineEnabled && sub;
+  const canPayHere = outsideStores && !onlineEnabled && sub?.support_whatsapp;
+
+  const payOnline = async (months: 1 | 12) => {
+    setError(null);
+    setBusy(true);
+    try {
+      const checkout = await api.subscriptionCheckout(months);
+      setWatching(checkout.payment_id);
+      await openCheckout(checkout.checkout_url);
+    } catch {
+      setError(t("market.payment_error"));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
     <Screen title={t("subscription.title")} back subtitle={null} speech={status ?? t("subscription.title")}>
@@ -99,6 +127,14 @@ export default function SubscriptionScreen() {
       {sub?.trial_available ? (
         <Button testID="subscription-trial" icon={Crown} label={t("subscription.try", { count: sub.trial_days })} loading={busy} onPress={() => void trial()} />
       ) : null}
+      {canPayOnline ? (
+        <View style={{ gap: 8 }}>
+          <Button testID="pay-month" icon={CreditCard} label={t("subscription.pay_month", { price: formatAmount(sub.prices.month) })} loading={busy} onPress={() => void payOnline(1)} />
+          <Button variant="soft" label={t("subscription.pay_year", { price: formatAmount(sub.prices.year) })} onPress={() => void payOnline(12)} />
+          <AppText variant="caption" color="textSecondary" align="center">{t("subscription.pay_methods")}</AppText>
+        </View>
+      ) : null}
+      {watching ? <Notice>{t("subscription.payment_checking")}</Notice> : null}
       {canPayHere ? (
         <Button
           variant="soft"
@@ -107,7 +143,7 @@ export default function SubscriptionScreen() {
           onPress={() => void Linking.openURL(whatsappLink(sub!.support_whatsapp!, t("subscription.pay_message", { phone: profile?.phone ?? "" })))}
         />
       ) : null}
-      {!premium && sub && !sub.trial_available && !canPayHere ? <Notice>{t("subscription.pay_soon")}</Notice> : null}
+      {!premium && sub && !sub.trial_available && !canPayHere && !canPayOnline ? <Notice>{t("subscription.pay_soon")}</Notice> : null}
       <ErrorText>{error}</ErrorText>
     </Screen>
   );

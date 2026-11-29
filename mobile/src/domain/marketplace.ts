@@ -16,13 +16,13 @@ export function timeAgo(iso: string, now = new Date()): { unit: "now" | "min" | 
 }
 
 /** Actions possibles sur une commande (le serveur applique les mêmes règles). */
-export function orderActions(order: Pick<MarketOrder, "my_role" | "status">): Exclude<OrderStatus, "pending">[] {
+export function orderActions(order: Pick<MarketOrder, "my_role" | "status">): Exclude<OrderStatus, "pending" | "unpaid">[] {
   if (order.my_role === "seller") {
     if (order.status === "pending") return ["confirmed", "cancelled"];
     if (order.status === "confirmed") return ["completed", "cancelled"];
     return [];
   }
-  return order.status === "pending" ? ["cancelled"] : [];
+  return order.status === "pending" || order.status === "unpaid" ? ["cancelled"] : [];
 }
 
 export type ListingForm = {

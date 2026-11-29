@@ -77,7 +77,9 @@ export default function ListingScreen() {
           <Button testID="market-buy" label={t("market.buy")} onPress={() => router.push({ pathname: "/marketplace/order/[id]", params: { id: item.id } })} />
         </View>
       </View>
-      <AppText variant="caption" color="textSecondary" align="center">{t("market.pay_on_delivery_hint")}</AppText>
+      <AppText variant="caption" color="textSecondary" align="center">
+        {t(item.accepts_online && item.accepts_cash_on_delivery ? "market.pay_both_hint" : item.accepts_online ? "market.pay_online_hint" : "market.pay_on_delivery_hint")}
+      </AppText>
     </View>
   ) : undefined;
 

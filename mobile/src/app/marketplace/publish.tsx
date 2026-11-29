@@ -10,6 +10,7 @@ import { CATEGORIES, CONDITIONS, MAX_PHOTOS, missingForPublish } from "@/domain/
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { newId } from "@/lib/ids";
+import { usePaymentsConfig } from "@/lib/onlinePayment";
 import { pickListingPhoto, type PhotoSource } from "@/lib/photos";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
@@ -45,6 +46,8 @@ export default function PublishScreen() {
   const [city, setCity] = useState(shop?.city ?? "Dakar");
   const [zone, setZone] = useState(shop?.zone ?? "");
   const [cash, setCash] = useState(true);
+  const [online, setOnline] = useState(false);
+  const onlineEnabled = usePaymentsConfig((c) => c.enabled);
   const [legal, setLegal] = useState(false);
   const [sheet, setSheet] = useState(false);
   const [busy, setBusy] = useState<"draft" | "publish" | null>(null);
@@ -52,6 +55,7 @@ export default function PublishScreen() {
   const [wasActive, setWasActive] = useState(false);
 
   useEffect(() => {
+    void usePaymentsConfig.getState().load();
     if (!params.id) return;
     market
       .listing(params.id)
@@ -65,6 +69,7 @@ export default function PublishScreen() {
         setCity(l.city);
         setZone(l.zone ?? "");
         setCash(l.accepts_cash_on_delivery);
+        setOnline(l.accepts_online);
         setWasActive(l.status !== "draft");
         setLegal(l.status !== "draft");
         setPhotos(l.photos.map((url) => ({ uri: photoUri(url)!, id: url.startsWith("/") ? url.split("/").pop() : url })));
@@ -80,7 +85,7 @@ export default function PublishScreen() {
 
   const save = async (publish: boolean) => {
     setError(null);
-    const missing = missingForPublish({ title, category, condition, price, city, legal, cashOnDelivery: cash });
+    const missing = missingForPublish({ title, category, condition, price, city, legal, cashOnDelivery: cash || (online && onlineEnabled) });
     const required = publish ? missing : missing.filter((m) => m === "title" || m === "category" || m === "condition" || m === "price" || m === "city");
     if (required.length) return setError(t(`market.missing_${required[0]}`));
     setBusy(publish ? "publish" : "draft");
@@ -97,7 +102,7 @@ export default function PublishScreen() {
           city: city.trim(),
           zone: zone.trim() || null,
           accepts_cash_on_delivery: cash,
-          accepts_online: false,
+          accepts_online: online && onlineEnabled,
           publish,
           legal_confirmed: legal,
         },
@@ -157,7 +162,12 @@ export default function PublishScreen() {
       <TextField label={t("market.zone")} value={zone} onChangeText={setZone} maxLength={80} placeholder="Parcelles Assainies" />
       <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("market.payments")}</AppText>
       <Check checked={cash} label={t("market.pay_on_delivery")} onPress={() => setCash((v) => !v)} />
-      <Check checked={false} disabled label={t("market.pay_online_soon")} onPress={() => undefined} />
+      <Check
+        checked={online && onlineEnabled}
+        disabled={!onlineEnabled}
+        label={t(onlineEnabled ? "market.pay_online_accept" : "market.pay_online_soon")}
+        onPress={() => setOnline((v) => !v)}
+      />
       <View style={{ padding: 12, borderRadius: theme.radius.md, backgroundColor: theme.colors.accentSoft }}>
         <Check testID="market-legal" checked={legal} label={t("market.legal")} onPress={() => setLegal((v) => !v)} />
         <AppText variant="caption" color="accentText">{t("market.rules")}</AppText>

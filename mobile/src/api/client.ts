@@ -12,6 +12,7 @@ import type {
   MarketCategory,
   MarketOrder,
   MySpace,
+  OnlinePayment,
   OrderInput,
   OrderStatus,
   Thread,
@@ -100,6 +101,10 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     setTrustConsent: (scoreId: string, shopId: string, shared: boolean) =>
       request<TrustScore>("PUT", `/reports/trust-score/${encodeURIComponent(scoreId)}/consent?shop_id=${encodeURIComponent(shopId)}`, { shared }),
     subscription: () => request<SubscriptionOut>("GET", "/me/subscription"),
+    subscriptionCheckout: (months: 1 | 12) =>
+      request<{ payment_id: string; checkout_url: string; amount: number }>("POST", "/me/subscription/checkout", { months }),
+    paymentsConfig: () => request<{ enabled: boolean; mode: "test" | "live" }>("GET", "/payments/config"),
+    payment: (id: string) => request<OnlinePayment>("GET", `/payments/${encodeURIComponent(id)}`),
     startTrial: () => request<SubscriptionOut>("POST", "/me/subscription/trial"),
     exportData: () => request<Record<string, unknown>>("GET", "/me/export"),
     deleteAccount: () => request<AccountDeleted>("DELETE", "/me", { confirm: "SUPPRIMER" }),
@@ -133,7 +138,7 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
       order: (listingId: string, input: OrderInput) =>
         request<MarketOrder>("POST", `/marketplace/listings/${encodeURIComponent(listingId)}/orders`, input),
       orders: () => request<{ bought: MarketOrder[]; sold: MarketOrder[] }>("GET", "/marketplace/orders"),
-      setOrderStatus: (orderId: string, status: Exclude<OrderStatus, "pending">) =>
+      setOrderStatus: (orderId: string, status: Exclude<OrderStatus, "pending" | "unpaid">) =>
         request<MarketOrder>("POST", `/marketplace/orders/${encodeURIComponent(orderId)}/status`, { status }),
     },
     groupOrders: (shopId: string) => request<GroupOrder[]>("GET", `/group-orders?shop_id=${encodeURIComponent(shopId)}`),
