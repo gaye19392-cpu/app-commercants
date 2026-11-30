@@ -134,6 +134,41 @@ export const tokens = {
       "opacity": 0.1
     }
   },
+  "motion": {
+    "duration": {
+      "instant": 100,
+      "fast": 150,
+      "base": 250,
+      "slow": 400,
+      "celebrate": 1200
+    },
+    "easing": {
+      "standard": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "enter": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "exit": [
+        0.3,
+        0,
+        1,
+        1
+      ],
+      "emphasized": [
+        0.34,
+        1.56,
+        0.64,
+        1
+      ]
+    }
+  },
   "size": {
     "touchMin": 48,
     "buttonMd": 48,

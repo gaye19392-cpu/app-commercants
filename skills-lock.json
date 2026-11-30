@@ -1,0 +1,103 @@
+{
+  "version": 2,
+  "skills": {
+    "better": {
+      "source": "Melvynx/shared-skills",
+      "commit": "bcf819c3334b4c2241b2de002abeffca6bd9a6ff",
+      "sourceType": "github",
+      "skillPath": "skills/better/SKILL.md",
+      "computedHash": "ed91f877316db406a7cbc142cd1e735a430cadf66114ba9ce137047c33d30ab7"
+    },
+    "broll": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/broll/SKILL.md",
+      "computedHash": "74f5f918c03d9eb7e42748390b7b3e302f2ae5bbdac67d753861a0d595fcf363"
+    },
+    "clips": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/clips/SKILL.md",
+      "computedHash": "c273c3fe5673b9ece70490449d87160c63bf76c72274fa173a9b7c3a06bcd9d3"
+    },
+    "codex-images": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/codex-images/SKILL.md",
+      "computedHash": "e8abdaa8f63415e6d98e874f8085d3067b21526533169c995a0b25f083cc3deb"
+    },
+    "editing": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/editing/SKILL.md",
+      "computedHash": "68a00b4abd6f7a2108cd7e04c704c76557e80225b40a725aeb1df57d1055f655"
+    },
+    "insta-audit": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/insta-audit/SKILL.md",
+      "computedHash": "980de2fd8b12fb640f09f53f728a6e69000fdda46f15f040530f61d70b62fe99"
+    },
+    "outliers": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/outliers/SKILL.md",
+      "computedHash": "f102aa814dbf19315d481e8fe3e82681e076c62d99c99e6cd45aecfc82aa79a2"
+    },
+    "publish": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/publish/SKILL.md",
+      "computedHash": "c6fa7a240f8e0a442b6efb2cf0d7e80eff1dc0bffcc770ba4837e6eb3cf71896"
+    },
+    "short-editing": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/short-editing/SKILL.md",
+      "computedHash": "9223b6b01d44ea5531b60d6643de67445a9dec60105327d09af1747c30ac4e1c"
+    },
+    "short-translate": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/short-translate/SKILL.md",
+      "computedHash": "6541b7f40e7a338b258b19c13330695ff234931cd793788b6bbffe60203f71ed"
+    },
+    "steal": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/steal/SKILL.md",
+      "computedHash": "fa037217f27a9aa653990d613e1dfa9162181b87a8543c448be9ea3415833dc2"
+    },
+    "studio-script": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/studio-script/SKILL.md",
+      "computedHash": "a85f95ee8556a7c05dc3a4d42fa10e64ef759dc31219e31069b043a95f91bad1"
+    },
+    "studio-setup": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/studio-setup/SKILL.md",
+      "computedHash": "56251a375dec939f2bfe859f3307819baeea74eb99644a2b899444caacffbc63"
+    },
+    "vox": {
+      "source": "Melvynx/video-agent-skills",
+      "commit": "cb1d8d7c28a9283ca721dbdd85a85f39fb54d12e",
+      "sourceType": "github",
+      "skillPath": "skills/vox/SKILL.md",
+      "computedHash": "84485ad3b56dc64e321c877d734520d4072a101e36667cd7d215929e6e837997"
+    }
+  }
+}

@@ -36,3 +36,14 @@ mobile/ios/
 *.apk
 *.aab
 *.ipa
+
+# Motion design et vidéo : les médias lourds restent sur l'ordinateur (ou un disque partagé)
+video-agent/takes/*
+video-agent/edits/*
+video-agent/broll/*
+design/motion/after-effects/footage/*
+design/motion/after-effects/renders/*
+!**/.gitkeep
+Adobe After Effects Auto-Save/
+# Moteur de rendu du skill short-editing (Chromium, whisper, modèle : installés par setup.mjs)
+.claude/skills/short-editing/.runtime/

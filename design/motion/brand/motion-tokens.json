@@ -1,0 +1,66 @@
+{
+  "$description": "Généré depuis design/tokens.json. Durées en millisecondes, courbes en cubic-bezier (x1, y1, x2, y2).",
+  "duration": {
+    "instant": 100,
+    "fast": 150,
+    "base": 250,
+    "slow": 400,
+    "celebrate": 1200
+  },
+  "easing": {
+    "standard": [
+      0.2,
+      0,
+      0,
+      1
+    ],
+    "enter": [
+      0,
+      0,
+      0,
+      1
+    ],
+    "exit": [
+      0.3,
+      0,
+      1,
+      1
+    ],
+    "emphasized": [
+      0.34,
+      1.56,
+      0.64,
+      1
+    ]
+  },
+  "afterEffectsInfluence": {
+    "standard": {
+      "out": 20,
+      "in": 100
+    },
+    "enter": {
+      "out": 1,
+      "in": 100
+    },
+    "exit": {
+      "out": 30,
+      "in": 1
+    },
+    "emphasized": {
+      "out": 34,
+      "in": 36
+    }
+  },
+  "colors": {
+    "Vert principal": "#1B7F4C",
+    "Vert doux": "#E6F4EC",
+    "Orange accent": "#E8870E",
+    "Orange doux": "#FDF1E1",
+    "Fond papier": "#FBF8F3",
+    "Surface": "#FFFFFF",
+    "Texte": "#1F2421",
+    "Texte secondaire": "#5E6660",
+    "Danger": "#C8372D",
+    "Fond sombre": "#121614"
+  }
+}

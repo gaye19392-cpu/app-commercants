@@ -3,7 +3,7 @@ import { CircleCheck } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { AppText, Button, Card, CustomerPicker, NumPad, Screen, UndoBanner } from "@/components";
+import { Animation, AppText, Button, Card, CustomerPicker, NumPad, Screen, UndoBanner } from "@/components";
 import { cancelPayments, customerRemaining, recordPayment, type PaymentMethodPaid } from "@/data/debts";
 import { useCustomerCard } from "@/data/debtsQueries";
 import { useTranslation } from "@/i18n";
@@ -50,6 +50,11 @@ export default function PaymentScreen() {
         speech={settled ? t("payment_screen.settled_text", { name }) : t("payment_screen.partial_text", { name, amount: formatAmount(done.remaining) })}
         footer={<Button testID="payment-back" label={t("payment_screen.back")} onPress={() => router.dismissTo("/debts")} />}
       >
+        {settled ? (
+          <View style={{ alignItems: "center" }}>
+            <Animation name="success" size={140} testID="anim-success" />
+          </View>
+        ) : null}
         <Card tone="primarySoft" testID="payment-done">
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
             <CircleCheck size={24} color={theme.colors.primary} />

@@ -39,3 +39,10 @@ jest.mock("expo-haptics", () => ({
 }));
 
 jest.mock("expo-speech", () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined) }));
+
+// Lottie : composant natif, remplacé par une vue vide dans les tests.
+jest.mock("lottie-react-native", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { View } = require("react-native") as typeof import("react-native");
+  return { __esModule: true, default: View };
+});

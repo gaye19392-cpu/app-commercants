@@ -434,3 +434,13 @@ Les couleurs relevées sur les captures Figma correspondent exactement à la pal
 | **Événements** | Message reçu, nouvelle commande (vendeur), changement d'état d'une commande (autre partie), paiement reçu (acheteur), premium activé. Toucher = ouverture de l'écran concerné. |
 | **Autorisation** | Demandée après une action du marketplace (publier, écrire, commander), une seule fois ; puis depuis Plus › Notifications (renvoie vers les réglages si refusée). |
 | **Limites** | Expo Go Android ne reçoit pas les notifications push ; APK et Google Play demandent Firebase (FCM), l'App Store une clé Apple (créée par EAS). Voir [notifications.md](notifications.md). |
+
+## 20. Motion design
+
+| Sujet | Décision |
+|---|---|
+| **Source unique** | `design/tokens.json` contient aussi le mouvement : 5 durées (100 à 1 200 ms) et 4 courbes. L'application, les animations Lottie, le script After Effects et le nuancier Adobe en sont générés (`npm run tokens`, `npm run motion`). |
+| **Dans l'application** | `lottie-react-native` (et `@lottiefiles/dotlottie-react` pour le web). Composant `<Animation name="success" />` : succès quand une dette est soldée, badge gagné. Si le téléphone demande de réduire les animations, on affiche directement l'image finale. |
+| **Lottie** | Générées par `mobile/scripts/build-lottie.ts` (calques de forme, 60 images/s, 512×512), vérifiées avec lottie-web. Un export Bodymovin d'After Effects du même nom les remplace sans changer le code. |
+| **After Effects** | Script `MonCommerce_Projet.jsx` (ExtendScript) : dossiers du projet, solides de couleur, compositions `MC_Logo_Reveal`, `MC_Short_Template` (zones sûres), `MC_Story_Carre`, et `MC_Succes` / `MC_Badge` prêtes pour l'export Lottie. Courbes converties en influence After Effects. |
+| **Skills vidéo** | Skills de Melvynx (`video-agent-skills` et `better` de `shared-skills`) installés par `npx skills add` dans `.claude/skills/` (versions dans `skills-lock.json`). Dossier de travail `video-agent/` ; médias lourds hors de git. |

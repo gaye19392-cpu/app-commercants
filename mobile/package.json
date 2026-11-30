@@ -13,10 +13,13 @@
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
     "test": "jest",
-    "i18n:check": "tsx scripts/check-i18n.ts"
+    "i18n:check": "tsx scripts/check-i18n.ts",
+    "lottie": "tsx scripts/build-lottie.ts",
+    "motion": "tsx scripts/build-motion.ts && npm run lottie"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "0.4.2",
+    "@lottiefiles/dotlottie-react": "^0.13.5",
     "@noble/hashes": "2.4.0",
     "@react-native-community/netinfo": "12.0.1",
     "@react-native-google-signin/google-signin": "17.0.0",
@@ -49,6 +52,7 @@
     "expo-status-bar": "~58.0.5",
     "expo-system-ui": "~58.0.7",
     "i18next": "27.2.10",
+    "lottie-react-native": "~7.5.0",
     "lucide-react-native": "1.83.0",
     "react": "19.3.0",
     "react-dom": "19.3.0",

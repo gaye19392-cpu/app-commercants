@@ -22,6 +22,7 @@ import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { ProgressBar } from "./Debts";
+import { Animation } from "./Motion";
 
 export const BADGE_ICON: Record<BadgeCode, LucideIcon> = {
   first_sale: ShoppingBag,
@@ -135,8 +136,13 @@ export function BadgeCelebration({ codes, onClose }: { codes: BadgeCode[]; onClo
       <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.45)", alignItems: "center", justifyContent: "center", padding: 24 }}>
         <Confetti />
         <View testID="badge-celebration" style={{ width: "100%", maxWidth: 360, padding: 24, gap: 12, alignItems: "center", borderRadius: theme.radius.xl, backgroundColor: theme.colors.surface }}>
-          <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }}>
-            <Icon size={36} color={theme.colors.onPrimary} />
+          <View style={{ alignItems: "center", justifyContent: "center" }}>
+            {/* Fond de secours : visible même si l'animation ne se charge pas. */}
+            <View style={{ position: "absolute", width: 96, height: 96, borderRadius: 48, backgroundColor: theme.colors.accentSoft }} />
+            <Animation name="badge" size={150} />
+            <View style={{ position: "absolute", width: 44, height: 44, borderRadius: 22, backgroundColor: theme.colors.surface, alignItems: "center", justifyContent: "center" }}>
+              <Icon size={24} color={theme.colors.accentText} />
+            </View>
           </View>
           <AppText variant="h2" align="center">{t("badges.congrats")}</AppText>
           <AppText variant="bodyLg" align="center" style={{ fontFamily: "Inter_600SemiBold" }}>

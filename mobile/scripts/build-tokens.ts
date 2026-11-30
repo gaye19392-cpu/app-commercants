@@ -27,6 +27,7 @@ function resolveRef(value: unknown): unknown {
     if (!isLeaf(node)) throw new Error(`Référence introuvable : ${value}`);
     return resolveRef(node.$value);
   }
+  if (Array.isArray(value)) return value.map(resolveRef);
   if (typeof value === "object" && value !== null) {
     return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, resolveRef(v)]));
   }
