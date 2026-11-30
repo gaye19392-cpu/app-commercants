@@ -69,4 +69,14 @@ describe("mode démonstration", () => {
     expect(thread.conversation.my_phone_shared).toBe(false);
     expect((await demoMarket.sharePhone(conv.id)).my_phone_shared).toBe(true);
   });
+
+  it("bloquer, débloquer, signaler une personne", async () => {
+    const conv = await demoMarket.openConversation("m2");
+    expect(conv).toMatchObject({ blocked_by_me: false, can_write: true });
+    expect(await demoMarket.block(conv.id)).toMatchObject({ blocked_by_me: true, can_write: false });
+    expect((await demoMarket.thread(conv.id)).conversation.can_write).toBe(false);
+    expect(await demoMarket.unblock(conv.id)).toMatchObject({ blocked_by_me: false, can_write: true });
+    expect(await demoMarket.reportUser(conv.id, "harassment", false)).toMatchObject({ can_write: true });
+    expect(await demoMarket.reportUser(conv.id, "scam")).toMatchObject({ blocked_by_me: true, can_write: false });
+  });
 });

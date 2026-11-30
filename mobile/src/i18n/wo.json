@@ -900,6 +900,18 @@
     "pay_now": "Fey léegi · {{total}}",
     "total_line_online": "Lépp {{total}} (indi bi {{fee}}) · ci internet",
     "pay_both_hint": "Fey ci internet walla bu ñu la ko indee",
-    "pay_online_hint": "Fey ci internet"
+    "pay_online_hint": "Fey ci internet",
+    "block": "Tëj",
+    "block_title": "Tëj {{name}} ?",
+    "block_question": "Doo jotati ay bataaxalam walla ay ndiggalam, te ay annonceem dinañu nëbbu. Mën ngaa ko ubbi ci waxtaan bii.",
+    "blocked_banner": "Tëj nga {{name}}.",
+    "unblock": "Ubbi",
+    "chat_closed": "Mënatoo bind ci waxtaan bii.",
+    "report_user": "Xamle",
+    "report_user_question": "Lu tax ngay xamle {{name}} ? Dinañu ko tëj itam.",
+    "report_user_scam": "Nax",
+    "report_user_harassment": "Sonal walla saaga",
+    "report_user_inappropriate": "Lu ñaaw lool",
+    "report_user_done": "Jërëjëf. Sunu ekip dina seet xamle bii, te tëj nanu {{name}}."
   }
 }

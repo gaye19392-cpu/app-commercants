@@ -103,6 +103,9 @@ class ConversationOut(BaseModel):
     last_message: str | None
     last_message_at: datetime | None
     unread: bool
+    # Blocage : par moi (je peux débloquer) ou par l'autre (je ne peux plus écrire).
+    blocked_by_me: bool = False
+    can_write: bool = True
 
 
 class MessageIn(Strict):
@@ -159,3 +162,9 @@ class OrdersOut(BaseModel):
 
 class ReportIn(Strict):
     reason: Literal["scam", "forbidden", "wrong_info", "other"]
+
+
+class UserReportIn(Strict):
+    reason: Literal["scam", "harassment", "inappropriate", "other"]
+    # Signaler bloque aussi la personne, sauf si l'utilisateur décoche la case.
+    block: bool = True

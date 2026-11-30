@@ -33,6 +33,8 @@ from app.models.marketplace import (
     ListingReport,
     Message,
     Order,
+    UserBlock,
+    UserReport,
 )
 from app.models.payments import OnlinePayment
 
@@ -59,6 +61,8 @@ __all__ = [
     "Order",
     "Message",
     "ListingReport",
+    "UserBlock",
+    "UserReport",
     "ListingPhoto",
     "Listing",
     "Conversation",

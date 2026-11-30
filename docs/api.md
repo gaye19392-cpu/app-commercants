@@ -148,6 +148,8 @@ Toutes les routes sont sous `/marketplace` et demandent la connexion, sauf la le
 | GET | `/marketplace/conversations/{id}?after=` | Messages (200 au plus) ; marque la discussion comme lue. |
 | POST | `/marketplace/conversations/{id}/messages` | `{"id", "body"}` (1 000 caractères au plus, idempotent, 30 par minute). |
 | POST | `/marketplace/conversations/{id}/share-phone` | Rend mon numéro visible par l'autre personne de cette discussion seulement. |
+| POST / DELETE | `/marketplace/conversations/{id}/block` | Bloquer / débloquer l'autre personne. Bloqué dans un sens ou dans l'autre : `403 blocked` pour les messages et les nouvelles discussions, `409 listing_unavailable` pour les commandes, numéro partagé masqué. Ses annonces disparaissent de `GET /marketplace/listings` pour celui qui bloque. La discussion renvoie `blocked_by_me` et `can_write`. |
+| POST | `/marketplace/conversations/{id}/report` | `{"reason": "scam" \| "harassment" \| "inappropriate" \| "other", "block": true}` : signalement enregistré dans `user_reports` (un par personne signalée), et blocage sauf `block: false`. |
 | POST | `/marketplace/listings/{id}/orders` | `{"id", "payment_method": "cash_on_delivery", "delivery_address", "phone"}` (201, idempotent). Prix et livraison figés. `online` : `409 online_payment_unavailable`. |
 | GET | `/marketplace/orders` | `{"bought": [...], "sold": [...]}` |
 | POST | `/marketplace/orders/{id}/status` | Vendeur : `pending` → `confirmed` ou `cancelled`, `confirmed` → `completed` (l'annonce passe « vendue ») ou `cancelled`. Acheteur : `pending` → `cancelled`. Sinon `409 invalid_transition`. |

@@ -151,7 +151,12 @@ export type Conversation = {
   last_message: string | null;
   last_message_at: string | null;
   unread: boolean;
+  /** J'ai bloqué cette personne (je peux la débloquer). */
+  blocked_by_me: boolean;
+  /** Faux si l'un des deux a bloqué l'autre. */
+  can_write: boolean;
 };
+export type UserReportReason = "scam" | "harassment" | "inappropriate" | "other";
 export type ChatMessage = { id: string; mine: boolean; body: string; created_at: string };
 export type Thread = { conversation: Conversation; messages: ChatMessage[] };
 export type OrderStatus = "unpaid" | "pending" | "confirmed" | "completed" | "cancelled";

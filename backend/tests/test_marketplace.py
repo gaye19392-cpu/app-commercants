@@ -207,3 +207,100 @@ async def test_three_reports_hide_listing(app: Any) -> None:
         assert (await seller.get(f"/marketplace/listings/{listing_id}")).json()[
             "status"
         ] == "removed"
+
+
+async def test_block_stops_messages_orders_and_hides_listings(app: Any) -> None:
+    async with (
+        user(app, phone=True) as seller,
+        user(app, phone=True, name="Fatou Sarr") as buyer,
+    ):
+        listing_id = await publish(seller)
+        conv = (await buyer.post(f"/marketplace/listings/{listing_id}/conversation")).json()
+        conv_url = f"/marketplace/conversations/{conv['id']}"
+        assert conv["can_write"] is True and conv["blocked_by_me"] is False
+        await seller.post(f"{conv_url}/share-phone")
+
+        blocked = (await buyer.post(f"{conv_url}/block")).json()
+        assert blocked["blocked_by_me"] is True and blocked["can_write"] is False
+        assert blocked["other_phone"] is None  # plus de numéro partagé visible
+
+        # Ni l'un ni l'autre ne peut plus écrire.
+        for c in (buyer, seller):
+            r = await c.post(
+                f"{conv_url}/messages", json={"id": str(uuid.uuid4()), "body": "Bonjour"}
+            )
+            assert r.status_code == 403 and r.json()["error"]["code"] == "blocked"
+        seen = (await seller.get(conv_url)).json()["conversation"]
+        assert seen["can_write"] is False and seen["blocked_by_me"] is False
+
+        # Les annonces du vendeur bloqué disparaissent pour l'acheteur, pas pour les autres.
+        ids = [i["id"] for i in (await buyer.get("/marketplace/listings")).json()["items"]]
+        assert listing_id not in ids
+        async with user(app, name="Moussa") as other:
+            ids = [i["id"] for i in (await other.get("/marketplace/listings")).json()["items"]]
+            assert listing_id in ids
+
+        order = {
+            "id": str(uuid.uuid4()),
+            "payment_method": "cash_on_delivery",
+            "delivery_address": "Parcelles, unité 15",
+            "phone": "+221 76 000 00 00",
+        }
+        r = await buyer.post(f"/marketplace/listings/{listing_id}/orders", json=order)
+        assert r.json()["error"]["code"] == "listing_unavailable"
+
+        # Le vendeur ne peut pas ouvrir de nouvelle discussion avec l'acheteur non plus.
+        other_listing = await publish(buyer)
+        r = await seller.post(f"/marketplace/listings/{other_listing}/conversation")
+        assert r.status_code == 403
+
+        # Débloquer rétablit l'échange.
+        unblocked = (await buyer.delete(f"{conv_url}/block")).json()
+        assert unblocked["can_write"] is True and unblocked["blocked_by_me"] is False
+        r = await seller.post(f"{conv_url}/messages", json={"id": str(uuid.uuid4()), "body": "Ok"})
+        assert r.status_code == 201
+
+
+async def test_report_user_records_and_blocks(app: Any) -> None:
+    from sqlalchemy import select
+
+    from app.db.session import get_sessionmaker
+    from app.models import UserBlock, UserReport
+
+    async with (
+        user(app, phone=True) as seller,
+        user(app, phone=True, name="Fatou Sarr") as buyer,
+    ):
+        listing_id = await publish(seller)
+        conv = (await buyer.post(f"/marketplace/listings/{listing_id}/conversation")).json()
+        url = f"/marketplace/conversations/{conv['id']}/report"
+
+        assert (await seller.post(url, json={"reason": "spam"})).status_code == 422
+        r = await seller.post(url, json={"reason": "harassment"})
+        assert r.status_code == 200 and r.json()["blocked_by_me"] is True
+        # Deux fois : un seul signalement enregistré.
+        assert (await seller.post(url, json={"reason": "scam"})).status_code == 200
+
+        async with get_sessionmaker()() as session:
+            reports = list(
+                await session.scalars(
+                    select(UserReport).where(UserReport.conversation_id == uuid.UUID(conv["id"]))
+                )
+            )
+            assert len(reports) == 1 and reports[0].reason == "harassment"
+            block = await session.scalar(
+                select(UserBlock).where(UserBlock.blocked_id == reports[0].reported_id)
+            )
+            assert block is not None
+
+        # Signaler sans bloquer.
+        async with user(app, name="Moussa") as third:
+            conv2 = (await third.post(f"/marketplace/listings/{listing_id}/conversation")).json()
+            r = await seller.post(
+                f"/marketplace/conversations/{conv2['id']}/report",
+                json={"reason": "inappropriate", "block": False},
+            )
+            assert r.json()["blocked_by_me"] is False and r.json()["can_write"] is True
+
+    async with user(app, name="Intrus") as stranger:
+        assert (await stranger.post(url, json={"reason": "other"})).status_code == 404

@@ -900,6 +900,18 @@
     "pay_now": "Payer maintenant · {{total}}",
     "total_line_online": "Total {{total}} (dont livraison {{fee}}) · en ligne",
     "pay_both_hint": "Paiement en ligne ou à la livraison",
-    "pay_online_hint": "Paiement en ligne"
+    "pay_online_hint": "Paiement en ligne",
+    "block": "Bloquer",
+    "block_title": "Bloquer {{name}} ?",
+    "block_question": "Vous ne recevrez plus ses messages ni ses commandes, et ses annonces seront masquées. Vous pourrez la débloquer depuis cette discussion.",
+    "blocked_banner": "Vous avez bloqué {{name}}.",
+    "unblock": "Débloquer",
+    "chat_closed": "Vous ne pouvez plus écrire dans cette discussion.",
+    "report_user": "Signaler",
+    "report_user_question": "Pourquoi signalez-vous {{name}} ? La personne sera aussi bloquée.",
+    "report_user_scam": "Arnaque",
+    "report_user_harassment": "Harcèlement ou insultes",
+    "report_user_inappropriate": "Contenu choquant",
+    "report_user_done": "Merci. Notre équipe va examiner ce signalement, et {{name}} est bloqué(e)."
   }
 }

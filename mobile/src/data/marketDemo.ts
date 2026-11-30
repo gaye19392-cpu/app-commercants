@@ -55,6 +55,8 @@ state.conversations.push({
   last_message: "Bonjour ! Oui, il est disponible. Je peux vous livrer demain à Dakar.",
   last_message_at: ago(30),
   unread: true,
+  blocked_by_me: false,
+  can_write: true,
   messages: [
     { id: "x1", mine: true, body: "Bonjour Awa, le sac est-il encore disponible ?", created_at: ago(40) },
     { id: "x2", mine: false, body: "Bonjour ! Oui, il est disponible. Je peux vous livrer demain à Dakar.", created_at: ago(30) },
@@ -121,7 +123,7 @@ export const demoMarket = {
     let conv = state.conversations.find((c) => c.listing.id === listingId);
     if (!conv) {
       const l = state.listings.find((x) => x.id === listingId)!;
-      conv = { id: newId(), listing: card(l), my_role: "buyer", other_name: l.sellerName, other_phone: null, my_phone_shared: false, last_message: null, last_message_at: null, unread: false, messages: [] };
+      conv = { id: newId(), listing: card(l), my_role: "buyer", other_name: l.sellerName, other_phone: null, my_phone_shared: false, last_message: null, last_message_at: null, unread: false, blocked_by_me: false, can_write: true, messages: [] };
       state.conversations.unshift(conv);
     }
     return conv;
@@ -141,6 +143,19 @@ export const demoMarket = {
     conv.last_message = message.body;
     conv.last_message_at = out.created_at;
     return out;
+  },
+  async block(conversationId: string): Promise<Conversation> {
+    const conv = state.conversations.find((c) => c.id === conversationId)!;
+    Object.assign(conv, { blocked_by_me: true, can_write: false });
+    return { ...conv };
+  },
+  async unblock(conversationId: string): Promise<Conversation> {
+    const conv = state.conversations.find((c) => c.id === conversationId)!;
+    Object.assign(conv, { blocked_by_me: false, can_write: true });
+    return { ...conv };
+  },
+  async reportUser(conversationId: string, _reason: string, block = true): Promise<Conversation> {
+    return block ? this.block(conversationId) : { ...state.conversations.find((c) => c.id === conversationId)! };
   },
   async sharePhone(conversationId: string): Promise<Conversation> {
     const conv = state.conversations.find((c) => c.id === conversationId)!;

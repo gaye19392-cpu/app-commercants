@@ -30,6 +30,7 @@ from app.schemas.marketplace import (
     ReportIn,
     StatusIn,
     ThreadOut,
+    UserReportIn,
 )
 from app.services import marketplace as svc
 
@@ -75,7 +76,7 @@ async def browse(
     city: Annotated[str | None, Query(max_length=60)] = None,
     before: datetime | None = None,
 ) -> ListingPage:
-    return await svc.browse(session, q=q, category=category, city=city, before=before)
+    return await svc.browse(session, viewer=user, q=q, category=category, city=city, before=before)
 
 
 @router.get("/listings/{listing_id}", response_model=ListingOut, summary="Détail d'une annonce")
@@ -178,6 +179,43 @@ async def share_phone(
     conv_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> ConversationOut:
     out = await svc.share_phone(session, user, conv_id)
+    await session.commit()
+    return out
+
+
+@router.post(
+    "/conversations/{conv_id}/block",
+    response_model=ConversationOut,
+    summary="Bloquer cette personne",
+)
+async def block_user(conv_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> ConversationOut:
+    out = await svc.block(session, user, conv_id)
+    await session.commit()
+    return out
+
+
+@router.delete(
+    "/conversations/{conv_id}/block",
+    response_model=ConversationOut,
+    summary="Débloquer cette personne",
+)
+async def unblock_user(
+    conv_id: uuid.UUID, user: CurrentUser, session: SessionDep
+) -> ConversationOut:
+    out = await svc.unblock(session, user, conv_id)
+    await session.commit()
+    return out
+
+
+@router.post(
+    "/conversations/{conv_id}/report",
+    response_model=ConversationOut,
+    summary="Signaler cette personne (et la bloquer)",
+)
+async def report_user(
+    conv_id: uuid.UUID, data: UserReportIn, user: CurrentUser, session: SessionDep
+) -> ConversationOut:
+    out = await svc.report_user(session, user, conv_id, data.reason, also_block=data.block)
     await session.commit()
     return out
 

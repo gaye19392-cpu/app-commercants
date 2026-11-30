@@ -6,6 +6,7 @@ import type {
   AccountDeleted,
   ChatMessage,
   Conversation,
+  UserReportReason,
   ListingDetail,
   ListingInput,
   ListingPage,
@@ -135,6 +136,12 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
         request<ChatMessage>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/messages`, message),
       sharePhone: (conversationId: string) =>
         request<Conversation>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/share-phone`),
+      block: (conversationId: string) =>
+        request<Conversation>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/block`),
+      unblock: (conversationId: string) =>
+        request<Conversation>("DELETE", `/marketplace/conversations/${encodeURIComponent(conversationId)}/block`),
+      reportUser: (conversationId: string, reason: UserReportReason, block = true) =>
+        request<Conversation>("POST", `/marketplace/conversations/${encodeURIComponent(conversationId)}/report`, { reason, block }),
       order: (listingId: string, input: OrderInput) =>
         request<MarketOrder>("POST", `/marketplace/listings/${encodeURIComponent(listingId)}/orders`, input),
       orders: () => request<{ bought: MarketOrder[]; sold: MarketOrder[] }>("GET", "/marketplace/orders"),

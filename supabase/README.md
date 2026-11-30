@@ -19,6 +19,14 @@ Le script est dans une transaction : en cas d'erreur, rien n'est créé et on pe
 
 Le script est dans une transaction : en cas d'erreur, rien n'est créé.
 
+## Ajouter le blocage et le signalement des personnes (0006)
+
+Pour une base déjà en version 0005 (paiements en ligne installés) :
+
+1. Supabase → **SQL Editor** → **New query**.
+2. Collez tout le contenu de `migration_0006_moderation.sql`, puis cliquez sur **Run**.
+3. Vérifiez dans **Database → Tables** : `user_blocks` et `user_reports` apparaissent, et `alembic_version` contient `0006`.
+
 ## Migrations suivantes
 
 Elles peuvent aussi s'appliquer avec `uv run alembic upgrade head` depuis le dossier `backend`, avec `DATABASE_URL` pointant vers Supabase.

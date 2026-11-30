@@ -5,14 +5,17 @@ Règles de confiance :
   explicitement dans une discussion, ou le donne dans une commande ;
 - publier demande d'accepter les règles (produit légal et autorisé) ;
 - trois signalements de personnes différentes retirent l'annonce en attendant une vérification ;
+- chacun peut bloquer ou signaler une personne depuis une discussion : plus de messages ni de
+  commandes entre les deux, et ses annonces disparaissent de l'exploration ;
 - le paiement en ligne n'est pas encore branché : seules les commandes « à la livraison »
   sont acceptées.
 """
 
+import logging
 import uuid
 from datetime import UTC, datetime
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -27,6 +30,8 @@ from app.models import (
     Order,
     Shop,
     User,
+    UserBlock,
+    UserReport,
 )
 from app.schemas.marketplace import (
     ConversationOut,
@@ -48,6 +53,8 @@ PHOTO_MAX_BYTES = 300 * 1024
 PHOTOS_PER_USER = 200
 REPORTS_TO_HIDE = 3
 PAGE_SIZE = 20
+
+logger = logging.getLogger("app.marketplace")
 
 
 def photo_url(photo_id: uuid.UUID) -> str:
@@ -215,6 +222,7 @@ async def set_status(
 async def browse(
     session: AsyncSession,
     *,
+    viewer: User | None = None,
     q: str | None,
     category: str | None,
     city: str | None,
@@ -222,6 +230,13 @@ async def browse(
     limit: int = PAGE_SIZE,
 ) -> ListingPage:
     conditions = [Listing.status == "active"]
+    if viewer is not None:
+        # Les annonces des personnes que j'ai bloquées ne s'affichent plus.
+        conditions.append(
+            Listing.seller_id.not_in(
+                select(UserBlock.blocked_id).where(UserBlock.blocker_id == viewer.id)
+            )
+        )
     if q:
         pattern = f"%{q.strip()[:60].replace('%', '').replace('_', '')}%"
         conditions.append(or_(Listing.title.ilike(pattern), Listing.description.ilike(pattern)))
@@ -301,6 +316,30 @@ async def report(session: AsyncSession, user: User, listing_id: uuid.UUID, reaso
     await session.flush()
 
 
+# ---------------------------------------------------------------- Blocages
+
+
+async def blocks_between(
+    session: AsyncSession, me: uuid.UUID, other: uuid.UUID
+) -> tuple[bool, bool]:
+    """(je l'ai bloqué, il m'a bloqué)."""
+    rows = set(
+        await session.execute(
+            select(UserBlock.blocker_id).where(
+                or_(
+                    and_(UserBlock.blocker_id == me, UserBlock.blocked_id == other),
+                    and_(UserBlock.blocker_id == other, UserBlock.blocked_id == me),
+                )
+            )
+        )
+    )
+    blockers = {r[0] for r in rows}
+    return me in blockers, other in blockers
+
+
+BLOCKED = AppError(403, "blocked", "Vous ne pouvez plus échanger avec cette personne.")
+
+
 # ---------------------------------------------------------------- Discussions
 
 
@@ -326,8 +365,9 @@ async def _conversation_out(
     unread = bool(
         last and last.sender_id != user.id and (my_read is None or last.created_at > my_read)
     )
+    blocked_by_me, blocked_me = await blocks_between(session, user.id, other_id)
     other_phone = None
-    if other_shared:
+    if other_shared and not (blocked_by_me or blocked_me):
         other_phone = await session.scalar(select(User.phone).where(User.id == other_id))
     return ConversationOut(
         id=conv.id,
@@ -339,6 +379,8 @@ async def _conversation_out(
         last_message=last.body[:120] if last else None,
         last_message_at=last.created_at if last else None,
         unread=unread,
+        blocked_by_me=blocked_by_me,
+        can_write=not (blocked_by_me or blocked_me),
     )
 
 
@@ -357,6 +399,13 @@ async def open_conversation(
         raise not_found("annonce")
     if listing.seller_id == user.id:
         raise AppError(409, "own_listing", "C'est votre propre annonce.")
+    existing = await session.scalar(
+        select(Conversation).where(
+            Conversation.listing_id == listing_id, Conversation.buyer_id == user.id
+        )
+    )
+    if existing is None and any(await blocks_between(session, user.id, listing.seller_id)):
+        raise BLOCKED
     await session.execute(
         insert(Conversation)
         .values(
@@ -410,7 +459,10 @@ async def send_message(
     session: AsyncSession, user: User, conv_id: uuid.UUID, message_id: uuid.UUID, body: str
 ) -> MessageOut:
     conv = await _my_conversation(session, user, conv_id)
+    other_id = conv.seller_id if _role(conv, user) == "buyer" else conv.buyer_id
     existing = await session.get(Message, message_id)
+    if existing is None and any(await blocks_between(session, user.id, other_id)):
+        raise BLOCKED
     if existing is not None:
         if existing.conversation_id != conv.id or existing.sender_id != user.id:
             raise AppError(409, "id_conflict", "Identifiant déjà utilisé.")
@@ -448,6 +500,66 @@ async def share_phone(session: AsyncSession, user: User, conv_id: uuid.UUID) -> 
     else:
         conv.seller_phone_shared = True
     await session.flush()
+    return await _conversation_out(session, conv, user)
+
+
+def _other(conv: Conversation, user: User) -> uuid.UUID:
+    return conv.seller_id if _role(conv, user) == "buyer" else conv.buyer_id
+
+
+async def _block(session: AsyncSession, blocker: uuid.UUID, blocked: uuid.UUID) -> None:
+    await session.execute(
+        insert(UserBlock)
+        .values(blocker_id=blocker, blocked_id=blocked)
+        .on_conflict_do_nothing(index_elements=["blocker_id", "blocked_id"])
+    )
+
+
+async def block(session: AsyncSession, user: User, conv_id: uuid.UUID) -> ConversationOut:
+    conv = await _my_conversation(session, user, conv_id)
+    await _block(session, user.id, _other(conv, user))
+    await session.flush()
+    return await _conversation_out(session, conv, user)
+
+
+async def unblock(session: AsyncSession, user: User, conv_id: uuid.UUID) -> ConversationOut:
+    conv = await _my_conversation(session, user, conv_id)
+    await session.execute(
+        delete(UserBlock).where(
+            UserBlock.blocker_id == user.id, UserBlock.blocked_id == _other(conv, user)
+        )
+    )
+    await session.flush()
+    return await _conversation_out(session, conv, user)
+
+
+async def report_user(
+    session: AsyncSession, user: User, conv_id: uuid.UUID, reason: str, *, also_block: bool
+) -> ConversationOut:
+    """Signalement examiné par l'équipe (table user_reports) ; bloque aussi par défaut."""
+    conv = await _my_conversation(session, user, conv_id)
+    other = _other(conv, user)
+    await session.execute(
+        insert(UserReport)
+        .values(
+            id=uuid.uuid4(),
+            reporter_id=user.id,
+            reported_id=other,
+            conversation_id=conv.id,
+            reason=reason,
+        )
+        .on_conflict_do_nothing(index_elements=["reporter_id", "reported_id"])
+    )
+    if also_block:
+        await _block(session, user.id, other)
+    await session.flush()
+    total = await session.scalar(
+        select(func.count()).select_from(UserReport).where(UserReport.reported_id == other)
+    )
+    logger.warning(
+        "user_reported",
+        extra={"reported_id": str(other), "reason": reason, "reports": total or 0},
+    )
     return await _conversation_out(session, conv, user)
 
 
@@ -499,6 +611,8 @@ async def place_order(
         raise AppError(409, "listing_unavailable", "Cette annonce n'est plus disponible.")
     if listing.seller_id == user.id:
         raise AppError(409, "own_listing", "C'est votre propre annonce.")
+    if any(await blocks_between(session, user.id, listing.seller_id)):
+        raise AppError(409, "listing_unavailable", "Cette annonce n'est plus disponible.")
     online = data.payment_method == "online"
     if online:
         payments.provider_or_error()  # 409 online_payment_unavailable si pas configuré
