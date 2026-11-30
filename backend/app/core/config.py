@@ -50,10 +50,25 @@ class Settings(BaseSettings):
     rate_limit_public: str = "60/minute"
 
     # Rappels SMS (Phase 4). "log" : écrit le SMS dans les journaux sans l'envoyer (dév.).
-    sms_provider: str = "log"  # log | twilio
+    sms_provider: str = "log"  # log | twilio | orange
     twilio_account_sid: str | None = None
     twilio_auth_token: str | None = None
     twilio_messaging_service_sid: str | None = None
+    # API SMS d'Orange (developer.orange.com). Clés dans Render uniquement.
+    orange_client_id: str | None = None
+    orange_client_secret: str | None = None
+    # Adresse d'envoi du pays du contrat (Sénégal : tel:+2210000).
+    orange_sms_sender: str = "tel:+2210000"
+    # Nom d'expéditeur (ex. « MonCommerce ») : seulement après validation par Orange.
+    orange_sms_sender_name: str | None = None
+
+    # Hook « Send SMS » de Supabase Auth : Supabase appelle l'API pour envoyer le code de
+    # connexion, et l'API l'envoie avec SMS_PROVIDER. Secret affiché par Supabase
+    # (« v1,whsec_… »), dans Render uniquement.
+    supabase_sms_hook_secret: str | None = None
+    # Seuls ces indicatifs reçoivent un code (protection contre la fraude aux SMS
+    # internationaux surtaxés).
+    sms_allowed_prefixes: list[str] = ["+221"]
     # Délai minimal entre deux rappels automatiques pour la même dette.
     reminder_interval_days: int = 3
 

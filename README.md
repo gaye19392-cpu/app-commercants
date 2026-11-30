@@ -23,6 +23,7 @@ Application mobile Android et iOS : ventes, dépenses, bénéfice, carnet de det
 | + | Traduction wolof des 797 textes (à faire relire) : [docs/wolof.md](docs/wolof.md) | ✅ première version |
 | + | Notifications push (messages, commandes, paiements) : [docs/notifications.md](docs/notifications.md) | ✅ terminé |
 | + | Paiement en ligne PayTech (Wave, Orange Money, Free Money, carte) : [docs/paiement.md](docs/paiement.md) | ✅ code prêt, clés PayTech à ajouter dans Render |
+| + | Vrais SMS de connexion avec l'API SMS d'Orange (hook Supabase) : [docs/sms.md](docs/sms.md) | ✅ code prêt, clés Orange à ajouter dans Render |
 
 **Mettre en ligne et tester sur un téléphone : [docs/deploiement.md](docs/deploiement.md).** Publier sur les stores : [docs/publication.md](docs/publication.md). Audit de sécurité : [docs/securite.md](docs/securite.md).
 

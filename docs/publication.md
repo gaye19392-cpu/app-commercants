@@ -7,7 +7,7 @@
 | Compte Google Play Console | play.google.com/console | 25 $ une seule fois |
 | Compte Apple Developer | developer.apple.com/programs | 99 $ par an |
 | Les 3 actions « élevées » de [securite.md](securite.md) | Supabase et Render | — |
-| Un vrai fournisseur de SMS (Twilio…) | Supabase › Authentication › Phone | quelques centimes par SMS |
+| Un vrai fournisseur de SMS (Orange, voir [sms.md](sms.md)) | developer.orange.com, Supabase › Authentication › Hooks, Render | quelques centimes par SMS |
 
 Pages publiques déjà en ligne (à indiquer dans les formulaires des stores) :
 - Politique de confidentialité : `https://mon-commerce-api.onrender.com/confidentialite`

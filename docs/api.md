@@ -119,6 +119,12 @@ Pages publiques : `/confidentialite`, `/suppression-compte`, et `/health/db` (é
 | GET | `/payments/{id}` | État du paiement : `pending`, `completed`, `cancelled`, `failed`. Le premium s'active, ou la commande passe à `pending`, dès `completed`. |
 | POST | `/payments/paytech/ipn` | Notification de PayTech (formulaire, signature `hmac_compute` = HMAC-SHA256(API_SECRET, « prix\|référence\|API_KEY ») vérifiée ; montant contrôlé en production). |
 | POST | `/payments/paydunya/ipn` | Notification de PayDunya (hash SHA-512 vérifié, puis état redemandé à PayDunya). Actif seulement si PayDunya est le prestataire configuré. |
+
+## Hook SMS de Supabase
+
+| Méthode | Chemin | Rôle |
+|---|---|---|
+| POST | `/hooks/send-sms` | Appelé par Supabase Auth pour envoyer le code de connexion (`{"user": {"phone"}, "sms": {"otp"}}`). Signature Standard Webhooks vérifiée (`SUPABASE_SMS_HOOK_SECRET`, 5 min de tolérance), indicatif limité à `SMS_ALLOWED_PREFIXES`, envoi par `SMS_PROVIDER` (Orange). Réponse `{}` ou `{"error": {"http_code", "message"}}`. Voir [sms.md](sms.md). |
 | GET | `/paiement/retour`, `/paiement/annule` | Pages où le prestataire renvoie le client (`?payment=` ou `?token=`), avec un bouton pour revenir dans l'application. |
 
 Commande du marketplace avec `"payment_method": "online"` : la commande est créée en `unpaid` avec `checkout_url` et `payment_id` ; le vendeur ne la voit qu'une fois payée (`paid_online: true`, état `pending`). Un paiement annulé ou refusé annule la commande. Erreurs : `409 online_payment_unavailable` (pas de clés), `409 payment_not_accepted` (le vendeur ne l'accepte pas), `502 payment_provider_error`.

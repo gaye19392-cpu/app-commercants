@@ -145,5 +145,5 @@ Notez ce qui ne marche pas : faites une capture d'écran et indiquez le numéro 
 ### Ce qui ne marchera pas encore, et c'est normal
 
 - **Google et Apple** : leur configuration demande Google Cloud et un compte Apple Developer (voir [connexion-google-apple.md](connexion-google-apple.md)). Utilisez le numéro de test.
-- **Les vrais SMS** (code de connexion pour un vrai numéro, rappels de dettes) : il faut un fournisseur de SMS payant.
+- **Les vrais SMS** (code de connexion pour un vrai numéro, rappels de dettes) : il faut brancher l'API SMS d'Orange, voir [sms.md](sms.md).
 - **Les rappels automatiques** : le worker n'est pas déployé, car c'est un service payant chez Render. Le passage « en retard » se fait quand même sur le téléphone.

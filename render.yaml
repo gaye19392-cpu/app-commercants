@@ -51,7 +51,15 @@ services:
         sync: false
       - key: PAYDUNYA_MODE
         value: test
+      # SMS (codes de connexion via le hook Supabase, rappels de dettes) : API SMS d'Orange.
+      # Voir docs/sms.md.
       - key: SMS_PROVIDER
-        value: log
+        value: orange
+      - key: ORANGE_CLIENT_ID
+        sync: false
+      - key: ORANGE_CLIENT_SECRET
+        sync: false
+      - key: SUPABASE_SMS_HOOK_SECRET
+        sync: false
       - key: RATE_LIMIT_STORAGE_URI
         value: memory://

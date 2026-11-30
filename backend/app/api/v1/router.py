@@ -2,6 +2,7 @@ from fastapi import APIRouter
 
 from app.api.v1 import (
     group_orders,
+    hooks,
     marketplace,
     me,
     payments,
@@ -23,3 +24,4 @@ api_router.include_router(group_orders.router)
 api_router.include_router(marketplace.router)
 api_router.include_router(marketplace.photos)
 api_router.include_router(payments.router)
+api_router.include_router(hooks.router)
