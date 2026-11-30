@@ -73,7 +73,9 @@ Fermez puis rouvrez PowerShell, puis vérifiez : `node --version`, `ffmpeg -vers
 
 **La police Inter** (celle de l'application) : téléchargez-la sur https://rsms.me/inter/, ouvrez le dossier, sélectionnez les fichiers `.ttf`, clic droit, **Installer pour tous les utilisateurs**.
 
-**After Effects** est un logiciel payant d'Adobe (abonnement Creative Cloud, essai gratuit de 7 jours) :
+**LottieFiles Creator** (gratuit, dans le navigateur) remplace After Effects pour les animations de l'application. Adobe ne vend pas directement ses abonnements au Sénégal (« Vous ne pouvez pas effectuer cet achat dans votre pays ») : seule la voie des revendeurs agréés est possible.
+
+**After Effects** (facultatif) est un logiciel payant d'Adobe (abonnement Creative Cloud, essai gratuit de 7 jours, achat via un revendeur au Sénégal) :
 1. Installez **Creative Cloud** depuis https://www.adobe.com/fr/creativecloud.html, puis **After Effects** depuis Creative Cloud.
 2. Installez **Bodymovin** (export Lottie) : dans Creative Cloud, onglet **Stock et Marketplace**, puis **Plug-ins**, cherchez « Bodymovin » et installez-le. Ou bien le plug-in **LottieFiles for After Effects**, qui fait la même chose.
 3. Dans After Effects : **Modifier › Préférences › Scripts et expressions**, cochez **Autoriser les scripts à écrire des fichiers et à accéder au réseau** (Bodymovin en a besoin).
@@ -88,6 +90,14 @@ Fermez puis rouvrez PowerShell, puis vérifiez : `node --version`, `ffmpeg -vers
 3. Enregistrez le projet dans `design/motion/after-effects/projects/MonCommerce.aep`.
 4. Pour les couleurs dans Illustrator ou Photoshop : **Nuanciers › Ouvrir la bibliothèque de nuances › Autre bibliothèque** → `design/motion/brand/MonCommerce.ase`.
 
+## Créer une animation avec LottieFiles Creator (recommandé)
+
+1. Sur https://lottiefiles.com, **Create › Lottie Creator › New file**. Scène **512 × 512**, **60 images/s**, **1,2 s**.
+2. Couleurs de la marque : vert `#1B7F4C`, blanc `#FFFFFF` (les autres sont dans `brand/motion-tokens.json`).
+3. Dessinez et animez à la main, ou demandez-le au **Copilot** (onglet à droite). Exemple de demande pour le succès : un disque vert qui grossit de 0 à 100 % avec un léger rebond (images 0 à 24), puis une coche blanche qui se dessine par *trim path* (images 20 à 50).
+4. **Export › Lottie JSON**, nommé `success.json` ou `badge.json`, dans `mobile/assets/animations/`.
+5. Le code n'a pas à changer. Évitez les fonctions marquées d'une couronne (payantes).
+
 ## Remplacer une animation de l'application par une version After Effects
 
 1. Animez `MC_Succes` (ou `MC_Badge`) dans After Effects. Restez en **calques de forme**, et n'utilisez ni effets, ni flous, ni expressions : ils ne passent pas en Lottie.
@@ -95,7 +105,7 @@ Fermez puis rouvrez PowerShell, puis vérifiez : `node --version`, `ffmpeg -vers
 3. Dans les réglages de Bodymovin : **Standard**, *Glyphs* décoché, *Include in json* coché pour les images (évitez les images si possible).
 4. Le code n'a pas à changer : l'application lit le fichier du même nom. Gardez une taille de 512×512 et une durée d'environ 1,2 s.
 
-⚠️ Après un export Bodymovin, ne relancez pas `npm run motion` : il régénérerait les animations simples par-dessus votre export. Pour garder les deux, changez de nom (par exemple `success-ae.json`) et dites-le-moi pour que je l'ajoute dans `mobile/src/components/Motion.tsx`.
+Une animation faite à la main (LottieFiles Creator ou Bodymovin) n'est jamais écrasée par `npm run motion` ou `npm run lottie` : seuls les fichiers générés par le script (marqués `"meta": {"g": "mon-commerce/build-lottie"}`) sont régénérés. Pour revenir à la version générée : `npm run lottie -- --force`.
 
 ## Les skills vidéo de Melvynx (motion design des vidéos courtes)
 

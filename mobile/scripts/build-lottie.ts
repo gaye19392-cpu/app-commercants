@@ -4,10 +4,12 @@
  * Usage : npm run lottie
  *
  * Ces fichiers sont des points de départ : un motion designer peut les remplacer par un
- * export After Effects (Bodymovin) du même nom, sans toucher au code (voir
- * design/motion/README.md).
+ * export LottieFiles Creator ou After Effects (Bodymovin) du même nom, sans toucher au code
+ * (voir design/motion/README.md). Un fichier remplacé à la main n'est jamais écrasé : seuls
+ * les fichiers marqués `meta.g = GENERATOR` sont régénérés. `npm run lottie -- --force`
+ * réécrit tout.
  */
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 import { tokens } from "../src/theme/tokens";
@@ -45,8 +47,10 @@ function layer(ind: number, nm: string, shapes: unknown[], ks: ReturnType<typeof
   return { ddd: 0, ind, ty: 4, nm, sr: 1, ks, ao: 0, shapes, ip, op, st: 0, bm: 0 };
 }
 
+const GENERATOR = "mon-commerce/build-lottie";
+
 function lottie(nm: string, durationMs: number, layers: unknown[]) {
-  return { v: "5.12.0", fr: FPS, ip: 0, op: frames(durationMs), w: SIZE, h: SIZE, nm, ddd: 0, assets: [], layers };
+  return { v: "5.12.0", meta: { g: GENERATOR }, fr: FPS, ip: 0, op: frames(durationMs), w: SIZE, h: SIZE, nm, ddd: 0, assets: [], layers };
 }
 
 const { color, motion } = tokens;
@@ -145,7 +149,24 @@ function badge() {
 }
 
 const out = resolve(import.meta.dirname, "../assets/animations");
+const force = process.argv.includes("--force");
+
+/** Vrai si le fichier a été remplacé par une animation faite à la main. */
+function handmade(file: string): boolean {
+  if (!existsSync(file)) return false;
+  try {
+    return (JSON.parse(readFileSync(file, "utf8")) as { meta?: { g?: string } }).meta?.g !== GENERATOR;
+  } catch {
+    return false;
+  }
+}
+
 for (const [name, data] of Object.entries({ success: success(), badge: badge() })) {
-  writeFileSync(resolve(out, `${name}.json`), JSON.stringify(data));
+  const file = resolve(out, `${name}.json`);
+  if (!force && handmade(file)) {
+    console.log(`assets/animations/${name}.json : animation faite à la main, conservée (--force pour la remplacer)`);
+    continue;
+  }
+  writeFileSync(file, JSON.stringify(data));
   console.log(`assets/animations/${name}.json`);
 }
