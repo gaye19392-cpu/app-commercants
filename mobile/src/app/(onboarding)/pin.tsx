@@ -62,7 +62,7 @@ export default function PinScreen() {
         error={mismatch}
         backLabel={t("common.back")}
         onChange={() => setMismatch(false)}
-        onComplete={(pin) => void onComplete(pin)}
+        onComplete={onComplete}
       />
       <ErrorText>{mismatch ? t("pin.mismatch") : null}</ErrorText>
       {!confirming ? (

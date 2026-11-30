@@ -65,7 +65,7 @@ export default function LockScreen() {
         disabled={busy || lockedFor > 0}
         backLabel={t("common.back")}
         onChange={() => setError(null)}
-        onComplete={(pin) => void check(pin)}
+        onComplete={check}
       />
       <ErrorText>{lockedFor > 0 ? t("pin.locked", { seconds: lockedFor }) : error}</ErrorText>
       {biometricsEnabled ? (

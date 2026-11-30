@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen } from "@testing-library/react-native";
 import type { ReactNode } from "react";
 
 import { Button } from "@/components/Button";
@@ -32,7 +32,33 @@ describe("composants du design system", () => {
     await wrap(<PinPad onComplete={onComplete} backLabel="effacer" />);
     for (const k of ["1", "2", "3", "4"]) await fireEvent.press(screen.getByTestId(`numpad-${k}`));
     expect(onComplete).toHaveBeenCalledWith("1234");
+    expect(await screen.findByLabelText("0 / 4")).toBeTruthy();
+  });
+
+  it("PinPad ne perd aucun chiffre quand on tape plus vite qu'un rendu", async () => {
+    const onComplete = jest.fn();
+    await wrap(<PinPad onComplete={onComplete} backLabel="effacer" />);
+    // Les 4 appuis arrivent dans le même lot, sans rendu entre eux.
+    const presses = ["1", "2", "3", "4"].map((k) => screen.getByTestId(`numpad-${k}`).props.onClick as () => void);
+    await act(async () => {
+      for (const press of presses) press();
+    });
+    expect(onComplete).toHaveBeenCalledTimes(1);
+    expect(onComplete).toHaveBeenCalledWith("1234");
+  });
+
+  it("PinPad garde les points pleins et ignore les appuis pendant la vérification", async () => {
+    let done: () => void = () => {};
+    const onComplete = jest.fn(() => new Promise<void>((resolve) => (done = resolve)));
+    await wrap(<PinPad onComplete={onComplete} backLabel="effacer" />);
+    for (const k of ["1", "2", "3", "4"]) await fireEvent.press(screen.getByTestId(`numpad-${k}`));
+    expect(screen.getByLabelText("4 / 4")).toBeTruthy();
+    expect(screen.getByTestId("pin-checking")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("numpad-5"));
+    await act(async () => done());
     expect(screen.getByLabelText("0 / 4")).toBeTruthy();
+    expect(screen.queryByTestId("pin-checking")).toBeNull();
+    expect(onComplete).toHaveBeenCalledTimes(1);
   });
 
   it("Button désactivé n'appelle pas onPress et l'annonce", async () => {
