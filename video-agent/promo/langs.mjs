@@ -15,6 +15,7 @@ export const LANGS = {
     boxes: "boxes.json",
     emph: ["vraiment", "gagné"],
     hookLines: [2, 3, 3, 2, 2],
+    hookSplit: 5,
     cues: {
       logo: { line: 1, off: -0.15 },
       vente: { line: 1, word: "notez", off: -0.2 },
@@ -55,6 +56,12 @@ export const LANGS = {
       langs: ["Français", "Wolof"],
       endSub: "Votre boutique, enfin claire.",
       playSmall: "Bientôt sur",
+      // Version 3 : étiquettes barrées de l'accroche, cartes « verre », interrupteurs.
+      tags: ["Cahier", "Calculatrice", "Mémoire"],
+      amount: "Montant de la vente",
+      debts: "Total à recouvrer",
+      stock: "{n} produits bientôt épuisés",
+      toggles: ["Ventes", "Dettes", "Stock", "Marketplace", "Sans internet"],
     },
   },
   wo: {
@@ -65,6 +72,7 @@ export const LANGS = {
     boxes: "wo-boxes.json",
     emph: ["gañe", "dëgg"],
     hookLines: [2, 2, 4, 3, 2],
+    hookSplit: 4,
     hookSize: 86,
     cues: {
       logo: { line: 1, off: -0.15 },
@@ -106,6 +114,11 @@ export const LANGS = {
       langs: ["Faranse", "Wolof"],
       endSub: "Sa bitig, leer na.",
       playSmall: "Ci kanam tuuti ci",
+      tags: ["Kayit", "Kalkulatris", "Xel"],
+      amount: "Xaalisu njaay mi",
+      debts: "Bor yi ñu war a fey",
+      stock: "{n} produit yu ñëw a jeex",
+      toggles: ["Njaay", "Bor", "Stock", "Marketplace", "Amul internet"],
     },
   },
 };
