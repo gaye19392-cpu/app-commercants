@@ -3,11 +3,16 @@
  * repères de l'animation. Un repère = { line, word?, n?, off? } : début de la phrase `line`
  * (0 à 7, une par ligne du script), ou d'un mot de cette phrase, décalé de `off` secondes.
  */
+const STEPS = ["vente-0", "vente-1", "vente-2", "vente-3", "vente-4", "vente-wave", "vente-om", "vente-ok", "accueil", "dettes", "client", "stock", "marketplace-haut"];
+
 export const LANGS = {
   fr: {
     take: "promo-mon-commerce",
     out: "promo-mon-commerce",
-    screens: { accueil: "01-accueil", vente: "02-vente", dettes: "03-dettes", stock: "04-stock", marketplace: "07-marketplace", last: "10-wolof" },
+    // Étapes de l'application capturées (capture-app.cjs) ; « last » : l'écran qui apparaît en
+    // retournant le téléphone (l'autre langue).
+    screens: { ...Object.fromEntries(STEPS.map((k) => [k, k])), last: "wo-accueil" },
+    boxes: "boxes.json",
     emph: ["vraiment", "gagné"],
     hookLines: [2, 3, 3, 2, 2],
     cues: {
@@ -19,6 +24,8 @@ export const LANGS = {
       market: { line: 5, off: -0.25 },
       offline: { line: 6, off: -0.25 },
       last: { line: 6, word: "français", off: -0.3 },
+      debtsOut: { line: 3, word: "Le" },
+      awaTap: { line: 3, word: "dit" },
       end: { line: 7, off: -0.3 },
       chip0: { line: 1, word: "espèces" },
       chip1: { line: 1, word: "Wave" },
@@ -54,7 +61,8 @@ export const LANGS = {
     take: "promo-mon-commerce-wo",
     out: "promo-mon-commerce-wo",
     // Captures de l'application en wolof (préfixe wo-) ; la dernière, en français, montre les deux langues.
-    screens: { accueil: "wo-01-accueil", vente: "wo-02-vente", dettes: "wo-03-dettes", stock: "wo-04-stock", marketplace: "wo-07-marketplace", last: "01-accueil" },
+    screens: { ...Object.fromEntries(STEPS.map((k) => [k, `wo-${k}`])), last: "accueil" },
+    boxes: "wo-boxes.json",
     emph: ["gañe", "dëgg"],
     hookLines: [2, 2, 4, 3, 2],
     hookSize: 86,
@@ -67,6 +75,8 @@ export const LANGS = {
       market: { line: 5, off: -0.25 },
       offline: { line: 6, off: -0.25 },
       last: { line: 6, word: "faranse", off: -0.4 },
+      debtsOut: { line: 3, word: "Kayitu" },
+      awaTap: { line: 3, word: "wax" },
       end: { line: 7, off: -0.3 },
       chip0: { line: 1, word: "xaalis" },
       chip1: { line: 1, word: "Wave" },

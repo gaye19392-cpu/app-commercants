@@ -41,6 +41,7 @@ const IMG = {
   icon: b64(join(ROOT, "store/google-play/icon-512.png"), "image/png"),
   ...Object.fromEntries(Object.entries(LANG.screens).map(([k, f]) => [k, b64(join(rawDir, `${f}.png`), "image/png")])),
 };
+const BOXES = JSON.parse(readFileSync(join(rawDir, LANG.boxes), "utf8"));
 const WORDS = existsSync(join(TAKE, "words.json"))
   ? JSON.parse(readFileSync(join(TAKE, "words.json"), "utf8"))
   : words(join(TAKE, "voix-timings.json"));
@@ -60,17 +61,17 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font-family:I;font
 #hook span{display:inline-block}
 #logo{position:absolute;left:50%;top:44%;white-space:nowrap;display:flex;flex-direction:column;align-items:center;gap:34px;color:#fff;font-size:92px;letter-spacing:-2px}
 #logo img{width:260px;border-radius:64px;box-shadow:0 30px 80px rgba(0,0,0,.25)}
-#title{position:absolute;left:50%;top:150px;white-space:nowrap;color:#1B7F4C;font-size:70px;letter-spacing:-1.5px}
-#phone{position:absolute;left:50%;top:290px;width:600px;height:1067px;border:16px solid #1F2421;border-radius:76px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.22)}
-#phone img{position:absolute;inset:0;width:100%;height:100%}
-.chip{position:absolute;padding:22px 36px;border-radius:999px;background:#fff;color:#1B7F4C;font-size:44px;box-shadow:0 14px 40px rgba(0,0,0,.18);border:4px solid #1B7F4C}
-#chip0{left:40px;top:560px}#chip1{right:40px;top:700px}#chip2{left:30px;top:860px;background:#E8870E;color:#fff;border-color:#E8870E}#chip3{right:40px;top:1010px}
-#counter{position:absolute;left:50%;top:640px;padding:36px 56px;border-radius:44px;background:#1B7F4C;color:#fff;text-align:center;box-shadow:0 30px 80px rgba(27,127,76,.45);white-space:nowrap}
-#counter small{display:block;font-weight:600;font-size:36px;opacity:.9}
-#counter b{display:block;font-size:150px;letter-spacing:-4px;line-height:1.05}
+#title{position:absolute;left:50%;top:110px;white-space:nowrap;padding:18px 40px;border-radius:999px;background:#1B7F4C;color:#fff;font-size:54px;letter-spacing:-1px;box-shadow:0 16px 40px rgba(27,127,76,.35);z-index:20}
+#phone{position:absolute;left:0;top:0;width:600px;height:${Math.round(640 * 568 / 360) + 32}px;border:16px solid #1F2421;border-radius:76px;overflow:hidden;background:#fff;box-shadow:0 40px 90px rgba(0,0,0,.22);transform-origin:0 0}
+#screen{position:absolute;inset:0;overflow:hidden}
+#screen img{position:absolute;left:0;top:0;width:100%;height:100%}
+#screen img.tall{height:auto}
+#finger{position:absolute;left:0;top:0;width:88px;height:88px;border-radius:50%;background:rgba(255,255,255,.55);border:5px solid rgba(31,36,33,.55);box-shadow:0 10px 30px rgba(0,0,0,.35);z-index:15}
+#ripple{position:absolute;left:0;top:0;width:140px;height:140px;border-radius:50%;border:8px solid #E8870E;z-index:14}
+#ring{position:absolute;left:0;top:0;border:8px solid #E8870E;border-radius:36px;box-shadow:0 0 40px rgba(232,135,14,.6);z-index:12}
+#plus{position:absolute;left:0;top:0;width:300px;text-align:center;padding:20px 0;border-radius:999px;background:#E8870E;color:#fff;font-size:56px;box-shadow:0 18px 50px rgba(232,135,14,.5);z-index:13}
 #wa{position:absolute;right:40px;top:760px;width:640px;padding:30px 36px;border-radius:36px 36px 8px 36px;background:#DCF8C6;color:#1F2421;font-weight:600;font-size:38px;line-height:1.3;box-shadow:0 20px 60px rgba(0,0,0,.2)}
 #wa .wah{color:#128C7E;font-weight:800;font-size:30px;margin-bottom:8px}
-#alert{position:absolute;left:60px;top:560px;padding:24px 40px;border-radius:999px;background:#E8870E;color:#fff;font-size:46px;box-shadow:0 18px 50px rgba(232,135,14,.5)}
 #pin{position:absolute;left:50%;margin-left:-260px;top:1060px;width:520px;display:flex;gap:16px;align-items:center;justify-content:center;padding:24px 30px;border-radius:999px;background:#E8870E;color:#fff;font-size:44px;box-shadow:0 18px 50px rgba(0,0,0,.2)}
 #offline{position:absolute;left:50%;margin-left:-400px;top:620px;width:800px;display:flex;gap:22px;align-items:center;justify-content:center;padding:34px;border-radius:40px;background:#1F2421;color:#fff;font-size:50px;box-shadow:0 30px 80px rgba(0,0,0,.35)}
 #langs{position:absolute;left:50%;top:1110px;display:flex;gap:24px}
@@ -82,13 +83,15 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font-family:I;font
 #end p{margin:0 0 60px;font-weight:600;font-size:54px;color:#DDF0E4}
 #play{display:flex;gap:24px;align-items:center;padding:26px 52px 26px 40px;border-radius:30px;background:#1F2421;color:#fff;font-size:52px;line-height:1}
 #play small{display:block;font-weight:600;font-size:28px;opacity:.85;margin-bottom:6px}
-#cap{position:absolute;left:60px;right:60px;top:1450px;text-align:center;font-size:66px;line-height:1.25;letter-spacing:-1px}
+#cap{position:absolute;left:40px;right:40px;top:1470px;display:flex;justify-content:center;font-size:62px;line-height:1.25;letter-spacing:-1px;z-index:30}
+#cap>div{padding:16px 26px;border-radius:32px;background:rgba(251,248,243,.95);color:#1F2421;box-shadow:0 12px 40px rgba(0,0,0,.12);text-align:center}
+#cap.green>div{background:none;box-shadow:none;color:#fff}
 #cap span{display:inline-block;padding:2px 10px;border-radius:16px}
 #cap span.on{background:#E8870E;color:#fff;transform:scale(1.08)}
 `;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>
-<script>const WORDS=${JSON.stringify(WORDS)};const IMG=${JSON.stringify(IMG)};const LANG=${JSON.stringify(LANG)};const END=${END};</script>
+<script>const WORDS=${JSON.stringify(WORDS)};const IMG=${JSON.stringify(IMG)};const LANG=${JSON.stringify(LANG)};const BOXES=${JSON.stringify(BOXES)};const END=${END};</script>
 <script>${readFileSync(join(HERE, "scene.js"), "utf8")}</script></body></html>`;
 
 mkdirSync(OUT, { recursive: true });
