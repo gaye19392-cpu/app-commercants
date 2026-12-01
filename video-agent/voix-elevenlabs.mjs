@@ -46,7 +46,16 @@ async function call(path, init = {}) {
   if (!res.ok) {
     const body = await res.text();
     const hint = { 401: "clé refusée : vérifiez-la dans video-agent/.env", 402: "crédits épuisés sur votre compte ElevenLabs", 429: "trop de demandes : réessayez dans une minute" }[res.status] ?? "";
-    console.error(`ElevenLabs a répondu ${res.status}. ${hint}\n${body.slice(0, 300)}`);
+    let reason = body.slice(0, 300);
+    try {
+      const d = JSON.parse(body).detail;
+      reason = typeof d === "string" ? d : `${d?.status ?? d?.code ?? ""} : ${d?.message ?? ""}`;
+    } catch {}
+    const key = apiKey();
+    // Jamais la clé elle-même : seulement son début et sa longueur, pour repérer une erreur de copie.
+    console.error(`ElevenLabs a répondu ${res.status}. ${hint}`);
+    console.error(`Raison : ${reason}`);
+    console.error(`Clé lue : commence par « ${key.slice(0, 3)} », ${key.length} caractères${/\s/.test(key) ? ", contient un espace !" : ""}`);
     process.exit(1);
   }
   return res.json();
