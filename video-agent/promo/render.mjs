@@ -2,11 +2,12 @@
  * Rend la vidéo promo Mon Commerce (1080x1920, 30 i/s) : animation HTML (scene.js) filmée image
  * par image avec Chromium, voix off ElevenLabs, musique d'ambiance et quelques sons, -14 LUFS.
  *
- *   node video-agent/promo/render.mjs <captures-brutes> <musique.mp3> [--preview t1,t2,…]
+ *   node video-agent/promo/render.mjs <captures-brutes> <musique.mp3> [--lang fr|wo] [--preview t1,t2,…]
  *
- * Entrées : video-agent/takes/promo-mon-commerce/voix.mp3 et voix-timings.json (voix-elevenlabs.mjs),
- * captures 1080x1920 de l'application (01-accueil.png, 02-vente.png… comme pour la fiche Google Play).
- * Sortie : video-agent/edits/promo-mon-commerce/promo-mon-commerce.mp4 (+ .srt).
+ * Entrées (langs.mjs) : video-agent/takes/<take>/voix.mp3, et voix-timings.json (voix ElevenLabs,
+ * voix-elevenlabs.mjs) ou words.json (voix enregistrée, align.mjs) ; captures 1080x1920 de
+ * l'application (01-accueil.png, 02-vente.png…, wo-01-accueil.png… pour le wolof).
+ * Sortie : video-agent/edits/<out>/<out>.mp4 (+ .srt).
  */
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
+import { LANGS } from "./langs.mjs";
 import { words } from "./words.mjs";
 
 const require = createRequire(import.meta.url);
@@ -21,8 +23,10 @@ const { chromium } = require("playwright");
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, "../..");
-const TAKE = join(ROOT, "video-agent/takes/promo-mon-commerce");
-const OUT = join(ROOT, "video-agent/edits/promo-mon-commerce");
+const langArg = process.argv.indexOf("--lang");
+const LANG = LANGS[langArg > 0 ? process.argv[langArg + 1] : "fr"];
+const TAKE = join(ROOT, "video-agent/takes", LANG.take);
+const OUT = join(ROOT, "video-agent/edits", LANG.out);
 const SFX = join(ROOT, ".claude/skills/short-editing/assets/sfx");
 const [rawDir, musicFile] = process.argv.slice(2);
 const previewArg = process.argv.indexOf("--preview");
@@ -35,14 +39,13 @@ const b64 = (file, type) => `data:${type};base64,${readFileSync(file).toString("
 const font = (w) => b64(join(ROOT, `mobile/node_modules/@expo-google-fonts/inter/${w}/Inter_${w}.ttf`), "font/ttf");
 const IMG = {
   icon: b64(join(ROOT, "store/google-play/icon-512.png"), "image/png"),
-  accueil: b64(join(rawDir, "01-accueil.png"), "image/png"),
-  vente: b64(join(rawDir, "02-vente.png"), "image/png"),
-  dettes: b64(join(rawDir, "03-dettes.png"), "image/png"),
-  stock: b64(join(rawDir, "04-stock.png"), "image/png"),
-  marketplace: b64(join(rawDir, "07-marketplace.png"), "image/png"),
-  wolof: b64(join(rawDir, "10-wolof.png"), "image/png"),
+  ...Object.fromEntries(Object.entries(LANG.screens).map(([k, f]) => [k, b64(join(rawDir, `${f}.png`), "image/png")])),
 };
-const WORDS = words(join(TAKE, "voix-timings.json"));
+const WORDS = existsSync(join(TAKE, "words.json"))
+  ? JSON.parse(readFileSync(join(TAKE, "words.json"), "utf8"))
+  : words(join(TAKE, "voix-timings.json"));
+// Fin : 1,6 s après le dernier mot (le temps de lire l'écran final).
+const END = +(WORDS.at(-1).e + 1.6).toFixed(2);
 
 const CSS = `
 @font-face{font-family:I;font-weight:600;src:url(${font("600SemiBold")})}
@@ -85,7 +88,7 @@ html,body{margin:0;width:${W}px;height:${H}px;overflow:hidden;font-family:I;font
 `;
 
 const html = `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>
-<script>const WORDS=${JSON.stringify(WORDS)};const IMG=${JSON.stringify(IMG)};</script>
+<script>const WORDS=${JSON.stringify(WORDS)};const IMG=${JSON.stringify(IMG)};const LANG=${JSON.stringify(LANG)};const END=${END};</script>
 <script>${readFileSync(join(HERE, "scene.js"), "utf8")}</script></body></html>`;
 
 mkdirSync(OUT, { recursive: true });
@@ -94,7 +97,7 @@ const page = await browser.newPage({ viewport: { width: W, height: H } });
 page.on("pageerror", (e) => console.error("Erreur dans la page :", e.message));
 await page.setContent(html);
 await page.evaluate(() => document.fonts.ready);
-const END = await page.evaluate(() => window.END);
+const cues = Object.fromEntries(await Promise.all(Object.keys(LANG.cues).map(async (k) => [k, await page.evaluate((n) => window.cue(n), k)])));
 
 if (preview) {
   for (const t of preview) {
@@ -122,20 +125,15 @@ await new Promise((r) => ff.on("close", r));
 await browser.close();
 
 // 2. Sons : un « pop » sur chaque élément qui apparaît, un souffle sur le logo et la fin.
-const at = (word, n = 1) => {
-  let k = 0;
-  const norm = (x) => x.toLowerCase().replace(/[^\p{L}'-]/gu, "");
-  return WORDS.find((w) => norm(w.w) === norm(word) && ++k === n).s;
-};
 const hits = [
-  ["zhhh", at("Avec") - 0.35, -16],
-  ...["espèces", "Wave", "Orange", "crédit"].map((w) => ["pop-back", at(w) - 0.05, -20]),
-  ["pop-back", at("bénéfice") - 0.1, -18],
-  ["pop-back", at("rappel") - 0.1, -18],
-  ["pop-back", at("prévient"), -20],
-  ["pop-back", at("internet") - 0.1, -20],
-  ["zhhh", at("Mon", 2) - 0.45, -16],
-  ["pop-back", at("Bientôt") - 0.1, -16],
+  ["zhhh", cues.logo - 0.2, -16],
+  ...[0, 1, 2, 3].map((i) => ["pop-back", cues[`chip${i}`] - 0.05, -20]),
+  ["pop-back", cues.counter - 0.1, -18],
+  ["pop-back", cues.wa - 0.1, -18],
+  ["pop-back", cues.alert, -20],
+  ["pop-back", cues.off - 0.1, -20],
+  ["zhhh", cues.end - 0.15, -16],
+  ["pop-back", cues.play - 0.1, -16],
 ].filter(([name]) => existsSync(join(SFX, `${name}.mp3`)));
 
 const inputs = ["-i", silent, "-i", join(TAKE, "voix.mp3"), "-stream_loop", "-1", "-i", musicFile];
@@ -149,7 +147,7 @@ const filter = [
   ...sfxChains,
   `[voice][ducked]${hits.map((_, i) => `[s${i}]`).join("")}amix=inputs=${2 + hits.length}:normalize=0:duration=first,loudnorm=I=-14:TP=-1.5:LRA=11[a]`,
 ].join(";");
-const final = join(OUT, "promo-mon-commerce.mp4");
+const final = join(OUT, `${LANG.out}.mp4`);
 execFileSync("ffmpeg", ["-v", "error", "-y", ...inputs, "-filter_complex", filter, "-map", "0:v", "-map", "[a]",
   "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-t", END.toFixed(2), "-movflags", "+faststart", final], { stdio: "inherit" });
 
@@ -165,5 +163,5 @@ for (const w of WORDS) {
   }
 }
 if (line.length) lines.push(line);
-writeFileSync(join(OUT, "promo-mon-commerce.srt"), lines.map((l, i) => `${i + 1}\n${srtTime(l[0].s)} --> ${srtTime(l.at(-1).e + 0.2)}\n${l.map((w) => w.w).join(" ")}\n`).join("\n"));
+writeFileSync(join(OUT, `${LANG.out}.srt`), lines.map((l, i) => `${i + 1}\n${srtTime(l[0].s)} --> ${srtTime(l.at(-1).e + 0.2)}\n${l.map((w) => w.w).join(" ")}\n`).join("\n"));
 console.log(`Vidéo : ${final}`);

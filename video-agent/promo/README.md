@@ -6,3 +6,15 @@
 4. Rendu : `node video-agent/promo/render.mjs <captures> <musique.mp3>` (`--preview 5.9,19.8` pour quelques images seulement).
 
 Sortie : `video-agent/edits/promo-mon-commerce/promo-mon-commerce.mp4` et `.srt`. Animation : `scene.js` (chaque image dépend seulement du temps), mise en page : CSS de `render.mjs`.
+
+## Version wolof (voix enregistrée)
+
+ElevenLabs ne parle pas wolof : la voix est enregistrée au téléphone, avec une demi-seconde de pause entre les phrases.
+
+1. Texte : `video-agent/scripts/promo-mon-commerce-wo.md`.
+2. Calage (sans reconnaissance vocale : les pauses séparent les phrases, les mots sont répartis selon leur longueur) :
+   `node video-agent/promo/align.mjs <enregistrement.m4a> video-agent/scripts/promo-mon-commerce-wo.md video-agent/takes/promo-mon-commerce-wo`
+3. Captures de l'application en wolof : `wo-01-accueil.png`, `wo-02-vente.png`, `wo-03-dettes.png`, `wo-04-stock.png`, `wo-07-marketplace.png`.
+4. `node video-agent/promo/render.mjs <captures> <musique.mp3> --lang wo` → `video-agent/edits/promo-mon-commerce-wo/promo-mon-commerce-wo.mp4`.
+
+Textes à l'écran et repères de chaque langue : `langs.mjs`.
