@@ -228,8 +228,12 @@ async def browse(
     city: str | None,
     before: datetime | None,
     limit: int = PAGE_SIZE,
+    others_only: bool = False,
 ) -> ListingPage:
     conditions = [Listing.status == "active"]
+    if viewer is not None and others_only:
+        # Accueil de l'application : seulement ce que vendent les autres.
+        conditions.append(Listing.seller_id != viewer.id)
     if viewer is not None:
         # Les annonces des personnes que j'ai bloquées ne s'affichent plus.
         conditions.append(

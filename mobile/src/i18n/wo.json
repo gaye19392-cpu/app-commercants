@@ -159,7 +159,10 @@
     "late_clients_one": "{{count}} kiliyaan bu yéex · Seet bor yi",
     "late_clients_other": "{{count}} kiliyaan yu yéex · Seet bor yi",
     "low_stock_one": "{{count}} produit bu ñëw a jeex",
-    "low_stock_other": "{{count}} produit yu ñëw a jeex"
+    "low_stock_other": "{{count}} produit yu ñëw a jeex",
+    "market_title": "Ci marketplace bi",
+    "market_subtitle": "Li ñeneen ñi di jaay ci sa wetu",
+    "market_see_all": "Gis lépp"
   },
   "comingSoon": {
     "title": "Dina ñëw",

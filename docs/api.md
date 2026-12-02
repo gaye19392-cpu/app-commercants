@@ -135,7 +135,7 @@ Toutes les routes sont sous `/marketplace` et demandent la connexion, sauf la le
 
 | Méthode | Route | Rôle |
 |---|---|---|
-| GET | `/marketplace/listings?q=&category=&city=&before=` | Annonces en ligne, les plus récentes d'abord (20 par page, `next_before` pour la suite). `category` : `fashion`, `home`, `electronics`, `food`, `beauty`, `other`. |
+| GET | `/marketplace/listings?q=&category=&city=&before=&others=&limit=` | Annonces en ligne, les plus récentes d'abord (20 par page, `next_before` pour la suite). `category` : `fashion`, `home`, `electronics`, `food`, `beauty`, `other`. `others=true` : seulement les annonces des autres (bande « Sur la marketplace » de l'accueil) ; `limit` : 1 à 20. |
 | GET | `/marketplace/listings/{id}` | Détail (photos, vendeur : nom, « téléphone vérifié », ancienneté, annonces en ligne ; jamais son numéro). Compte une vue. |
 | PUT | `/marketplace/listings/{id}` | Créer ou modifier (`id` choisi par le téléphone). `publish: true` demande `legal_confirmed: true` (`422 legal_confirmation_required`). |
 | POST | `/marketplace/listings/{id}/status` | `{"status": "active" \| "sold" \| "removed"}` |

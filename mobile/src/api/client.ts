@@ -110,8 +110,10 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     exportData: () => request<Record<string, unknown>>("GET", "/me/export"),
     deleteAccount: () => request<AccountDeleted>("DELETE", "/me", { confirm: "SUPPRIMER" }),
     market: {
-      browse: (p: { q?: string; category?: MarketCategory | null; city?: string; before?: string | null }) => {
+      browse: (p: { q?: string; category?: MarketCategory | null; city?: string; before?: string | null; others?: boolean; limit?: number }) => {
         const query = new URLSearchParams();
+        if (p.others) query.set("others", "true");
+        if (p.limit) query.set("limit", String(p.limit));
         if (p.q) query.set("q", p.q);
         if (p.category) query.set("category", p.category);
         if (p.city) query.set("city", p.city);

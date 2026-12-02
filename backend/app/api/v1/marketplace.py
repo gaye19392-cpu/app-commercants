@@ -75,8 +75,21 @@ async def browse(
     category: Category | None = None,
     city: Annotated[str | None, Query(max_length=60)] = None,
     before: datetime | None = None,
+    others: Annotated[
+        bool, Query(description="Seulement les annonces des autres (accueil)")
+    ] = False,
+    limit: Annotated[int, Query(ge=1, le=svc.PAGE_SIZE)] = svc.PAGE_SIZE,
 ) -> ListingPage:
-    return await svc.browse(session, viewer=user, q=q, category=category, city=city, before=before)
+    return await svc.browse(
+        session,
+        viewer=user,
+        q=q,
+        category=category,
+        city=city,
+        before=before,
+        others_only=others,
+        limit=limit,
+    )
 
 
 @router.get("/listings/{listing_id}", response_model=ListingOut, summary="Détail d'une annonce")

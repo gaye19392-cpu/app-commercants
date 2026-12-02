@@ -159,7 +159,10 @@
     "late_clients_one": "{{count}} client en retard · Voir les dettes",
     "late_clients_other": "{{count}} clients en retard · Voir les dettes",
     "low_stock_one": "{{count}} produit bientôt épuisé",
-    "low_stock_other": "{{count}} produits bientôt épuisés"
+    "low_stock_other": "{{count}} produits bientôt épuisés",
+    "market_title": "Sur la marketplace",
+    "market_subtitle": "Ce que vendent les autres près de chez vous",
+    "market_see_all": "Voir tout"
   },
   "comingSoon": {
     "title": "Bientôt disponible",

@@ -55,6 +55,27 @@ export function ListingTile({ item, onPress }: { item: ListingCard; onPress: () 
   );
 }
 
+/** Petite vignette pour la bande horizontale de l'accueil. */
+export function ListingMini({ item, onPress }: { item: ListingCard; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={`home-listing-${item.id}`}
+      accessibilityRole="button"
+      accessibilityLabel={`${item.title}, ${formatAmount(item.price)}, ${item.city}`}
+      onPress={onPress}
+      style={{ width: 140, backgroundColor: theme.colors.surface, borderRadius: theme.radius.md, overflow: "hidden", borderWidth: 1, borderColor: theme.colors.border }}
+    >
+      <ListingImage url={item.photo} category={item.category} size="100%" radius={0} />
+      <View style={{ padding: 8, gap: 1 }}>
+        <AppText variant="bodySm" numberOfLines={1}>{item.title}</AppText>
+        <AppText variant="bodyMd" color="primary" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(item.price)}</AppText>
+        <AppText variant="caption" color="textSecondary" numberOfLines={1}>{item.city}</AppText>
+      </View>
+    </Pressable>
+  );
+}
+
 /** Ligne d'annonce (Mon espace, commandes, discussions). */
 export function ListingLine({ item, right, onPress }: { item: ListingCard; right?: React.ReactNode; onPress?: () => void }) {
   const { t } = useTranslation();

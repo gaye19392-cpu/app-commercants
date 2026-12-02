@@ -70,6 +70,13 @@ describe("mode démonstration", () => {
     expect((await demoMarket.sharePhone(conv.id)).my_phone_shared).toBe(true);
   });
 
+  it("accueil : quelques annonces des autres seulement", async () => {
+    const page = await demoMarket.browse({ limit: 2 });
+    expect(page.items).toHaveLength(2);
+    const mine = (await demoMarket.mySpace()).listings.map((l) => l.id);
+    expect(page.items.some((l) => mine.includes(l.id))).toBe(false);
+  });
+
   it("bloquer, débloquer, signaler une personne", async () => {
     const conv = await demoMarket.openConversation("m2");
     expect(conv).toMatchObject({ blocked_by_me: false, can_write: true });

@@ -1,17 +1,19 @@
 import { router, type Href } from "expo-router";
-import { CircleAlert, ClipboardList, HandCoins, Plus, Receipt, Sparkles } from "lucide-react-native";
+import { ChevronRight, CircleAlert, ClipboardList, HandCoins, Plus, Receipt, Sparkles, Store } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 
-import { AppText, BigActionButton, Card, Screen } from "@/components";
+import { AppText, BigActionButton, Card, ListingMini, Screen } from "@/components";
 import { useDebtsSummary, useLowStockCount, useSummary } from "@/data/home";
+import { useMarketPreview } from "@/data/market";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
 
-/** Écran 09 · Accueil : ce que j'ai gagné aujourd'hui, actions rapides, dettes, stock. */
+/** Écran 09 · Accueil : ce que j'ai gagné aujourd'hui, actions rapides, dettes, stock, et ce que
+ *  vendent les autres sur la marketplace. */
 export default function HomeScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -21,6 +23,7 @@ export default function HomeScreen() {
   const today = useSummary(shop.id, "day");
   const debts = useDebtsSummary(shop.id);
   const lowStock = useLowStockCount(shop.id);
+  const marketItems = useMarketPreview();
 
   const earned = bi("home.earned_today");
   const encourage =
@@ -100,14 +103,42 @@ export default function HomeScreen() {
       </Pressable>
     ) : null;
 
-  // Le module de la plus grande difficulté (question 12) passe en premier.
-  const sections: Record<string, ReactNode> = { profit: profitCard, actions, debts: debtsCard, stock: stockAlert };
-  const order =
-    difficulty === "debts"
+  // Annonces des autres : bande horizontale, cachée s'il n'y en a pas ou sans réseau.
+  const marketStrip =
+    marketItems && marketItems.length > 0 ? (
+      <View style={{ gap: 10 }} testID="home-market">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${t("home.market_title")}, ${t("home.market_see_all")}`}
+          onPress={() => router.push("/marketplace")}
+          style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+        >
+          <Store size={20} color={theme.colors.primary} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("home.market_title")}</AppText>
+            <AppText variant="caption" color="textSecondary">{t("home.market_subtitle")}</AppText>
+          </View>
+          <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_600SemiBold" }}>{t("home.market_see_all")}</AppText>
+          <ChevronRight size={16} color={theme.colors.primary} />
+        </Pressable>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
+          {marketItems.map((item) => (
+            <ListingMini key={item.id} item={item} onPress={() => router.push({ pathname: "/marketplace/[id]", params: { id: item.id } })} />
+          ))}
+        </ScrollView>
+      </View>
+    ) : null;
+
+  // Le module de la plus grande difficulté (question 12) passe en premier ; la marketplace à la fin.
+  const sections: Record<string, ReactNode> = { profit: profitCard, actions, debts: debtsCard, stock: stockAlert, market: marketStrip };
+  const order = [
+    ...(difficulty === "debts"
       ? ["debts", "actions", "profit", "stock"]
       : difficulty === "stock"
         ? ["stock", "profit", "actions", "debts"]
-        : ["profit", "actions", "debts", "stock"];
+        : ["profit", "actions", "debts", "stock"]),
+    "market",
+  ];
 
   return (
     <Screen

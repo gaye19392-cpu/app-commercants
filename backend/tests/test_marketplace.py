@@ -304,3 +304,18 @@ async def test_report_user_records_and_blocks(app: Any) -> None:
 
     async with user(app, name="Intrus") as stranger:
         assert (await stranger.post(url, json={"reason": "other"})).status_code == 404
+
+
+async def test_browse_others_only_for_the_home_screen(app: Any) -> None:
+    async with user(app, phone=True) as seller, user(app, phone=True, name="Fatou Sarr") as other:
+        mine = await publish(seller, title="Mon propre sac")
+        theirs = await publish(other, title="Sac de Fatou")
+        everything = [i["id"] for i in (await seller.get("/marketplace/listings")).json()["items"]]
+        assert mine in everything and theirs in everything
+        page = (
+            await seller.get("/marketplace/listings", params={"others": "true", "limit": 8})
+        ).json()
+        ids = [i["id"] for i in page["items"]]
+        assert theirs in ids and mine not in ids
+        assert len(page["items"]) <= 8
+        assert (await seller.get("/marketplace/listings", params={"limit": 0})).status_code == 422

@@ -71,14 +71,15 @@ state.orders.push({
 const fail = (code: string) => Object.assign(new Error(code), { code });
 
 export const demoMarket = {
-  async browse(p: { q?: string; category?: string | null; city?: string }) {
+  async browse(p: { q?: string; category?: string | null; city?: string; limit?: number }) {
     const q = p.q?.toLowerCase() ?? "";
     const items = state.listings
       .filter((l) => l.status === "active" && !l.is_mine)
       .filter((l) => !q || l.title.toLowerCase().includes(q))
       .filter((l) => !p.category || l.category === p.category)
       .filter((l) => !p.city || l.city.toLowerCase().startsWith(p.city.toLowerCase()))
-      .map(card);
+      .map(card)
+      .slice(0, p.limit ?? undefined);
     return { items, next_before: null };
   },
   async listing(id: string): Promise<ListingDetail> {

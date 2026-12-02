@@ -2,7 +2,10 @@
  * Marketplace (module 12) : en ligne seulement (plusieurs utilisateurs). En mode
  * démonstration, mêmes fonctions sur des données d'exemple.
  */
-import { api, ApiError, type ListingInput } from "@/api";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
+
+import { api, ApiError, type ListingCard, type ListingInput } from "@/api";
 import { publicBaseUrl } from "@/lib/config";
 import { useSession } from "@/store/session";
 
@@ -40,4 +43,25 @@ export async function saveListing(
 export function errorCode(e: unknown): string {
   if (e instanceof ApiError) return e.status === 0 ? "network" : e.code;
   return (e as { code?: string })?.code ?? "unknown";
+}
+
+/**
+ * Annonces des autres pour l'accueil, rechargées à chaque retour sur l'écran.
+ * null : chargement ; [] : rien à montrer (aucune annonce, ou pas de réseau : la bande se cache).
+ */
+export function useMarketPreview(limit = 8): ListingCard[] | null {
+  const [items, setItems] = useState<ListingCard[] | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      market
+        .browse({ others: true, limit })
+        .then((page) => alive && setItems(page.items))
+        .catch(() => alive && setItems([]));
+      return () => {
+        alive = false;
+      };
+    }, [limit]),
+  );
+  return items;
 }
