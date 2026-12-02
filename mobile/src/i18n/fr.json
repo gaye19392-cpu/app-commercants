@@ -214,7 +214,7 @@
   "privacy": {
     "title": "Confidentialité",
     "intro": "Vos données vous appartiennent. Voici ce que fait l'application, simplement.",
-    "collect": "Nous gardons : votre nom, votre numéro ou votre e-mail, votre boutique, vos ventes, vos dettes et votre stock.",
+    "collect": "Nous gardons : votre nom, votre numéro ou votre e-mail, votre boutique, vos ventes, vos dettes et votre stock, et sur la marketplace vos annonces, messages et commandes.",
     "why": "Pour quoi faire : vous aider à gérer votre commerce, et garder une copie si vous perdez votre téléphone.",
     "customers": "Les numéros de vos clients ne servent qu'aux rappels, seulement s'ils sont d'accord.",
     "sharing": "Nous ne partageons rien sans votre accord.",

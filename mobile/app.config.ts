@@ -2,12 +2,18 @@
  * Configuration Expo. Les identifiants viennent des variables d'environnement (.env à la
  * racine de mobile/, voir .env.example du dépôt) : rien de secret n'est écrit ici.
  */
+import { existsSync } from "node:fs";
+
 import type { ConfigContext, ExpoConfig } from "expo/config";
 
 const IOS_BUNDLE_ID = process.env.APP_IOS_BUNDLE_ID ?? "sn.moncommerce.app";
 const ANDROID_PACKAGE = process.env.APP_ANDROID_PACKAGE ?? "sn.moncommerce.app";
 // Schéma inversé du client OAuth iOS de Google (com.googleusercontent.apps.XXXX).
 const GOOGLE_IOS_URL_SCHEME = process.env.EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME;
+// Firebase (notifications Android) : variable EAS de type fichier GOOGLE_SERVICES_JSON pour les
+// constructions dans le cloud, ou fichier local mobile/google-services.json (ignoré par git).
+const GOOGLE_SERVICES_FILE =
+  process.env.GOOGLE_SERVICES_JSON ?? (existsSync("./google-services.json") ? "./google-services.json" : undefined);
 
 export default ({ config }: ConfigContext): ExpoConfig => ({
   ...config,
@@ -31,6 +37,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   },
   android: {
     package: ANDROID_PACKAGE,
+    ...(GOOGLE_SERVICES_FILE ? { googleServicesFile: GOOGLE_SERVICES_FILE } : {}),
     adaptiveIcon: {
       backgroundColor: "#1B7F4C",
       foregroundImage: "./assets/android-icon-foreground.png",

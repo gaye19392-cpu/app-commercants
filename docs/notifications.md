@@ -32,7 +32,9 @@ L'autorisation est demandée **au bon moment** : après la première annonce pub
 
 1. Sur [console.firebase.google.com](https://console.firebase.google.com), créez un projet « Mon Commerce » (gratuit).
 2. Ajoutez une application **Android** avec le nom de package `sn.moncommerce.app`, puis téléchargez le fichier **google-services.json**.
-3. Placez ce fichier dans le dossier `mobile/` et ajoutez dans `app.config.ts`, section `android`, la ligne `googleServicesFile: "./google-services.json"` (je peux le faire quand vous aurez le fichier).
+3. Envoyez ce fichier à EAS (il est ignoré par git, donc EAS ne le prendrait pas tout seul). Depuis `mobile/`, avec le fichier téléchargé dans ce dossier :
+   `npx eas-cli@latest env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --environment production --environment preview --visibility sensitive`
+   `app.config.ts` le lit automatiquement (variable `GOOGLE_SERVICES_JSON`, ou fichier local `mobile/google-services.json` pour une construction sur le PC).
 4. Dans Firebase : **Paramètres du projet** → **Comptes de service** → **Générer une nouvelle clé privée** (fichier JSON).
 5. Envoyez cette clé à EAS, sans la mettre dans le dépôt : `npx eas-cli@latest credentials`, puis Android, puis **Google Service Account**, puis **Manage your Google Service Account Key for Push Notifications (FCM V1)**.
 6. Reconstruisez l'APK.

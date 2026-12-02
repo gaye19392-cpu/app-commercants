@@ -13,7 +13,7 @@ from app.core.config import get_settings
 templates = Jinja2Templates(directory=Path(__file__).parents[1] / "templates")
 router = APIRouter(tags=["public"], include_in_schema=False)
 
-UPDATED = "29 novembre 2026"
+UPDATED = "2 décembre 2026"
 
 PRIVACY: list[dict[str, Any]] = [
     {
@@ -22,6 +22,14 @@ PRIVACY: list[dict[str, Any]] = [
             "Votre nom, votre numéro de téléphone ou votre e-mail (selon la connexion choisie), "
             "votre boutique (nom, activité, quartier, position arrondie à environ 500 m si vous "
             "la donnez), vos ventes, dépenses, dettes, clients, produits et tontines.",
+            "Si vous utilisez la marketplace : vos annonces et leurs photos, vos discussions avec "
+            "les acheteurs ou les vendeurs, vos commandes (adresse de livraison et numéro donnés "
+            "pour la commande), et vos signalements ou blocages de personnes.",
+            "Si vous payez en ligne : l'état du paiement (montant, date, reçu). Le paiement "
+            "lui-même (Wave, Orange Money, Free Money, carte) se fait sur la page sécurisée de "
+            "PayTech : nous ne voyons ni ne gardons vos codes ni votre numéro de carte.",
+            "Pour les notifications : un identifiant technique du téléphone, qui permet de vous "
+            "prévenir d'un message ou d'une commande. Vous pouvez les couper à tout moment.",
         ],
     },
     {
@@ -48,6 +56,18 @@ PRIVACY: list[dict[str, Any]] = [
             "partage ; vous pouvez le retirer à tout moment.",
             "Achats groupés : le nom et le quartier de la boutique, visibles des autres "
             "commerçants participants.",
+            "Marketplace : vos annonces (photos, prix, ville, quartier) sont publiques. Votre "
+            "numéro n'est jamais affiché : il n'est montré à l'autre personne que si vous le "
+            "partagez dans une discussion, ou si vous le donnez pour une commande.",
+        ],
+    },
+    {
+        "title": "Nos prestataires",
+        "lines": [
+            "Ils traitent les données pour nous, seulement pour faire fonctionner le service : "
+            "Supabase (base de données et connexion), Render (serveur), Orange (envoi des codes "
+            "de connexion et des rappels par SMS), PayTech (paiements en ligne), Expo, Google et "
+            "Apple (notifications). Aucun ne reçoit vos données pour faire de la publicité.",
         ],
     },
     {
@@ -91,7 +111,8 @@ DELETION: list[dict[str, Any]] = [
         "title": "Ce qui est supprimé",
         "lines": [
             "Votre compte de connexion, votre profil, vos boutiques et toutes leurs données "
-            "(ventes, dépenses, dettes, clients, stock, reçus, tontines, scores, achats groupés). "
+            "(ventes, dépenses, dettes, clients, stock, reçus, tontines, scores, achats groupés), "
+            "ainsi que vos annonces, photos, messages et commandes de la marketplace. "
             "La suppression est immédiate et définitive.",
         ],
     },
