@@ -1,7 +1,7 @@
-/** Logos connus des commerçants : moyens de paiement (Wave, Orange Money) et partage (WhatsApp, SMS). */
-import { Banknote, ClipboardList } from "lucide-react-native";
+/** Logos connus des commerçants : moyens de paiement (espèces, Wave, Orange Money, crédit) et
+ *  partage (WhatsApp, SMS). */
 import type { ReactNode } from "react";
-import { Image, View } from "react-native";
+import { Image } from "react-native";
 
 import type { PaymentMethod } from "@/data/sales";
 import { useTheme } from "@/theme";
@@ -11,7 +11,11 @@ const LOGOS = {
   sms: require("../../assets/brands/sms.png"),
   wave: require("../../assets/brands/wave.png"),
   orange_money: require("../../assets/brands/orange-money.png"),
+  // Fond transparent : ils se posent directement sur la pastille.
+  cash: require("../../assets/brands/cash.png"),
+  credit: require("../../assets/brands/card.png"),
 };
+const TRANSPARENT: Brand[] = ["cash", "credit"];
 
 export type Brand = keyof typeof LOGOS;
 
@@ -26,7 +30,7 @@ export function BrandIcon({ brand, size = 24 }: { brand: Brand; size?: number })
       style={{
         width: size,
         height: size,
-        borderRadius: size * 0.24,
+        borderRadius: TRANSPARENT.includes(brand) ? 0 : size * 0.24,
         borderWidth: outlined ? 1 : 0,
         borderColor: theme.colors.border,
       }}
@@ -34,14 +38,7 @@ export function BrandIcon({ brand, size = 24 }: { brand: Brand; size?: number })
   );
 }
 
-/** Icône d'un moyen de paiement : logo pour Wave et Orange Money, pictogramme sinon. */
+/** Icône d'un moyen de paiement : espèces, Wave, Orange Money ou crédit. */
 export function PaymentIcon({ method, size = 24 }: { method: PaymentMethod; size?: number }): ReactNode {
-  const theme = useTheme();
-  if (method === "wave" || method === "orange_money") return <BrandIcon brand={method} size={size} />;
-  const Icon = method === "credit" ? ClipboardList : Banknote;
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.24, backgroundColor: theme.colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-      <Icon size={size * 0.62} color={theme.colors.primary} />
-    </View>
-  );
+  return <BrandIcon brand={method} size={size} />;
 }

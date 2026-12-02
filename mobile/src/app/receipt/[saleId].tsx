@@ -78,7 +78,7 @@ export default function ReceiptScreen() {
         {row(t("receipt.paid"), m.paid)}
         {row(t("receipt.left"), m.remaining, false)}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
-          {!m.cancelled && (m.method === "wave" || m.method === "orange_money") ? (
+          {!m.cancelled && m.method !== "credit" ? (
             <PaymentIcon method={m.method} size={20} />
           ) : (
             <Check size={16} color={m.cancelled ? theme.colors.danger : theme.colors.primary} />
