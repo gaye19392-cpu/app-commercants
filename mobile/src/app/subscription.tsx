@@ -1,10 +1,10 @@
 import { useFocusEffect } from "expo-router";
-import { Check, CreditCard, Crown, MessageCircle } from "lucide-react-native";
+import { Check, CreditCard, Crown } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
 import { api } from "@/api";
-import { AppText, Button, Card, ErrorText, Notice, Screen } from "@/components";
+import { AppText, BrandIcon, Button, Card, ErrorText, Notice, Screen } from "@/components";
 import { daysLeft, isPremium, yearlySaving } from "@/domain/subscription";
 import { whatsappLink } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
@@ -138,7 +138,7 @@ export default function SubscriptionScreen() {
       {canPayHere ? (
         <Button
           variant="soft"
-          icon={MessageCircle}
+          leading={<BrandIcon brand="whatsapp" size={26} />}
           label={t("subscription.pay")}
           onPress={() => void Linking.openURL(whatsappLink(sub!.support_whatsapp!, t("subscription.pay_message", { phone: profile?.phone ?? "" })))}
         />

@@ -1,11 +1,11 @@
 import * as Print from "expo-print";
 import { useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { Check, FileDown, MessageCircle, MessageSquareText } from "lucide-react-native";
+import { Check, FileDown } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Platform, View } from "react-native";
 
-import { AppText, Button, Card, Screen } from "@/components";
+import { AppText, BrandIcon, Button, Card, PaymentIcon, Screen } from "@/components";
 import { customerPhoneOfSale, ensureReceipt, useReceipt } from "@/data/receipts";
 import { paymentLine, receiptDate, receiptHtml, receiptLines, receiptText } from "@/domain/receipt";
 import { useTranslation } from "@/i18n";
@@ -48,8 +48,8 @@ export default function ReceiptScreen() {
       speech={t("receipt.speech", { number: m.number, total: formatAmount(m.total) })}
       footer={
         <>
-          <Button testID="receipt-whatsapp" icon={MessageCircle} label={t("receipt.whatsapp")} onPress={() => void whatsapp()} />
-          <Button testID="receipt-sms" variant="soft" icon={MessageSquareText} label={t("receipt.sms")} onPress={() => void sms()} />
+          <Button testID="receipt-whatsapp" leading={<BrandIcon brand="whatsapp" size={26} />} label={t("receipt.whatsapp")} onPress={() => void whatsapp()} />
+          <Button testID="receipt-sms" variant="soft" leading={<BrandIcon brand="sms" size={26} />} label={t("receipt.sms")} onPress={() => void sms()} />
           <Button testID="receipt-pdf" variant="ghost" size="md" icon={FileDown} label={t("receipt.pdf")} onPress={() => void pdf()} />
         </>
       }
@@ -78,7 +78,11 @@ export default function ReceiptScreen() {
         {row(t("receipt.paid"), m.paid)}
         {row(t("receipt.left"), m.remaining, false)}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, marginTop: 6 }}>
-          <Check size={16} color={m.cancelled ? theme.colors.danger : theme.colors.primary} />
+          {!m.cancelled && (m.method === "wave" || m.method === "orange_money") ? (
+            <PaymentIcon method={m.method} size={20} />
+          ) : (
+            <Check size={16} color={m.cancelled ? theme.colors.danger : theme.colors.primary} />
+          )}
           <AppText variant="bodySm" color={m.cancelled ? "danger" : "primary"} style={{ fontFamily: "Inter_600SemiBold" }}>{paymentLine(m)}</AppText>
         </View>
         <AppText variant="bodySm" color="textSecondary" style={{ marginTop: 6 }}>{t("receipt.thanks")}</AppText>

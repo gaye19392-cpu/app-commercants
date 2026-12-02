@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Crown, HandCoins, MessageCircle, MessageSquareText, Plus } from "lucide-react-native";
+import { Crown, HandCoins, MessageSquareText, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Pressable, View } from "react-native";
 
-import { AppText, Avatar, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
+import { AppText, Avatar, BrandIcon, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
 import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
 import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
 import { reminderText, whatsappLink } from "@/domain/debts";
@@ -82,7 +82,7 @@ export default function CustomerScreen() {
         <Button
           testID="customer-whatsapp"
           variant="soft"
-          icon={MessageCircle}
+          leading={<BrandIcon brand="whatsapp" size={26} />}
           label={t("customer.whatsapp")}
           disabled={!c.phone}
           onPress={() => void whatsapp()}
@@ -105,7 +105,8 @@ export default function CustomerScreen() {
             testID="customer-sms"
             variant="ghost"
             size="md"
-            icon={premium ? MessageSquareText : Crown}
+            icon={premium ? undefined : Crown}
+            leading={premium ? <BrandIcon brand="sms" size={24} /> : undefined}
             label={premium ? t("customer.sms") : t("customer.sms_premium")}
             onPress={() => {
               if (!premium) return router.push("/subscription");

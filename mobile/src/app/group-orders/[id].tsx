@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { MessageCircle } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Linking } from "react-native";
 
-import { AppText, Button, Card, ErrorText, GroupOrderCard, QuantityStepper, Screen } from "@/components";
+import { AppText, BrandIcon, Button, Card, ErrorText, GroupOrderCard, QuantityStepper, Screen } from "@/components";
 import { useGroupOrders } from "@/data/groupOrders";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -51,7 +50,7 @@ export default function GroupOrderScreen() {
         </Card>
       ) : null}
       {order.organizer_whatsapp ? (
-        <Button variant="soft" icon={MessageCircle} label={t("group.contact")} onPress={() => void Linking.openURL(order.organizer_whatsapp!)} />
+        <Button variant="soft" leading={<BrandIcon brand="whatsapp" size={24} />} label={t("group.contact")} onPress={() => void Linking.openURL(order.organizer_whatsapp!)} />
       ) : null}
       {active && order.my_qty > 0 && !order.is_organizer ? (
         <Button variant="ghost" size="md" label={t("group.leave")} onPress={() => void act(() => participate(order.id, 0))} />

@@ -8,6 +8,7 @@ import {
   AppText,
   Button,
   ChipGroup,
+  PaymentIcon,
   EmptyState,
   NumPad,
   ProductTile,
@@ -130,7 +131,7 @@ export default function NewSaleScreen() {
       {mode === "amount" ? (
         <>
           <AmountCard testID="sale-amount" label={label.primary} secondary={label.secondary} amount={amount} />
-          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`) }))} />
+          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`), icon: <PaymentIcon method={m} size={30} /> }))} />
           {banner}
           <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
         </>
@@ -144,7 +145,7 @@ export default function NewSaleScreen() {
             onChangeText={setSearch}
             style={[theme.type.bodyMd, styles.search, { color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}
           />
-          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`) }))} />
+          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`), icon: <PaymentIcon method={m} size={30} /> }))} />
           {banner}
           {products.length === 0 && !search ? (
             <EmptyState icon={ShoppingBasket} title={t("sale.no_products_title")} text={t("sale.no_products_text")} />

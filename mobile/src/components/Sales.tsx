@@ -1,6 +1,6 @@
 /** Composants des écrans de vente et de dépense (maquettes 10 à 13). */
 import { Check, Minus, Package, Plus, type LucideIcon } from "lucide-react-native";
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
@@ -36,7 +36,7 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
 /** Pastilles de choix (moyen de paiement) : une seule sélectionnée. */
 export function ChipGroup<T extends string>({ value, options, onChange, wrap = false }: {
   value: T;
-  options: { value: T; label: string }[];
+  options: { value: T; label: string; icon?: ReactNode }[];
   onChange: (v: T) => void;
   /** Pastilles à la largeur de leur texte, sur plusieurs lignes (beaucoup de choix). */
   wrap?: boolean;
@@ -62,6 +62,7 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
               borderColor: active ? theme.colors.primary : theme.colors.border,
             }]}
           >
+            {o.icon ? <View style={{ marginBottom: 4, opacity: active ? 1 : 0.9 }}>{o.icon}</View> : null}
             <AppText variant="bodySm" align="center" color={active ? "primary" : "text"} numberOfLines={wrap ? 1 : 2} style={{ fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium", lineHeight: 17 }}>
               {o.label}
             </AppText>

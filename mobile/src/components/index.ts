@@ -25,3 +25,4 @@ export { BADGE_ICON, BadgeCelebration, BadgeTile } from "./Badges";
 export { BadgeWatcher } from "./BadgeWatcher";
 export { CATEGORY_ICON, ListingImage, ListingLine, ListingMini, ListingTile } from "./Market";
 export { Animation, useReduceMotion, type AnimationName } from "./Motion";
+export { BrandIcon, PaymentIcon, type Brand } from "./BrandIcon";

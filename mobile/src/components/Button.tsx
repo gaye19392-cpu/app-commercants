@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
@@ -14,6 +15,8 @@ type Props = {
   variant?: Variant;
   size?: "md" | "lg";
   icon?: LucideIcon;
+  /** À la place de l'icône : un élément déjà dessiné (logo WhatsApp, Wave…). */
+  leading?: ReactNode;
   disabled?: boolean;
   loading?: boolean;
   testID?: string;
@@ -34,6 +37,7 @@ export function Button({
   variant = "primary",
   size = "lg",
   icon: Icon,
+  leading,
   disabled,
   loading,
   testID,
@@ -69,7 +73,7 @@ export function Button({
         <ActivityIndicator color={theme.colors[p.fg]} />
       ) : (
         <View style={styles.row}>
-          {Icon ? <Icon size={20} color={theme.colors[p.fg]} strokeWidth={2} /> : null}
+          {leading ?? (Icon ? <Icon size={20} color={theme.colors[p.fg]} strokeWidth={2} /> : null)}
           <AppText variant="bodyLg" color={p.fg} style={styles.label} numberOfLines={2}>
             {label}
           </AppText>

@@ -1,8 +1,8 @@
-import { ExternalLink, MapPin, MessageCircle, Search } from "lucide-react-native";
+import { ExternalLink, MapPin, Search } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, View } from "react-native";
 
-import { AppText, Button, Card, ChipGroup, EmptyState, ErrorText, Screen } from "@/components";
+import { AppText, BrandIcon, Button, Card, ChipGroup, EmptyState, ErrorText, Screen } from "@/components";
 import { api, ApiError, type ActivityType, type DirectoryEntry } from "@/api";
 import { useTranslation } from "@/i18n";
 import { currentPosition } from "@/lib/location";
@@ -66,7 +66,7 @@ export default function DirectoryScreen() {
             </View>
             {r.whatsapp_url ? (
               <View style={{ flex: 1 }}>
-                <Button size="md" icon={MessageCircle} label={t("directory.contact")} onPress={() => void Linking.openURL(r.whatsapp_url!)} />
+                <Button size="md" leading={<BrandIcon brand="whatsapp" size={24} />} label={t("directory.contact")} onPress={() => void Linking.openURL(r.whatsapp_url!)} />
               </View>
             ) : null}
           </View>
