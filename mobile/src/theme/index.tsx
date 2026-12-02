@@ -55,6 +55,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
+/** Impose un thème à une partie de l'application (l'accueil est toujours sombre). */
+export function ForceScheme({ scheme, children }: { scheme: "light" | "dark"; children: ReactNode }) {
+  const theme = useMemo(() => buildTheme(scheme), [scheme]);
+  return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
+}
+
 export function useTheme(): Theme {
   return useContext(ThemeContext);
 }

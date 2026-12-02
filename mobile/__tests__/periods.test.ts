@@ -1,4 +1,4 @@
-import { fillSeries, last7Days, periodRange } from "@/domain/periods";
+import { fillSeries, initials, last7Days, periodRange, profitChange, yesterdayRange } from "@/domain/periods";
 
 const SAT = new Date("2026-11-28T15:30:00Z"); // samedi
 
@@ -25,5 +25,27 @@ describe("périodes (heure de Dakar = UTC)", () => {
     const filled = fillSeries(last7Days(SAT), [{ day: "2026-11-28", total: 42000 }], [{ day: "2026-11-27", total: 4000 }]);
     expect(filled[6]).toMatchObject({ sales: 42000, expenses: 0 });
     expect(filled[5]).toMatchObject({ sales: 0, expenses: 4000 });
+  });
+
+  it("la veille, même au passage d'un mois", () => {
+    expect(yesterdayRange(SAT)).toEqual({ start: "2026-11-27T00:00:00.000Z", end: "2026-11-28T00:00:00.000Z" });
+    expect(yesterdayRange(new Date("2026-12-01T08:00:00Z")).start).toBe("2026-11-30T00:00:00.000Z");
+  });
+
+  it("évolution du bénéfice par rapport à hier", () => {
+    expect(profitChange(12000, 10000)).toEqual({ percent: 20, up: true });
+    expect(profitChange(7500, 10000)).toEqual({ percent: 25, up: false });
+    expect(profitChange(10000, 10000)).toEqual({ percent: 0, up: true });
+    expect(profitChange(-2000, 4000)).toEqual({ percent: 150, up: false });
+    // Pas de base utile : pas de pourcentage.
+    expect(profitChange(5000, 0)).toBeNull();
+    expect(profitChange(5000, -1000)).toBeNull();
+  });
+
+  it("initiales des clients", () => {
+    expect(initials("Awa Diop")).toBe("AD");
+    expect(initials("  Mamadou Lamine  Ndiaye ")).toBe("MN");
+    expect(initials("moussa")).toBe("MO");
+    expect(initials("")).toBe("?");
   });
 });

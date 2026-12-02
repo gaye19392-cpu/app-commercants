@@ -5,9 +5,10 @@
 import { eq } from "drizzle-orm";
 
 import { db } from "@/db/client";
-import { outbox, products, saleItems, sales } from "@/db/schema";
+import { customers, outbox, products, saleItems, sales } from "@/db/schema";
 import { cancelExpense, cancelSale, recordExpense, recordSale } from "@/data/sales";
-import { combineSummary, summaryQueries } from "@/data/reports";
+import { combineSummary, recentSalesQuery, summaryQueries } from "@/data/reports";
+import { groupByCustomer } from "@/data/home";
 import { periodRange } from "@/domain/periods";
 
 import { clearTables } from "../test-support/memoryDb";
@@ -112,5 +113,43 @@ describe("bénéfice du jour (même règle que le serveur)", () => {
     recordSale({ shopId: SHOP, total: 2000, method: "cash" });
     recordExpense({ shopId: SHOP, amount: 10000, category: "rent", wallet: "business" });
     expect(today().profit).toBe(-8000);
+  });
+});
+
+describe("ventes du jour sur l'accueil", () => {
+  it("plus récentes d'abord, avec client et premier article ; les annulées n'y sont pas", () => {
+    seedProduct("riz", 10);
+    db.insert(customers).values({ id: "c1", shopId: SHOP, name: "Awa Diop" }).run();
+    const a = recordSale({ shopId: SHOP, total: 2500, method: "cash" });
+    const b = recordSale({ shopId: SHOP, total: 0, method: "wave", lines: [{ productId: "riz", label: "Riz", qty: 2, unitPrice: 2500, unitCost: 2000 }] });
+    const c = recordSale({ shopId: SHOP, total: 4000, method: "credit", customerId: "c1" });
+    const cancelled = recordSale({ shopId: SHOP, total: 999, method: "cash" });
+    cancelSale(cancelled);
+    const { start } = periodRange("day");
+    [a, b, c].forEach((id, i) => db.update(sales).set({ soldAt: start.replace("00:00:00", `${String(i + 8).padStart(2, "0")}:15:00`) }).where(eq(sales.id, id)).run());
+
+    const { end } = periodRange("day");
+    const rows = recentSalesQuery(SHOP, start, end, 5).all();
+    expect(rows.map((r) => r.id)).toEqual([c, b, a]);
+    expect(rows[0]).toMatchObject({ customer: "Awa Diop", method: "credit", total: 4000 });
+    expect(rows[1]).toMatchObject({ firstItem: "Riz", items: 1, total: 5000 });
+    expect(rows[2]).toMatchObject({ customer: null, firstItem: null, items: 0 });
+    expect(recentSalesQuery(SHOP, start, end, 2).all()).toHaveLength(2);
+  });
+});
+
+describe("clients qui vous doivent (pastilles de l'accueil)", () => {
+  it("une pastille par client, retards d'abord puis les plus grosses sommes", () => {
+    const rows = [
+      { customerId: "a", name: "Awa", remaining: 5000, status: "open" },
+      { customerId: "b", name: "Bineta", remaining: 2000, status: "late" },
+      { customerId: "a", name: "Awa", remaining: 10000, status: "partial" },
+      { customerId: "c", name: "Cheikh", remaining: 20000, status: "open" },
+    ];
+    expect(groupByCustomer(rows)).toEqual([
+      { customerId: "b", name: "Bineta", remaining: 2000, late: true },
+      { customerId: "c", name: "Cheikh", remaining: 20000, late: false },
+      { customerId: "a", name: "Awa", remaining: 15000, late: false },
+    ]);
   });
 });

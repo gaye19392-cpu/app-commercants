@@ -50,3 +50,27 @@ export function fillSeries(
   const e = new Map(expenses.map((r) => [r.day, Number(r.total)]));
   return days.map((d) => ({ ...d, sales: s.get(d.date) ?? 0, expenses: e.get(d.date) ?? 0 }));
 }
+
+/** La veille, [début inclus, fin exclue] : pour comparer le bénéfice du jour à celui d'hier. */
+export function yesterdayRange(now = new Date()): { start: string; end: string } {
+  const today = startOf(now);
+  return { start: new Date(today.getTime() - DAY).toISOString(), end: today.toISOString() };
+}
+
+/**
+ * Évolution du bénéfice par rapport à hier, en pourcentage arrondi. `null` quand hier ne donne
+ * pas de base utile (bénéfice nul ou négatif : un pourcentage n'aurait pas de sens).
+ */
+export function profitChange(today: number, yesterday: number): { percent: number; up: boolean } | null {
+  if (yesterday <= 0) return null;
+  const percent = Math.round(((today - yesterday) / yesterday) * 100);
+  return { percent: Math.abs(percent), up: percent >= 0 };
+}
+
+/** Initiales d'un nom (« Awa Diop » → « AD », « Moussa » → « MO »). */
+export function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  if (words.length === 1) return words[0]!.slice(0, 2).toUpperCase();
+  return (words[0]![0]! + words[words.length - 1]![0]!).toUpperCase();
+}

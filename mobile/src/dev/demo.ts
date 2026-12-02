@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { contributions, customers, debts, expenses, goals, payments, products, profile, sales, shops, tontineMembers, tontines } from "@/db/schema";
+import { contributions, customers, debts, expenses, goals, payments, products, profile, saleItems, sales, shops, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { contributionId, dueDates } from "@/domain/tontine";
 import { useSession } from "@/store/session";
@@ -13,9 +13,10 @@ import { useSettings } from "@/store/settings";
 const SHOP = "00000000-0000-4000-8000-000000000001";
 const USER = "00000000-0000-4000-8000-000000000002";
 
-function today(hour: number): string {
+function today(hour: number, daysAgo = 0): string {
   const d = new Date();
   d.setUTCHours(hour, 0, 0, 0);
+  d.setUTCDate(d.getUTCDate() - daysAgo);
   return d.toISOString();
 }
 
@@ -34,7 +35,13 @@ export function seedDemo(): void {
       .values([
         { ...base, id: "s1", total: 25000, paymentMethod: "cash", soldAt: today(8) },
         { ...base, id: "s2", total: 17000, paymentMethod: "wave", soldAt: today(9) },
+        // Hier : le bénéfice du jour (18 500 F) se compare à 16 000 F.
+        { ...base, id: "s0", total: 16000, paymentMethod: "cash", soldAt: today(17, 1) },
       ])
+      .onConflictDoNothing()
+      .run();
+    tx.insert(saleItems)
+      .values({ ...base, id: "si1", saleId: "s1", label: "Sac de riz 25 kg", qty: 1, unitPrice: 25000, unitCost: 21000 })
       .onConflictDoNothing()
       .run();
     tx.insert(expenses)

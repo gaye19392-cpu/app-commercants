@@ -162,7 +162,16 @@
     "low_stock_other": "{{count}} produits bientôt épuisés",
     "market_title": "Sur la marketplace",
     "market_subtitle": "Ce que vendent les autres près de chez vous",
-    "market_see_all": "Voir tout"
+    "market_see_all": "Voir tout",
+    "vs_yesterday": "{{percent}} % par rapport à hier",
+    "hide_amount": "Cacher le montant",
+    "show_amount": "Afficher le montant",
+    "debtors_title": "Qui vous doit",
+    "see_all": "Voir tout",
+    "today_sales": "Ventes du jour",
+    "no_sales_today": "Aucune vente aujourd'hui pour l'instant.",
+    "sale_generic": "Vente",
+    "late": "en retard"
   },
   "comingSoon": {
     "title": "Bientôt disponible",

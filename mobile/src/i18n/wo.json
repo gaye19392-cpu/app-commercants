@@ -162,7 +162,16 @@
     "low_stock_other": "{{count}} produit yu ñëw a jeex",
     "market_title": "Ci marketplace bi",
     "market_subtitle": "Li ñeneen ñi di jaay ci sa wetu",
-    "market_see_all": "Gis lépp"
+    "market_see_all": "Gis lépp",
+    "vs_yesterday": "{{percent}} % ci démb",
+    "hide_amount": "Nëbb xaalis bi",
+    "show_amount": "Wone xaalis bi",
+    "debtors_title": "Kan moo la ameel bor",
+    "see_all": "Gis lépp",
+    "today_sales": "Njaay yu tey",
+    "no_sales_today": "Amagul njaay tey.",
+    "sale_generic": "Njaay",
+    "late": "yéex na"
   },
   "comingSoon": {
     "title": "Dina ñëw",

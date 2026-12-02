@@ -28,6 +28,8 @@ type SettingsState = {
   biometricsEnabled: boolean;
   onboardingStep: OnboardingStep;
   deviceId: string | null;
+  /** Montant du jour masqué sur l'accueil (bouton œil), pour ne pas l'afficher devant les clients. */
+  hideAmounts: boolean;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -36,6 +38,7 @@ type SettingsState = {
   setBiometricsEnabled: (value: boolean) => void;
   setOnboardingStep: (step: OnboardingStep) => void;
   setDeviceId: (id: string) => void;
+  setHideAmounts: (value: boolean) => void;
   reset: () => void;
 };
 
@@ -48,6 +51,7 @@ const initial = {
   biometricsEnabled: false,
   onboardingStep: "language" as OnboardingStep,
   deviceId: null,
+  hideAmounts: false,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -62,6 +66,7 @@ export const useSettings = create<SettingsState>()(
       setBiometricsEnabled: (biometricsEnabled) => set({ biometricsEnabled }),
       setOnboardingStep: (onboardingStep) => set({ onboardingStep }),
       setDeviceId: (deviceId) => set({ deviceId }),
+      setHideAmounts: (hideAmounts) => set({ hideAmounts }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
     }),
@@ -78,6 +83,7 @@ export const useSettings = create<SettingsState>()(
         biometricsEnabled: s.biometricsEnabled,
         onboardingStep: s.onboardingStep,
         deviceId: s.deviceId,
+        hideAmounts: s.hideAmounts,
       }),
     },
   ),

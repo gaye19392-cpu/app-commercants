@@ -8,8 +8,8 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useMemo } from "react";
 
 import { db } from "@/db/client";
-import { expenses, products, saleItems, sales } from "@/db/schema";
-import { fillSeries, last7Days, periodRange, type Period } from "@/domain/periods";
+import { customers, expenses, products, saleItems, sales } from "@/db/schema";
+import { fillSeries, last7Days, periodRange, yesterdayRange, type Period } from "@/domain/periods";
 
 const notReversed = (table: typeof sales | typeof expenses) =>
   and(
@@ -61,6 +61,45 @@ export function useSummary(shopId: string, period: Period) {
   const salesQ = useLiveQuery(queries.sales, [shopId, start, end]);
   const walletsQ = useLiveQuery(queries.wallets, [shopId, start, end]);
   return combineSummary(salesQ.data, walletsQ.data);
+}
+
+/** Bénéfice de la veille (comparaison affichée sur l'accueil). */
+export function useYesterdayProfit(shopId: string) {
+  const day = useDayKey();
+  const { start, end } = useMemo(() => yesterdayRange(), [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const queries = useMemo(() => summaryQueries(shopId, start, end), [shopId, start, end]);
+  const salesQ = useLiveQuery(queries.sales, [shopId, start, end]);
+  const walletsQ = useLiveQuery(queries.wallets, [shopId, start, end]);
+  return combineSummary(salesQ.data, walletsQ.data).profit;
+}
+
+/** Dernières ventes de la période (plus récentes d'abord), avec le client et le premier article. */
+export function recentSalesQuery(shopId: string, start: string, end: string, limit: number) {
+  return db
+    .select({
+      id: sales.id,
+      total: sales.total,
+      method: sales.paymentMethod,
+      soldAt: sales.soldAt,
+      note: sales.note,
+      customer: customers.name,
+      firstItem: sql<string | null>`(SELECT label FROM sale_items WHERE sale_id = ${sales.id} ORDER BY rowid LIMIT 1)`,
+      items: sql<number>`(SELECT count(*) FROM sale_items WHERE sale_id = ${sales.id})`,
+    })
+    .from(sales)
+    .leftJoin(customers, eq(customers.id, sales.customerId))
+    .where(and(eq(sales.shopId, shopId), gte(sales.soldAt, start), lt(sales.soldAt, end), notReversed(sales)))
+    .orderBy(desc(sales.soldAt))
+    .limit(limit);
+}
+
+export type RecentSale = Awaited<ReturnType<ReturnType<typeof recentSalesQuery>["all"]>>[number];
+
+export function useTodaySales(shopId: string, limit = 5): RecentSale[] {
+  const day = useDayKey();
+  const { start, end } = useMemo(() => periodRange("day"), [day]); // eslint-disable-line react-hooks/exhaustive-deps
+  const q = useLiveQuery(recentSalesQuery(shopId, start, end, limit), [shopId, start, end, limit]);
+  return q.data;
 }
 
 export function useLast7Days(shopId: string) {
