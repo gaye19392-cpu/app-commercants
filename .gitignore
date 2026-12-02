@@ -47,3 +47,6 @@ design/motion/after-effects/renders/*
 Adobe After Effects Auto-Save/
 # Moteur de rendu du skill short-editing (Chromium, whisper, modèle : installés par setup.mjs)
 .claude/skills/short-editing/.runtime/
+
+# Documents personnels (mémoire, dossiers) : jamais sur GitHub, le dépôt est public.
+livrables/
