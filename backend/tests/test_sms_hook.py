@@ -206,10 +206,20 @@ async def test_orange_provider_raises_on_failure() -> None:
         if request.url.path == "/oauth/v3/token":
             return httpx.Response(200, json={"access_token": "t", "expires_in": 3600})
         return httpx.Response(
-            403, json={"requestError": {"policyException": {"messageId": "POL0001"}}}
+            403,
+            json={
+                "requestError": {
+                    "policyException": {
+                        "messageId": "POL3003",
+                        "text": "Policy error: %1",
+                        "variables": ["Insufficient credit"],
+                    }
+                }
+            },
         )
 
-    with pytest.raises(SmsError, match="403"):
+    # La raison donnée par Orange est gardée dans l'erreur (et donc dans le journal).
+    with pytest.raises(SmsError, match="403 : POL3003 Policy error: Insufficient credit"):
         await OrangeSmsProvider("id3", "s", transport=httpx.MockTransport(handler)).send(
             "+221771234567", "x"
         )
@@ -218,6 +228,17 @@ async def test_orange_provider_raises_on_failure() -> None:
         await OrangeSmsProvider(
             "id4", "s", transport=httpx.MockTransport(lambda r: httpx.Response(401))
         ).send("+221771234567", "x")
+
+
+def test_orange_reason_other_formats() -> None:
+    from app.services.sms import _orange_reason
+
+    plain = httpx.Response(
+        403, json={"code": 42, "message": "Expired", "description": "Bundle expired"}
+    )
+    assert _orange_reason(plain) == " : 42 Expired Bundle expired"
+    assert _orange_reason(httpx.Response(500, text="oops")) == ""
+    assert _orange_reason(httpx.Response(403, json=[])) == ""
 
 
 def test_get_sms_provider_orange() -> None:

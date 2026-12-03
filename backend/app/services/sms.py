@@ -123,11 +123,35 @@ class OrangeSmsProvider:
                 break
         if response.status_code >= 400:
             # 403 : souvent plus de SMS dans le forfait (à racheter sur developer.orange.com).
-            raise SmsError(f"Orange SMS {response.status_code}")
+            # La raison donnée par Orange (code et texte, jamais de secret) aide à trancher.
+            raise SmsError(f"Orange SMS {response.status_code}{_orange_reason(response)}")
         data = response.json().get("outboundSMSMessageRequest", {})
         return (
             str(data.get("resourceURL", "")).rsplit("/", 1)[-1] or f"orange-{uuid.uuid4().hex[:12]}"
         )
+
+
+def _orange_reason(response: httpx.Response) -> str:
+    """« : POL3003 Policy error (Insufficient credit) » à partir de la réponse d'erreur d'Orange."""
+    try:
+        body = response.json()
+    except ValueError:
+        return ""
+    if not isinstance(body, dict):
+        return ""
+    parts: list[str] = []
+    request_error = body.get("requestError")
+    if isinstance(request_error, dict):
+        for exc in request_error.values():
+            if isinstance(exc, dict):
+                text = str(exc.get("text", ""))
+                for i, var in enumerate(exc.get("variables") or [], start=1):
+                    text = text.replace(f"%{i}", str(var))
+                parts += [str(exc.get("messageId", "")), text]
+    else:
+        parts += [str(body.get(k, "")) for k in ("code", "message", "description")]
+    reason = " ".join(p for p in parts if p).strip()
+    return f" : {reason[:200]}" if reason else ""
 
 
 def get_sms_provider(settings: Settings | None = None) -> SmsProvider:
