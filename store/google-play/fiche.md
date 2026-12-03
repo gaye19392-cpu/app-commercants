@@ -74,8 +74,8 @@ Pas de vidéo pour l'instant (champ facultatif). Les captures pour tablette sont
 | Type | Application |
 | Catégorie | **Entreprise** (Business) |
 | Tags | Comptabilité, Petites entreprises, Point de vente |
-| Adresse e-mail | l'adresse de support (la même que `SUPPORT_EMAIL` dans Render) |
-| Téléphone | facultatif (votre numéro WhatsApp de support, si vous voulez qu'il soit public) |
+| Adresse e-mail | `moncommerce.support@gmail.com` (la même que `SUPPORT_EMAIL` dans Render) |
+| Téléphone | facultatif : `+221751068842` (WhatsApp de support, déjà public sur la page de confidentialité) |
 | Site web | facultatif |
 
 ## 3. Contenu de l'application (Règles › Contenu de l'application)
@@ -106,7 +106,7 @@ Pour tester la connexion par SMS, utilisez le numéro et le code ci-dessous (ré
 
 ### Classification du contenu (questionnaire IARC)
 
-- Adresse e-mail : l'adresse de support.
+- Adresse e-mail : `moncommerce.support@gmail.com`.
 - Catégorie : **Toutes les autres catégories d'applications** (utilitaire, productivité).
 - Violence, peur, sexualité, langage grossier, substances, jeux d'argent : **Non** partout.
 - **Les utilisateurs peuvent-ils interagir ou échanger du contenu ?** **Oui** (discussions et annonces de la marketplace).
