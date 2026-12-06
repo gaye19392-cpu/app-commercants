@@ -3,6 +3,7 @@ import {
   Award,
   Crown,
   BookOpen,
+  FileText,
   Gauge,
   HandCoins,
   LogOut,
@@ -90,6 +91,7 @@ export default function MoreScreen() {
 
       <Card>
         <AppText variant="h2">{t("more.my_business")}</AppText>
+        <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} />
