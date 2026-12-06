@@ -16,14 +16,17 @@ import {
   AppText,
   Button,
   CategoryGrid,
+  ChipGroup,
   ErrorText,
+  LOGO_ONLY,
   NumPad,
+  PaymentIcon,
   Screen,
   Segmented,
   TextField,
   UndoBanner,
 } from "@/components";
-import { cancelExpense, recordExpense, type ExpenseCategory, type Wallet } from "@/data/sales";
+import { cancelExpense, recordExpense, type CashMethod, type ExpenseCategory, type Wallet } from "@/data/sales";
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits } from "@/lib/format";
@@ -40,6 +43,8 @@ const CATEGORIES: { value: ExpenseCategory; icon: LucideIcon }[] = [
   { value: "other", icon: MoreHorizontal },
 ];
 
+const CASH_METHODS: CashMethod[] = ["cash", "wave", "orange_money"];
+
 /** Écran 12 · Nouvelle dépense : portefeuille commerce ou maison (question 10). */
 export default function NewExpenseScreen() {
   const { t } = useTranslation();
@@ -49,6 +54,8 @@ export default function NewExpenseScreen() {
   const [digits, setDigits] = useState("");
   const [category, setCategory] = useState<ExpenseCategory | null>(null);
   const [note, setNote] = useState("");
+  // Gardé d'une dépense à l'autre : on paie souvent de la même caisse.
+  const [method, setMethod] = useState<CashMethod>("cash");
   const [error, setError] = useState<string | null>(null);
   const [last, setLast] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
@@ -56,7 +63,7 @@ export default function NewExpenseScreen() {
 
   const save = () => {
     if (!category) return setError(t("expense.choose_category"));
-    const id = recordExpense({ shopId, amount, category, wallet, note });
+    const id = recordExpense({ shopId, amount, category, wallet, note, method });
     haptic.success();
     setLast(id);
     setMessage(t("expense.saved"));
@@ -102,6 +109,15 @@ export default function NewExpenseScreen() {
         options={CATEGORIES.map((c) => ({ ...c, label: t(`category.${c.value}`) }))}
       />
       <ErrorText>{error}</ErrorText>
+      <AppText variant="h2">{t("expense.paid_with")}</AppText>
+      <ChipGroup<CashMethod>
+        value={method}
+        onChange={setMethod}
+        options={CASH_METHODS.map((m) => {
+          const logoOnly = LOGO_ONLY.includes(m);
+          return { value: m, label: t(`payment.${m}`), iconOnly: logoOnly, icon: <PaymentIcon method={m} size={logoOnly ? 44 : 30} /> };
+        })}
+      />
       <TextField label={t("expense.note")} placeholder={t("expense.note_placeholder")} value={note} onChangeText={setNote} maxLength={200} />
     </Screen>
   );

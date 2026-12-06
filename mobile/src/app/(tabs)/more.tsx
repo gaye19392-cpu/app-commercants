@@ -4,6 +4,7 @@ import {
   Crown,
   BookOpen,
   FileText,
+  IdCard,
   Gauge,
   HandCoins,
   LogOut,
@@ -69,7 +70,9 @@ export default function MoreScreen() {
   return (
     <Screen title={t("more.title")} speech={t("more.title")}>
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        {profile?.avatarUrl ? (
+        {shop?.logo ? (
+          <Image source={{ uri: shop.logo }} style={{ width: 48, height: 48, borderRadius: 12 }} />
+        ) : profile?.avatarUrl ? (
           <Image source={{ uri: profile.avatarUrl }} style={{ width: 48, height: 48, borderRadius: 24 }} />
         ) : (
           <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
@@ -91,6 +94,7 @@ export default function MoreScreen() {
 
       <Card>
         <AppText variant="h2">{t("more.my_business")}</AppText>
+        <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />

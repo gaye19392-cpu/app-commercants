@@ -2,7 +2,7 @@ import type { PulledRow, PushOut, ShopCreate, SyncChange } from "@/api/types";
 import { PUSH_BATCH, runSync, type OutboxItem, type SyncApi, type SyncStore } from "@/sync/engine";
 
 /** SyncStore en mémoire qui reproduit le comportement de la version SQLite. */
-function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirtyProfile?: boolean } = {}) {
+function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirtyProfile?: boolean; dirtyShop?: boolean } = {}) {
   let nextId = 1;
   const outbox: (OutboxItem & { batchId: string | null })[] = Array.from({ length: outboxSize }, () => ({
     id: nextId++,
@@ -18,6 +18,7 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
     outbox,
     shop: opts.pendingShop ?? null,
     dirty: opts.dirtyProfile ?? false,
+    dirtyShop: opts.dirtyShop ?? false,
     cursor: 0,
     applied: [] as PulledRow[],
     rejected: [] as PushOut["rejected"],
@@ -27,6 +28,8 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
     markShopSynced: () => void (state.shop = null),
     dirtyProfile: () => (state.dirty ? { usage_mode: "voice" } : null),
     clearDirtyProfile: () => void (state.dirty = false),
+    dirtyShop: () => (state.dirtyShop ? { id: "shop-1", patch: { address: "Sandaga" } } : null),
+    clearDirtyShop: () => void (state.dirtyShop = false),
     takeBatch(max, newBatchId) {
       const inflight = state.outbox.find((o) => o.batchId);
       let batchId = inflight?.batchId ?? null;
@@ -52,10 +55,16 @@ function fakeApi(pages: { changes: PulledRow[]; next_cursor: number; has_more: b
   const calls: string[] = [];
   const pushed: { batch_id: string; changes: SyncChange[] }[] = [];
   let failNextPush = false;
-  const api: SyncApi & { failNextPush: () => void } = {
+  let shopError: unknown = null;
+  const api: SyncApi & { failNextPush: () => void; failShop: (e: unknown) => void } = {
     failNextPush: () => void (failNextPush = true),
+    failShop: (e) => void (shopError = e),
     createShop: async () => void calls.push("createShop"),
     updateMe: async () => void calls.push("updateMe"),
+    async updateShop() {
+      calls.push("updateShop");
+      if (shopError) throw shopError;
+    },
     async push(payload) {
       calls.push("push");
       if (failNextPush) {
@@ -97,6 +106,31 @@ describe("runSync", () => {
     expect(calls.slice(0, 3)).toEqual(["createShop", "updateMe", "push"]);
     expect(store.pendingShop()).toBeNull();
     expect(store.dirtyProfile()).toBeNull();
+  });
+
+  it("envoie le profil de la boutique modifié hors ligne, puis l'oublie", async () => {
+    const { store } = memoryStore(1, { dirtyShop: true });
+    const { api, calls } = fakeApi();
+    await runSync({ store, api, shopId: "shop-1", deviceId: "d", newBatchId });
+    expect(calls.slice(0, 2)).toEqual(["updateShop", "push"]);
+    expect(store.dirtyShop()).toBeNull();
+  });
+
+  it("profil refusé (données invalides) : abandonné sans bloquer la synchronisation", async () => {
+    const { store } = memoryStore(1, { dirtyShop: true });
+    const { api, calls } = fakeApi();
+    api.failShop(Object.assign(new Error("invalide"), { status: 422 }));
+    await runSync({ store, api, shopId: "shop-1", deviceId: "d", newBatchId });
+    expect(calls).toContain("push");
+    expect(store.dirtyShop()).toBeNull();
+  });
+
+  it("profil non envoyé (réseau) : gardé pour la prochaine fois", async () => {
+    const { store } = memoryStore(1, { dirtyShop: true });
+    const { api } = fakeApi();
+    api.failShop(Object.assign(new Error("réseau"), { status: 0 }));
+    await expect(runSync({ store, api, shopId: "shop-1", deviceId: "d", newBatchId })).rejects.toThrow("réseau");
+    expect(store.dirtyShop()).not.toBeNull();
   });
 
   it("vide l'outbox par lots de 200 et retire aussi les refus", async () => {

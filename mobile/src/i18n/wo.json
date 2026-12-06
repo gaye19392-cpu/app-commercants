@@ -270,7 +270,8 @@
     "saved": "Denc nañu dépense bi",
     "cancelled": "Neenal nañu dépense bi",
     "choose_category": "Tànnal lu tax.",
-    "speech": "Dépense bu bees. Tànnal Njaay walla Kër, bindal xaalis bi, te tànnal lu tax."
+    "speech": "Dépense bu bees. Tànnal Njaay walla Kër, bindal xaalis bi, te tànnal lu tax.",
+    "paid_with": "Fey ak"
   },
   "category": {
     "goods": "Marsandiis",
@@ -962,5 +963,33 @@
     "excel": "Yónne lépp ci Excel",
     "error": "Mënul a defar kayit bi. Jéemaatal.",
     "speech": "Rapoor yi. Tànnal diir bi, te imprime walla yónne kayit bi : bilaa, njaay, dépense, bor, kees walla stock."
+  },
+  "shop_profile": {
+    "title": "Mbirum bitik bi",
+    "open": "Mbirum bitik bi",
+    "logo": "Logo",
+    "logo_hint": "Dina feeñ ci say reçu ak say rapoor.",
+    "take_photo": "Foto",
+    "choose_photo": "Tànn nataal",
+    "remove_logo": "Far logo bi",
+    "name": "Turu bitik bi",
+    "activity": "Liggéey",
+    "address": "Adrees",
+    "address_placeholder": "Marse Sàndaga, kantin 12",
+    "zone": "Gox",
+    "city": "Dëkk",
+    "phone": "Telefon",
+    "email": "E-mail",
+    "email_invalid": "E-mail bi baaxul.",
+    "phone_invalid": "Nimero bi baaxul (9 siifar).",
+    "legal": "Xibaar yu yoon (bu la neexee)",
+    "ninea": "NINEA",
+    "rccm": "RCCM",
+    "rccm_placeholder": "SN-DKR-2026-A-1234",
+    "save": "Denc",
+    "saved": "Mbirum bitik bi denc nañu ko",
+    "name_required": "Joxal bitik bi tur.",
+    "logo_error": "Nataal bi dafa diis walla mënul a jàng. Jéemaatal ak beneen.",
+    "speech": "Mbirum bitik bi. Yokkal sa logo, sa adrees ak say xibaar : dinañu feeñ ci reçu yi ak rapoor yi."
   }
 }

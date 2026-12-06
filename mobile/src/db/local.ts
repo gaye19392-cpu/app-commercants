@@ -107,6 +107,10 @@ export function setState(key: string, value: string): void {
     .run();
 }
 
+export function deleteState(key: string): void {
+  db.delete(syncState).where(eq(syncState.key, key)).run();
+}
+
 export function pendingCount(): number {
   return db.select({ n: sql<number>`count(*)` }).from(outbox).get()?.n ?? 0;
 }

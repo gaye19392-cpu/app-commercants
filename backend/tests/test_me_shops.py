@@ -127,3 +127,42 @@ async def test_cannot_see_or_take_another_users_shop(
         headers=other,
     )
     assert r.status_code == 409
+
+
+async def test_shop_profile_fields_and_logo(client: httpx.AsyncClient) -> None:
+    shop_id = await onboard(client)
+    logo = "data:image/jpeg;base64,/9j/4AAQSkZJRg=="
+    r = await client.patch(
+        f"/shops/{shop_id}",
+        json={
+            "address": "Marché Sandaga, cantine 12",
+            "email": "boutique@example.com",
+            "ninea": "012345678",
+            "rccm": "SN-DKR-2026-A-123",
+            "logo": logo,
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert (body["address"], body["email"], body["ninea"], body["rccm"], body["logo"]) == (
+        "Marché Sandaga, cantine 12",
+        "boutique@example.com",
+        "012345678",
+        "SN-DKR-2026-A-123",
+        logo,
+    )
+    # Champ vidé : effacé.
+    r = await client.patch(f"/shops/{shop_id}", json={"logo": "", "email": ""})
+    assert (r.json()["logo"], r.json()["email"]) == (None, None)
+
+
+async def test_shop_logo_and_email_are_validated(client: httpx.AsyncClient) -> None:
+    shop_id = await onboard(client)
+    for bad in (
+        {"logo": "https://exemple.com/logo.png"},
+        {"logo": "data:image/svg+xml;base64,PHN2Zz4="},
+        {"logo": "data:image/jpeg;base64," + "A" * 90_000},
+        {"email": "pas-un-email"},
+    ):
+        r = await client.patch(f"/shops/{shop_id}", json=bad)
+        assert r.status_code == 422, bad

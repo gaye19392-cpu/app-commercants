@@ -25,7 +25,16 @@ const notReversed = (table: typeof sales | typeof expenses | typeof payments) =>
     sql`${table.id} NOT IN (SELECT reverses_id FROM ${table} WHERE reverses_id IS NOT NULL)`,
   );
 
-export type ShopHeader = { name: string; place: string | null; phone: string | null };
+export type ShopHeader = {
+  name: string;
+  place: string | null;
+  phone: string | null;
+  address?: string | null;
+  email?: string | null;
+  ninea?: string | null;
+  rccm?: string | null;
+  logo?: string | null;
+};
 
 export type ReportData = ReturnType<typeof loadReport>;
 
@@ -48,6 +57,11 @@ export function loadReport(shopId: string, range: Range) {
     name: shop?.name ?? "Mon commerce",
     place: [shop?.zone, shop?.city].filter(Boolean).join(", ") || null,
     phone: shop?.phone ?? null,
+    address: shop?.address ?? null,
+    email: shop?.email ?? null,
+    ninea: shop?.ninea ?? null,
+    rccm: shop?.rccm ?? null,
+    logo: shop?.logo ?? null,
   };
 
   const saleRows: SaleRow[] = db
@@ -73,7 +87,7 @@ export function loadReport(shopId: string, range: Range) {
     .all();
 
   const expenseRows: ExpenseRow[] = db
-    .select({ id: expenses.id, at: expenses.spentAt, amount: expenses.amount, category: expenses.category, wallet: expenses.wallet, note: expenses.note })
+    .select({ id: expenses.id, at: expenses.spentAt, amount: expenses.amount, category: expenses.category, wallet: expenses.wallet, note: expenses.note, method: expenses.method })
     .from(expenses)
     .where(and(eq(expenses.shopId, shopId), gte(expenses.spentAt, range.start), lt(expenses.spentAt, range.end), notReversed(expenses)))
     .orderBy(asc(expenses.spentAt))

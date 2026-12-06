@@ -132,20 +132,22 @@ describe("loadReport (vraie base)", () => {
   beforeEach(() => clearTables((jest.requireMock("@/db/client") as { sqlite: { exec: (s: string) => void } }).sqlite));
 
   it("rassemble ventes, dépenses, remboursements, dettes et stock ; ignore les ventes annulées", () => {
-    db.insert(shops).values({ id: SHOP, ownerId: "u", name: "Boutique Awa", activityType: "food", zone: "Médina", city: "Dakar", phone: "+221770000000" }).run();
+    db.insert(shops).values({ id: SHOP, ownerId: "u", name: "Boutique Awa", activityType: "food", zone: "Médina", city: "Dakar", phone: "+221770000000", ninea: "012345678", address: "Marché Tilène" }).run();
     db.insert(products).values({ id: "riz", shopId: SHOP, name: "Riz", sellPrice: 2500, buyPrice: 2000, stockQty: 10 }).run();
     recordSale({ shopId: SHOP, total: 0, method: "cash", lines: [{ productId: "riz", label: "Riz", qty: 2, unitPrice: 2500, unitCost: 2000 }] });
     const cancelled = recordSale({ shopId: SHOP, total: 9000, method: "wave" });
     cancelSale(cancelled);
     recordExpense({ shopId: SHOP, amount: 1000, category: "transport", wallet: "business" });
+    recordExpense({ shopId: SHOP, amount: 700, category: "electricity", wallet: "business", method: "wave" });
     const awa = createCustomer({ shopId: SHOP, name: "Awa", phone: null, smsConsent: false });
     recordCreditSale({ shopId: SHOP, customerId: awa, amount: 4000, dueDate: "2099-01-01" });
     recordPayment({ shopId: SHOP, customerId: awa, amount: 1500, method: "orange_money" });
 
     const r = loadReport(SHOP, reportRange("day"));
-    expect(r.header).toEqual({ name: "Boutique Awa", place: "Médina, Dakar", phone: "+221770000000" });
+    expect(r.header).toMatchObject({ name: "Boutique Awa", place: "Médina, Dakar", phone: "+221770000000", ninea: "012345678", address: "Marché Tilène", logo: null });
     expect(r.sales.map((s) => [s.total, s.method, s.items])).toEqual([[5000, "cash", "2 × Riz"], [4000, "credit", null]]);
-    expect(r.income).toMatchObject({ revenue: 9000, totalExpenses: 1000, result: 8000, margin: { revenue: 5000, cost: 4000, margin: 1000 } });
+    expect(r.journal.totals.wave).toEqual({ in: 0, out: 700, net: -700 });
+    expect(r.income).toMatchObject({ revenue: 9000, totalExpenses: 1700, result: 7300, margin: { revenue: 5000, cost: 4000, margin: 1000 } });
     expect(r.journal.totals.cash).toEqual({ in: 5000, out: 1000, net: 4000 });
     expect(r.journal.totals.orange_money.in).toBe(1500);
     expect(r.debts).toMatchObject({ totalOutstanding: 2500, grantedTotal: 4000, collected: 1500 });

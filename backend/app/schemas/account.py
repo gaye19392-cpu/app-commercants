@@ -73,8 +73,20 @@ class ShopBase(StrictModel):
     is_public: bool | None = None
     latitude: float | None = Field(default=None, ge=-90, le=90)
     longitude: float | None = Field(default=None, ge=-180, le=180)
+    address: str | None = Field(default=None, max_length=160)
+    email: str | None = Field(
+        default=None, max_length=120, pattern=r"^$|^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
+    ninea: str | None = Field(default=None, max_length=20)
+    rccm: str | None = Field(default=None, max_length=40)
+    logo: str | None = Field(
+        default=None,
+        max_length=80_000,
+        pattern=r"^$|^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+$",
+        description="Logo réduit en data URI (JPEG ou PNG, ≈ 60 Ko au plus)",
+    )
 
-    @field_validator("zone", "city")
+    @field_validator("zone", "city", "address", "email", "ninea", "rccm", "logo")
     @classmethod
     def empty_to_none(cls, v: str | None) -> str | None:
         return v or None
@@ -98,6 +110,11 @@ class ShopOut(BaseModel):
     zone: str | None
     city: str | None
     phone: str | None
+    address: str | None = None
+    email: str | None = None
+    ninea: str | None = None
+    rccm: str | None = None
+    logo: str | None = None
     employees_count: int
     is_public: bool
     slug: str | None

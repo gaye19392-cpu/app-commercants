@@ -65,3 +65,27 @@ export async function pickListingPhoto(source: PhotoSource): Promise<{ uri: stri
   if (!saved.base64) return null;
   return { uri: saved.uri, base64: saved.base64 };
 }
+
+/**
+ * Logo de la boutique : carré, 256 px, JPEG 70 % (environ 10 à 30 Ko), rendu en data URI.
+ * Il voyage avec le profil de la boutique (synchronisation) et s'imprime sur les rapports et reçus.
+ */
+export async function pickShopLogo(source: PhotoSource): Promise<string | null> {
+  const permission =
+    source === "camera"
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!permission.granted) return null;
+  const options: ImagePicker.ImagePickerOptions = { mediaTypes: ["images"], allowsEditing: true, aspect: [1, 1], quality: 0.9 };
+  const result =
+    source === "camera" ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+  const asset = result.canceled ? null : result.assets[0];
+  if (!asset) return null;
+  for (const [width, compress] of [[256, 0.7], [192, 0.5]] as const) {
+    const image = await ImageManipulator.manipulate(asset.uri).resize({ width }).renderAsync();
+    const saved = await image.saveAsync({ compress, format: SaveFormat.JPEG, base64: true });
+    const uri = saved.base64 ? `data:image/jpeg;base64,${saved.base64}` : null;
+    if (uri && uri.length <= 75_000) return uri; // limite du serveur : 80 000 caractères
+  }
+  throw new Error("logo_too_large");
+}

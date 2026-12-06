@@ -124,6 +124,7 @@ function expensesBody(d: ReportData): string {
     esc(dateTime(e.at)),
     esc(e.wallet === "personal" ? "Maison" : CATEGORY_LABELS[e.category] ?? e.category),
     esc(e.note ?? ""),
+    esc(METHOD_LABELS[e.method ?? "cash"]),
     F(e.amount),
   ]);
   const all = d.expenses.reduce((a, e) => a + e.amount, 0);
@@ -140,7 +141,11 @@ function expensesBody(d: ReportData): string {
       ["<b>Total</b>", `<b>${F(i.totalExpenses)}</b>`, ""],
     ),
     h2("Détail des dépenses"),
-    table([{ label: "Date" }, { label: "Catégorie" }, { label: "Note" }, { label: "Montant", right: true }], rows, ["<b>Total</b>", "", "", `<b>${F(all)}</b>`]),
+    table(
+      [{ label: "Date" }, { label: "Catégorie" }, { label: "Note" }, { label: "Payé avec" }, { label: "Montant", right: true }],
+      rows,
+      ["<b>Total</b>", "", "", "", `<b>${F(all)}</b>`],
+    ),
   ].join("");
 }
 
@@ -238,12 +243,19 @@ const BODIES: Record<ReportType, (d: ReportData) => string> = {
 /** Document A4 complet, prêt pour l'impression ou le PDF. */
 export function reportHtml(type: ReportType, d: ReportData, periodLabel: string, now = new Date()): string {
   const h = d.header;
-  const contact = [h.place, h.phone ? formatPhone(h.phone) : null].filter(Boolean).map((x) => esc(x!)).join(" · ");
+  const contact = [h.address, h.place, h.phone ? formatPhone(h.phone) : null, h.email]
+    .filter(Boolean)
+    .map((x) => esc(x!))
+    .join(" · ");
+  const ids = [h.ninea ? `NINEA ${h.ninea}` : null, h.rccm ? `RCCM ${h.rccm}` : null].filter(Boolean).map((x) => esc(x!)).join(" · ");
+  const logo = h.logo && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(h.logo) ? `<img class="logo" src="${h.logo}" alt="">` : "";
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   @page { size: A4; margin: 14mm 12mm; }
   * { box-sizing: border-box; }
   body { font-family: -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; color: #17201B; font-size: 11px; margin: 0; }
   header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 3px solid #1B7F4C; padding-bottom: 10px; }
+  .who { display: flex; align-items: center; gap: 10px; }
+  .logo { width: 46px; height: 46px; border-radius: 8px; object-fit: cover; }
   .shop { font-size: 18px; font-weight: 800; letter-spacing: .3px; }
   .muted { color: #66706A; }
   .title { text-align: right; }
@@ -267,7 +279,7 @@ export function reportHtml(type: ReportType, d: ReportData, periodLabel: string,
   footer { margin-top: 22px; padding-top: 8px; border-top: 1px solid #E5EAE7; color: #66706A; font-size: 9px; display: flex; justify-content: space-between; }
 </style></head><body>
   <header>
-    <div><div class="shop">${esc(h.name)}</div>${contact ? `<div class="muted">${contact}</div>` : ""}</div>
+    <div class="who">${logo}<div><div class="shop">${esc(h.name)}</div>${contact ? `<div class="muted">${contact}</div>` : ""}${ids ? `<div class="muted">${ids}</div>` : ""}</div></div>
     <div class="title"><b>${esc(REPORT_TITLES[type])}</b><span class="muted">${esc(periodLabel)}</span></div>
   </header>
   ${BODIES[type](d)}
@@ -325,10 +337,18 @@ export function reportSheets(d: ReportData, periodLabel: string): Sheet[] {
         { header: "Catégorie", width: 24 },
         { header: "Pour", width: 12 },
         { header: "Note", width: 30 },
+        { header: "Payé avec", width: 14 },
         { header: "Montant", width: 14, amount: true },
       ],
-      rows: d.expenses.map((e) => [dateTime(e.at), CATEGORY_LABELS[e.category] ?? e.category, e.wallet === "personal" ? "Maison" : "Commerce", e.note, e.amount]),
-      total: ["Total", null, null, null, sumAll],
+      rows: d.expenses.map((e) => [
+        dateTime(e.at),
+        CATEGORY_LABELS[e.category] ?? e.category,
+        e.wallet === "personal" ? "Maison" : "Commerce",
+        e.note,
+        METHOD_LABELS[e.method ?? "cash"],
+        e.amount,
+      ]),
+      total: ["Total", null, null, null, null, sumAll],
     },
     {
       name: "Dettes",

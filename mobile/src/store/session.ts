@@ -13,15 +13,20 @@ import { hasPin, clearPin } from "@/auth/pin";
 import { signOutEverywhere } from "@/auth/providers";
 import { supabase } from "@/auth/supabase";
 import { db } from "@/db/client";
-import { setState, wipeLocalData } from "@/db/local";
+import { deleteState, setState, wipeLocalData } from "@/db/local";
 import { profile, shops } from "@/db/schema";
 import { config } from "@/lib/config";
 import { newId } from "@/lib/ids";
+import { shopProfilePatch } from "@/sync/shopProfile";
 
 import { useSettings, type MainDifficulty, type UsageMode } from "./settings";
 
 export type LocalProfile = typeof profile.$inferSelect;
 export type LocalShop = typeof shops.$inferSelect;
+export type ShopProfile = Pick<
+  LocalShop,
+  "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo"
+>;
 
 type SessionState = {
   /** Mode démonstration : données locales d'exemple, jamais synchronisées. */
@@ -38,6 +43,8 @@ type SessionState = {
   updatePreferences: (patch: { usageMode?: UsageMode; mainDifficulty?: MainDifficulty }) => void;
   /** Réglages publics de la boutique (visibilité, position) : nécessite internet. */
   updateShop: (patch: ShopUpdate) => Promise<ShopOut>;
+  /** Profil de la boutique : enregistré sur le téléphone tout de suite, envoyé au serveur dès que possible. */
+  saveShopProfile: (patch: ShopProfile) => Promise<void>;
   refreshPublicInfo: () => Promise<void>;
   lock: () => void;
   unlock: () => void;
@@ -78,6 +85,11 @@ function saveShop(shop: ShopOut, ownerId: string) {
     zone: shop.zone,
     city: shop.city,
     phone: shop.phone,
+    address: shop.address ?? null,
+    email: shop.email ?? null,
+    ninea: shop.ninea ?? null,
+    rccm: shop.rccm ?? null,
+    logo: shop.logo ?? null,
     isPublic: shop.is_public,
     slug: shop.slug,
     currency: shop.currency,
@@ -187,6 +199,25 @@ export const useSession = create<SessionState>()((set, get) => ({
     saveShop(updated, owner.id);
     set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null, publicInfo: info(updated) });
     return updated;
+  },
+
+  async saveShopProfile(patch) {
+    const { shop, profile: owner, demo } = get();
+    if (!shop) throw new Error("Boutique absente");
+    db.update(shops).set(patch).where(eq(shops.id, shop.id)).run();
+    set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null });
+    if (demo) return;
+    setState("shop_dirty", "1");
+    if (!shop.serverSynced || !owner) return; // la boutique part d'abord au serveur (synchronisation)
+    try {
+      const updated = await api.updateShop(shop.id, shopProfilePatch({ ...shop, ...patch }));
+      deleteState("shop_dirty");
+      saveShop(updated, owner.id);
+      set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null, publicInfo: info(updated) });
+    } catch (e) {
+      // Hors ligne : la prochaine synchronisation enverra le profil.
+      if (!(e instanceof ApiError) || !e.retryable) throw e;
+    }
   },
 
   async refreshPublicInfo() {

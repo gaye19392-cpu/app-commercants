@@ -270,7 +270,8 @@
     "saved": "Dépense enregistrée",
     "cancelled": "Dépense annulée",
     "choose_category": "Choisissez pour quoi.",
-    "speech": "Nouvelle dépense. Choisissez Commerce ou Maison, tapez le montant, puis choisissez pour quoi."
+    "speech": "Nouvelle dépense. Choisissez Commerce ou Maison, tapez le montant, puis choisissez pour quoi.",
+    "paid_with": "Payé avec"
   },
   "category": {
     "goods": "Marchandise",
@@ -962,5 +963,33 @@
     "excel": "Tout exporter en Excel",
     "error": "Impossible de préparer le document. Réessayez.",
     "speech": "Rapports. Choisissez la période, puis imprimez ou partagez le document : bilan, ventes, dépenses, dettes, caisse ou stock."
+  },
+  "shop_profile": {
+    "title": "Profil de la boutique",
+    "open": "Profil de la boutique",
+    "logo": "Logo",
+    "logo_hint": "Il s'affiche sur vos reçus et vos rapports.",
+    "take_photo": "Prendre une photo",
+    "choose_photo": "Choisir une image",
+    "remove_logo": "Retirer le logo",
+    "name": "Nom de la boutique",
+    "activity": "Activité",
+    "address": "Adresse",
+    "address_placeholder": "Marché Sandaga, cantine 12",
+    "zone": "Quartier",
+    "city": "Ville",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "email_invalid": "Adresse e-mail invalide.",
+    "phone_invalid": "Numéro invalide (9 chiffres).",
+    "legal": "Informations légales (facultatif)",
+    "ninea": "NINEA",
+    "rccm": "RCCM",
+    "rccm_placeholder": "SN-DKR-2026-A-1234",
+    "save": "Enregistrer",
+    "saved": "Profil enregistré",
+    "name_required": "Donnez un nom à votre boutique.",
+    "logo_error": "Image trop lourde ou illisible. Essayez une autre image.",
+    "speech": "Profil de la boutique. Ajoutez votre logo, votre adresse et vos informations : elles apparaissent sur les reçus et les rapports."
   }
 }

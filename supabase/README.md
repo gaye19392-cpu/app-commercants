@@ -27,6 +27,12 @@ Pour une base déjà en version 0005 (paiements en ligne installés) :
 2. Collez tout le contenu de `migration_0006_moderation.sql`, puis cliquez sur **Run**.
 3. Vérifiez dans **Database → Tables** : `user_blocks` et `user_reports` apparaissent, et `alembic_version` contient `0006`.
 
+## Profil de la boutique et caisse des dépenses (0007)
+
+Pour une base déjà en version 0006 : collez `migration_0007_profil_caisse.sql` dans le SQL Editor, puis **Run**.
+Colonnes ajoutées : `shops.address`, `email`, `ninea`, `rccm`, `logo` et `expenses.method` (toutes facultatives).
+`alembic_version` passe à `0007`. **À appliquer avant de déployer le serveur** (le serveur lit ces colonnes).
+
 ## Migrations suivantes
 
 Elles peuvent aussi s'appliquer avec `uv run alembic upgrade head` depuis le dossier `backend`, avec `DATABASE_URL` pointant vers Supabase.

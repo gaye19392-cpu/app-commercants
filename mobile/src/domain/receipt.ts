@@ -10,6 +10,10 @@ export type ReceiptModel = {
   shopName: string;
   shopPlace: string | null;
   shopPhone: string | null;
+  /** Profil de la boutique (facultatif) : adresse, NINEA/RCCM, logo en data URI. */
+  shopAddress?: string | null;
+  shopIds?: string | null;
+  shopLogo?: string | null;
   number: string;
   date: string; // ISO
   lines: ReceiptLine[];
@@ -82,9 +86,12 @@ export function receiptHtml(m: ReceiptModel): string {
   .r { text-align: right; white-space: nowrap; } .total td { border: 0; font-size: 14px; font-weight: bold; color: #1B7F4C; }
   .status { margin-top: 8px; color: ${m.cancelled ? "#C8372D" : "#1B7F4C"}; font-weight: bold; }
 </style></head><body>
+  ${m.shopLogo && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.shopLogo) ? `<img src="${m.shopLogo}" alt="" style="width:40px;height:40px;border-radius:6px;object-fit:cover;margin-bottom:4px">` : ""}
   <h1>${esc(m.shopName.toUpperCase())}</h1>
+  ${m.shopAddress ? `<div class="muted">${esc(m.shopAddress)}</div>` : ""}
   ${m.shopPlace ? `<div class="muted">${esc(m.shopPlace)}</div>` : ""}
   ${m.shopPhone ? `<div class="muted">${esc(formatPhone(m.shopPhone))}</div>` : ""}
+  ${m.shopIds ? `<div class="muted">${esc(m.shopIds)}</div>` : ""}
   <p><b>Reçu n° ${esc(m.number)}</b> <span class="muted">· ${esc(receiptDate(m.date))}</span>${m.customerName ? `<br>Client : ${esc(m.customerName)}` : ""}</p>
   <table>${rows}<tr class="total"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
   <div class="status">✓ ${esc(paymentLine(m))}</div>

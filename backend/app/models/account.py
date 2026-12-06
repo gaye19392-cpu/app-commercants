@@ -95,6 +95,13 @@ class Shop(TimestampMixin, Base):
     slug: Mapped[str | None] = mapped_column(String(64), unique=True)
     currency: Mapped[str] = mapped_column(String(3), nullable=False, server_default="XOF")
     phone: Mapped[str | None] = mapped_column(String(16))  # affiché sur les reçus
+    # Profil affiché en en-tête des reçus et des rapports imprimés.
+    address: Mapped[str | None] = mapped_column(String(160))
+    email: Mapped[str | None] = mapped_column(String(120))
+    ninea: Mapped[str | None] = mapped_column(String(20))  # identifiant fiscal (Sénégal)
+    rccm: Mapped[str | None] = mapped_column(String(40))  # registre du commerce
+    # Logo réduit (≈ 256 px, JPEG) en data URI : ≤ 60 Ko, synchronisé sans stockage de fichiers.
+    logo: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

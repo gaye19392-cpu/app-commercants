@@ -26,6 +26,11 @@ export type ShopOut = {
   zone: string | null;
   city: string | null;
   phone: string | null;
+  address?: string | null;
+  email?: string | null;
+  ninea?: string | null;
+  rccm?: string | null;
+  logo?: string | null;
   employees_count: number;
   is_public: boolean;
   slug: string | null;
@@ -51,9 +56,15 @@ export type ShopCreate = {
 
 export type ShopUpdate = Partial<{
   name: string;
+  activity_type: ActivityType;
   zone: string | null;
   city: string | null;
   phone: string | null;
+  address: string | null;
+  email: string | null;
+  ninea: string | null;
+  rccm: string | null;
+  logo: string | null;
   is_public: boolean;
   latitude: number | null;
   longitude: number | null;

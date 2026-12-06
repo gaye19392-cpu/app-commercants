@@ -58,6 +58,13 @@ export const shops = sqliteTable("shops", {
   zone: text("zone"),
   city: text("city"),
   phone: text("phone"),
+  // Profil affiché en en-tête des reçus et des rapports (adresse, identifiants, logo).
+  address: text("address"),
+  email: text("email"),
+  ninea: text("ninea"),
+  rccm: text("rccm"),
+  /** Logo réduit en data URI (JPEG ≈ 256 px). */
+  logo: text("logo"),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
   slug: text("slug"),
   currency: text("currency").notNull().default("XOF"),
@@ -142,6 +149,8 @@ export const expenses = sqliteTable(
       enum: ["goods", "transport", "rent", "electricity", "salary", "food", "school", "other"],
     }).notNull(),
     wallet: text("wallet", { enum: ["business", "personal"] }).notNull().default("business"),
+    /** Caisse d'où sort l'argent ; NULL (anciennes dépenses) = espèces. */
+    method: text("method", { enum: ["cash", "wave", "orange_money"] }),
     spentAt: text("spent_at").notNull(),
     note: text("note"),
     reversesId: text("reverses_id"),

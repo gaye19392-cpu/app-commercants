@@ -17,6 +17,8 @@ import { deviceId } from "@/store/session";
 export type PaymentMethod = "cash" | "wave" | "orange_money" | "credit";
 export type ExpenseCategory = "goods" | "transport" | "rent" | "electricity" | "salary" | "food" | "school" | "other";
 export type Wallet = "business" | "personal";
+/** Caisse d'où sort ou entre l'argent (le crédit n'en est pas une). */
+export type CashMethod = Exclude<PaymentMethod, "credit">;
 
 export type CartLine = { productId: string; label: string; qty: number; unitPrice: number; unitCost: number };
 
@@ -133,6 +135,8 @@ export function recordExpense(input: {
   category: ExpenseCategory;
   wallet: Wallet;
   note?: string | null;
+  /** Caisse d'où sort l'argent (journal de caisse). Espèces par défaut. */
+  method?: CashMethod;
 }): string {
   if (!Number.isInteger(input.amount) || input.amount <= 0) throw new Error("Montant invalide");
   const id = newId();
@@ -145,6 +149,7 @@ export function recordExpense(input: {
         amount: input.amount,
         category: input.category,
         wallet: input.wallet,
+        method: input.method ?? "cash",
         note: input.note?.trim() || null,
         spentAt: nowIso(),
         deviceId: deviceId(),

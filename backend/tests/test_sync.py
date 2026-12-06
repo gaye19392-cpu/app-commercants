@@ -473,3 +473,40 @@ async def test_batch_too_large_is_refused(client: httpx.AsyncClient) -> None:
     )
     assert r.status_code == 413
     assert r.json()["error"]["code"] == "batch_too_large"
+
+
+async def test_expense_cash_method_is_kept_and_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    wave, legacy, bad = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change(
+                "expenses",
+                wave,
+                amount=1500,
+                category="transport",
+                wallet="business",
+                method="wave",
+                spent_at=NOW,
+            ),
+            # Ancienne version de l'application : pas de moyen de paiement.
+            change(
+                "expenses", legacy, amount=800, category="food", wallet="personal", spent_at=NOW
+            ),
+            change(
+                "expenses",
+                bad,
+                amount=800,
+                category="food",
+                wallet="business",
+                method="credit",
+                spent_at=NOW,
+            ),
+        ],
+    )
+    assert len(result["accepted"]) == 2
+    assert [r["id"] for r in result["rejected"]] == [str(bad)]
+    assert (await row(client, shop, "expenses", wave))["method"] == "wave"
+    assert (await row(client, shop, "expenses", legacy))["method"] is None

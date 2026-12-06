@@ -116,6 +116,7 @@ class Expense(SyncMixin, Base):
     __table_args__ = (
         check_in("wallet", Wallet),
         check_in("category", ExpenseCategory),
+        CheckConstraint("method IN ('cash', 'wave', 'orange_money')", name="method_valid"),
         CheckConstraint("amount > 0", name="amount_positive"),
         Index("ix_expenses_shop_seq", "shop_id", "server_seq"),
         Index("ix_expenses_shop_spent_at", "shop_id", "spent_at"),
@@ -124,6 +125,8 @@ class Expense(SyncMixin, Base):
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
     category: Mapped[str] = mapped_column(String(16), nullable=False)
     wallet: Mapped[str] = mapped_column(String(8), nullable=False, server_default="business")
+    # Caisse d'où sort l'argent (journal de caisse). NULL pour les dépenses d'avant : espèces.
+    method: Mapped[str | None] = mapped_column(String(16))
     spent_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(200))
     reverses_id: Mapped[uuid.UUID | None] = mapped_column(

@@ -8,6 +8,7 @@ import { outbox, profile, shops, SYNCED_TABLES, syncState, type SyncedTableName 
 import { useSettings } from "@/store/settings";
 
 import type { OutboxItem, SyncStore } from "./engine";
+import { shopProfilePatch } from "./shopProfile";
 
 /** Colonne serveur (snake_case) → propriété Drizzle (camelCase), par table. */
 const COLUMN_MAP: Record<string, Map<string, string>> = Object.fromEntries(
@@ -53,6 +54,15 @@ export const sqliteSyncStore: SyncStore = {
     db.delete(syncState).where(eq(syncState.key, "profile_dirty")).run();
     const s = useSettings.getState();
     db.update(profile).set({ usageMode: s.usageMode, mainDifficulty: s.mainDifficulty }).run();
+  },
+  dirtyShop() {
+    if (getState("shop_dirty") !== "1") return null;
+    const s = db.select().from(shops).where(eq(shops.serverSynced, true)).get();
+    if (!s) return null;
+    return { id: s.id, patch: shopProfilePatch(s) };
+  },
+  clearDirtyShop() {
+    db.delete(syncState).where(eq(syncState.key, "shop_dirty")).run();
   },
   takeBatch(max, newBatchId) {
     return db.transaction((tx) => {

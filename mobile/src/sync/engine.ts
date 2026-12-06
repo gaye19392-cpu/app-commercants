@@ -8,7 +8,7 @@
  *      renvoyé avec le MÊME batch_id, le serveur ne l'applique donc jamais deux fois ;
  *   4. les changements du serveur sont reçus (GET /sync/pull) jusqu'à has_more = false.
  */
-import type { PulledRow, PushOut, ShopCreate, SyncChange } from "@/api/types";
+import type { PulledRow, PushOut, ShopCreate, ShopUpdate, SyncChange } from "@/api/types";
 
 export type OutboxItem = {
   id: number;
@@ -25,6 +25,9 @@ export interface SyncStore {
   markShopSynced(shopId: string): void;
   dirtyProfile(): { usage_mode?: string; main_difficulty?: string; language?: string } | null;
   clearDirtyProfile(): void;
+  /** Profil de la boutique modifié sur le téléphone, à envoyer (PATCH /shops/{id}). */
+  dirtyShop(): { id: string; patch: ShopUpdate } | null;
+  clearDirtyShop(): void;
   /** Lot en cours (interrompu) s'il existe, sinon un nouveau lot des plus anciens changements. */
   takeBatch(max: number, newBatchId: () => string): { batchId: string; items: OutboxItem[] } | null;
   completeBatch(batchId: string): void;
@@ -39,6 +42,7 @@ export interface SyncStore {
 export interface SyncApi {
   createShop(shop: ShopCreate): Promise<unknown>;
   updateMe(patch: Record<string, unknown>): Promise<unknown>;
+  updateShop(id: string, patch: ShopUpdate): Promise<unknown>;
   push(payload: { batch_id: string; shop_id: string; device_id: string; changes: SyncChange[] }): Promise<PushOut>;
   pull(shopId: string, cursor: number, limit?: number): Promise<{
     changes: PulledRow[];
@@ -77,6 +81,18 @@ export async function runSync(opts: {
   if (shop) {
     await api.createShop(shop);
     store.markShopSynced(shop.id);
+  }
+
+  const shopPatch = store.dirtyShop();
+  if (shopPatch) {
+    try {
+      await api.updateShop(shopPatch.id, shopPatch.patch);
+      store.clearDirtyShop();
+    } catch (e) {
+      // Refus définitif (données invalides) : on n'insiste pas, la synchronisation continue.
+      if (![400, 404, 409, 422].includes((e as { status?: number }).status ?? 0)) throw e;
+      store.clearDirtyShop();
+    }
   }
 
   const profilePatch = store.dirtyProfile();
