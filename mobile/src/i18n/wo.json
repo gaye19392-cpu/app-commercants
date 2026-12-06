@@ -171,7 +171,11 @@
     "today_sales": "Njaay yu tey",
     "no_sales_today": "Amagul njaay tey.",
     "sale_generic": "Njaay",
-    "late": "yéex na"
+    "late": "yéex na",
+    "hello": "Na nga def",
+    "tile_sales": "Njaay",
+    "tile_expenses": "Dépense",
+    "tile_debts": "Bor yi"
   },
   "comingSoon": {
     "title": "Dina ñëw",
@@ -218,7 +222,8 @@
     "marketplace": "Marketplace",
     "notifications": "Notifications",
     "notif_denied": "Nangu wuñu ko (réglage)",
-    "notif_unavailable": "Notifications yi nekkuñu fii (misaal, navigateur walla Expo Go ci Android)."
+    "notif_unavailable": "Notifications yi nekkuñu fii (misaal, navigateur walla Expo Go ci Android).",
+    "services": "Yeneen jumtukaay"
   },
   "privacy": {
     "title": "Sutura",

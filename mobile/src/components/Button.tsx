@@ -7,7 +7,7 @@ import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
 
-type Variant = "primary" | "secondary" | "soft" | "accent" | "danger" | "ghost";
+type Variant = "primary" | "brand" | "secondary" | "soft" | "accent" | "danger" | "ghost";
 
 type Props = {
   label: string;
@@ -23,8 +23,10 @@ type Props = {
 };
 
 const PALETTE: Record<Variant, { bg: keyof Colors | null; fg: keyof Colors; border?: keyof Colors }> = {
-  primary: { bg: "primary", fg: "onPrimary" },
-  secondary: { bg: "surface", fg: "primary", border: "primary" },
+  // Bouton principal : pilule noire, comme sur les applications de paiement récentes.
+  primary: { bg: "ink", fg: "onInk" },
+  brand: { bg: "primary", fg: "onPrimary" },
+  secondary: { bg: "surface", fg: "text", border: "border" },
   soft: { bg: "primarySoft", fg: "primary" },
   accent: { bg: "accent", fg: "onAccent" },
   danger: { bg: "danger", fg: "onPrimary" },
@@ -60,10 +62,10 @@ export function Button({
         styles.base,
         {
           minHeight: size === "lg" ? theme.size["buttonLg"] : theme.size["buttonMd"],
-          borderRadius: theme.radius.md,
+          borderRadius: theme.radius.full,
           backgroundColor: p.bg ? theme.colors[p.bg] : "transparent",
           borderColor: p.border ? theme.colors[p.border] : "transparent",
-          borderWidth: p.border ? 1.5 : 0,
+          borderWidth: p.border ? 1 : 0,
           opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
           transform: [{ scale: pressed ? 0.98 : 1 }],
         },
@@ -84,7 +86,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  base: { alignItems: "center", justifyContent: "center", paddingHorizontal: 20 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   label: { fontFamily: "Inter_600SemiBold", textAlign: "center" },
 });

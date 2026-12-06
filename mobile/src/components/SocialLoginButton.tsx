@@ -54,7 +54,7 @@ export function SocialLoginButton({
         styles.button,
         {
           minHeight: theme.size["buttonLg"],
-          borderRadius: theme.radius.md,
+          borderRadius: theme.radius.full,
           backgroundColor: look.bg,
           borderColor: look.border,
           opacity: loading ? 0.6 : pressed ? 0.85 : 1,

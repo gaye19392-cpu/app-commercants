@@ -25,7 +25,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   orientation: "portrait",
   icon: "./assets/icon.png",
   userInterfaceStyle: "automatic",
-  backgroundColor: "#FBF8F3",
+  backgroundColor: "#F3F5F4",
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
     supportsTablet: true,
@@ -74,7 +74,7 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
       "expo-local-authentication",
       { faceIDPermission: "Pour ouvrir l'application avec votre visage." },
     ],
-    ["expo-splash-screen", { image: "./assets/splash-icon.png", backgroundColor: "#FBF8F3", imageWidth: 160 }],
+    ["expo-splash-screen", { image: "./assets/splash-icon.png", backgroundColor: "#F3F5F4", imageWidth: 160 }],
     // Android 8 (API 26) minimum comme demandé ; iOS 16.4 = minimum imposé par Expo SDK 58.
     ["expo-build-properties", { android: { minSdkVersion: 26 }, ios: { deploymentTarget: "16.4" } }],
     ...(GOOGLE_IOS_URL_SCHEME

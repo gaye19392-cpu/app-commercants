@@ -22,11 +22,13 @@ type Props = {
   /** Zone fixe en bas (bouton principal), toujours visible au-dessus du clavier. */
   footer?: ReactNode;
   scroll?: boolean;
+  /** Remplace le bloc titre (ex. l'accueil : logo, « Bonjour », nom de la boutique). */
+  header?: ReactNode;
   testID?: string;
 };
 
 /** Gabarit commun à tous les écrans des maquettes : titre, sous-titre, haut-parleur. */
-export function Screen({ title, subtitle, speech, back, children, footer, scroll = true, testID }: Props) {
+export function Screen({ title, subtitle, speech, back, children, footer, scroll = true, header, testID }: Props) {
   const theme = useTheme();
   const { t } = useTranslation();
   const Body = scroll ? ScrollView : View;
@@ -44,17 +46,22 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
               accessibilityLabel={t("common.back")}
               hitSlop={12}
               onPress={() => router.back()}
-              style={styles.back}
+              style={({ pressed }) => [
+                styles.round,
+                { backgroundColor: theme.colors.surface, opacity: pressed ? 0.7 : 1, ...theme.shadow("sm") },
+              ]}
             >
-              <ChevronLeft size={26} color={theme.colors.text} />
+              <ChevronLeft size={24} color={theme.colors.text} />
             </Pressable>
           ) : null}
-          <View style={styles.titles}>
-            <AppText variant="h1" accessibilityRole="header" numberOfLines={2}>
-              {title}
-            </AppText>
-            {subtitle === undefined ? <SyncStatus /> : subtitle}
-          </View>
+          {header ?? (
+            <View style={styles.titles}>
+              <AppText variant={back ? "h2" : "h1"} style={back ? styles.subTitle : undefined} accessibilityRole="header" numberOfLines={2}>
+                {title}
+              </AppText>
+              {subtitle === undefined ? <SyncStatus /> : subtitle}
+            </View>
+          )}
           {speech ? <VoiceButton text={speech} /> : null}
         </View>
         <Body
@@ -77,8 +84,9 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
 const styles = StyleSheet.create({
   safe: { flex: 1 },
   flex: { flex: 1 },
-  header: { flexDirection: "row", alignItems: "flex-start", gap: 8, paddingTop: 12, paddingBottom: 8 },
-  back: { paddingTop: 4, marginLeft: -6 },
-  titles: { flex: 1, gap: 4 },
-  content: { paddingTop: 16, paddingBottom: 24, gap: 16 },
+  header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 8 },
+  round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
+  titles: { flex: 1, gap: 2 },
+  subTitle: { fontSize: 22, lineHeight: 28 },
+  content: { paddingTop: 12, paddingBottom: 32, gap: 16 },
 });

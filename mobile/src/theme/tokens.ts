@@ -4,43 +4,45 @@ export const tokens = {
     "light": {
       "primary": "#1B7F4C",
       "primaryPressed": "#146038",
-      "primarySoft": "#E6F4EC",
+      "primarySoft": "#E5F4EB",
       "onPrimary": "#FFFFFF",
       "accent": "#E8870E",
-      "accentSoft": "#FDF1E1",
+      "accentSoft": "#FFF2E0",
       "accentText": "#A85A06",
       "onAccent": "#1F2421",
-      "background": "#FBF8F3",
+      "background": "#F3F5F4",
       "surface": "#FFFFFF",
-      "surfaceMuted": "#F3EFE8",
-      "text": "#1F2421",
-      "textSecondary": "#5E6660",
-      "border": "#E6E1D8",
+      "surfaceMuted": "#EDF0EE",
+      "text": "#0F1613",
+      "textSecondary": "#6B746F",
+      "border": "#E3E8E5",
       "success": "#1B7F4C",
       "warning": "#A85A06",
       "danger": "#C8372D",
-      "dangerSoft": "#FBEAE8",
+      "dangerSoft": "#FDECEA",
       "info": "#2563EB",
       "infoSoft": "#EAF1FE",
       "whatsapp": "#1B7F4C",
       "apple": "#000000",
-      "onApple": "#FFFFFF"
+      "onApple": "#FFFFFF",
+      "ink": "#0F1613",
+      "onInk": "#FFFFFF"
     },
     "dark": {
       "primary": "#3FB57A",
       "primaryPressed": "#2E9A63",
-      "primarySoft": "#183A28",
+      "primarySoft": "#14301F",
       "onPrimary": "#0E1A13",
       "accent": "#F5A33B",
       "accentSoft": "#3A2A12",
       "accentText": "#F5A33B",
       "onAccent": "#1F2421",
-      "background": "#121614",
-      "surface": "#1C211E",
-      "surfaceMuted": "#252B27",
-      "text": "#F2EFEA",
-      "textSecondary": "#A9B0AB",
-      "border": "#2C332F",
+      "background": "#0B0F0D",
+      "surface": "#151A17",
+      "surfaceMuted": "#1E2420",
+      "text": "#F1F4F2",
+      "textSecondary": "#9AA39E",
+      "border": "#262D29",
       "success": "#3FB57A",
       "warning": "#F5A33B",
       "danger": "#EF6B60",
@@ -49,7 +51,9 @@ export const tokens = {
       "infoSoft": "#1A2640",
       "whatsapp": "#3FB57A",
       "apple": "#FFFFFF",
-      "onApple": "#000000"
+      "onApple": "#000000",
+      "ink": "#F1F4F2",
+      "onInk": "#0F1613"
     }
   },
   "font": {
@@ -64,22 +68,26 @@ export const tokens = {
     "amountXl": {
       "fontFamily": "Inter_700Bold",
       "fontSize": 40,
-      "lineHeight": 48
+      "lineHeight": 46,
+      "letterSpacing": -1
     },
     "amountLg": {
       "fontFamily": "Inter_700Bold",
       "fontSize": 28,
-      "lineHeight": 36
+      "lineHeight": 34,
+      "letterSpacing": -0.5
     },
     "h1": {
-      "fontFamily": "Inter_600SemiBold",
-      "fontSize": 24,
-      "lineHeight": 32
+      "fontFamily": "Inter_700Bold",
+      "fontSize": 28,
+      "lineHeight": 34,
+      "letterSpacing": -0.6
     },
     "h2": {
-      "fontFamily": "Inter_600SemiBold",
-      "fontSize": 20,
-      "lineHeight": 28
+      "fontFamily": "Inter_700Bold",
+      "fontSize": 18,
+      "lineHeight": 24,
+      "letterSpacing": -0.2
     },
     "bodyLg": {
       "fontFamily": "Inter_500Medium",
@@ -112,25 +120,25 @@ export const tokens = {
     "12": 48
   },
   "radius": {
-    "sm": 8,
-    "md": 12,
-    "lg": 16,
-    "xl": 24,
+    "sm": 10,
+    "md": 14,
+    "lg": 20,
+    "xl": 28,
     "full": 999
   },
   "shadow": {
     "sm": {
       "offsetX": 0,
-      "offsetY": 2,
-      "blur": 8,
-      "color": "#1F2421",
-      "opacity": 0.08
+      "offsetY": 4,
+      "blur": 20,
+      "color": "#0F1613",
+      "opacity": 0.05
     },
     "md": {
       "offsetX": 0,
-      "offsetY": 4,
-      "blur": 16,
-      "color": "#1F2421",
+      "offsetY": 10,
+      "blur": 30,
+      "color": "#0F1613",
       "opacity": 0.1
     }
   },

@@ -6,8 +6,8 @@ import { useTranslation } from "@/i18n";
 import { voice } from "@/lib/voice";
 import { useTheme } from "@/theme";
 
-/** Bouton haut-parleur : lit le texte de l'écran à voix haute (48 px, fond vert doux). */
-export function VoiceButton({ text, size = 48 }: { text: string; size?: number }) {
+/** Bouton haut-parleur rond : lit le texte de l'écran à voix haute. */
+export function VoiceButton({ text, size = 44 }: { text: string; size?: number }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const [playing, setPlaying] = useState(false);
@@ -34,7 +34,8 @@ export function VoiceButton({ text, size = 48 }: { text: string; size?: number }
         borderRadius: size / 2,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: playing || pressed ? theme.colors.primary : theme.colors["primarySoft"],
+        backgroundColor: playing || pressed ? theme.colors.primary : theme.colors.surface,
+        ...theme.shadow("sm"),
       })}
     >
       <Icon size={20} color={playing ? theme.colors["onPrimary"] : theme.colors.primary} />

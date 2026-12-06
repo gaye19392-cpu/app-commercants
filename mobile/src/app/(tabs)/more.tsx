@@ -1,21 +1,31 @@
 import { router } from "expo-router";
 import {
   Award,
-  Crown,
+  Bell,
   BookOpen,
+  ChevronRight,
+  Crown,
+  Download,
   FileText,
-  IdCard,
+  Fingerprint,
   Gauge,
   HandCoins,
+  IdCard,
+  Languages,
   LogOut,
   MapPin,
   RefreshCw,
+  ShieldCheck,
   ShoppingBag,
+  Smartphone,
   Store,
+  SunMoon,
+  Trash2,
   Users,
+  Wifi,
 } from "lucide-react-native";
-import { useState } from "react";
-import { Alert, Image, Linking, View } from "react-native";
+import { useState, type ReactNode } from "react";
+import { Alert, Image, Linking, Pressable, View } from "react-native";
 
 import { AppText, Button, Card, ListRow, OptionSheet, Screen } from "@/components";
 import { applyLanguage, useTranslation } from "@/i18n";
@@ -69,55 +79,90 @@ export default function MoreScreen() {
 
   return (
     <Screen title={t("more.title")} speech={t("more.title")}>
-      <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <Card onPress={() => router.push("/shop-profile")} accessibilityLabel={shop?.name} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         {shop?.logo ? (
-          <Image source={{ uri: shop.logo }} style={{ width: 48, height: 48, borderRadius: 12 }} />
+          <Image source={{ uri: shop.logo }} style={{ width: 56, height: 56, borderRadius: 28 }} />
         ) : profile?.avatarUrl ? (
-          <Image source={{ uri: profile.avatarUrl }} style={{ width: 48, height: 48, borderRadius: 24 }} />
+          <Image source={{ uri: profile.avatarUrl }} style={{ width: 56, height: 56, borderRadius: 28 }} />
         ) : (
-          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: theme.colors.primarySoft, alignItems: "center", justifyContent: "center" }}>
-            <AppText variant="h2" color="primary">
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }}>
+            <AppText variant="h2" color="onPrimary">
               {(profile?.fullName ?? shop?.name ?? "?").slice(0, 1).toUpperCase()}
             </AppText>
           </View>
         )}
         <View style={{ flex: 1 }}>
-          <AppText variant="bodyLg">{profile?.fullName ?? profile?.phone ?? ""}</AppText>
-          <AppText variant="bodySm" color="textSecondary">
+          <AppText variant="bodyLg" style={{ fontFamily: "Inter_700Bold" }} numberOfLines={1}>
+            {profile?.fullName ?? profile?.phone ?? ""}
+          </AppText>
+          <AppText variant="bodySm" color="textSecondary" numberOfLines={1}>
             {shop?.name}
           </AppText>
           <AppText variant="caption" color="textSecondary">
             {t("more.connected_with", { provider: t(`more.provider_${provider}`) })}
           </AppText>
         </View>
+        <ChevronRight size={20} color={theme.colors.textSecondary} />
       </Card>
 
-      <Card>
-        <AppText variant="h2">{t("more.my_business")}</AppText>
+      {/* Abonnement : carte sombre mise en avant, comme « Passer au Pro » des maquettes. */}
+      <Pressable
+        testID="row-subscription"
+        accessibilityRole="button"
+        accessibilityLabel={`${t("more.subscription")}, ${premium ? t("subscription.premium") : t("subscription.free")}`}
+        onPress={() => router.push("/subscription")}
+        style={({ pressed }) => ({
+          flexDirection: "row",
+          alignItems: "center",
+          gap: 14,
+          padding: 16,
+          borderRadius: theme.radius.lg,
+          backgroundColor: theme.colors.ink,
+          opacity: pressed ? 0.9 : 1,
+        })}
+      >
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#C8F169", alignItems: "center", justifyContent: "center" }}>
+          <Crown size={22} color="#0B4D2E" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyLg" color="onInk" style={{ fontFamily: "Inter_700Bold" }}>
+            {t("more.subscription")}
+          </AppText>
+          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>
+            {premium ? t("subscription.premium") : t("subscription.free")}
+          </AppText>
+        </View>
+        <ChevronRight size={20} color={theme.colors.onInk} />
+      </Pressable>
+
+      <Group title={t("more.my_business")}>
         <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
-        <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
-        <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} />
+        <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
+        <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} last />
+      </Group>
+
+      <Group title={t("more.services")}>
         <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} />
         <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} />
-        <ListRow testID="row-subscription" icon={Crown} label={t("more.subscription")} value={premium ? t("subscription.premium") : t("subscription.free")} onPress={() => router.push("/subscription")} />
         <ListRow testID="row-group-orders" icon={Users} label={t("more.group_orders")} onPress={() => router.push("/group-orders")} />
         <ListRow testID="row-trainings" icon={BookOpen} label={t("more.trainings")} onPress={() => router.push("/trainings")} />
-        <ListRow testID="row-badges" icon={Award} label={t("more.badges")} onPress={() => router.push("/badges")} />
-      </Card>
+        <ListRow testID="row-badges" icon={Award} label={t("more.badges")} onPress={() => router.push("/badges")} last />
+      </Group>
 
-      <Card>
-        <AppText variant="h2">{t("more.settings")}</AppText>
-        <ListRow testID="row-language" label={t("more.language")} value={languageLabel} onPress={() => setSheet("language")} />
-        <ListRow label={t("more.usage_mode")} value={t(`usageMode.${settings.usageMode}`)} onPress={() => setSheet("usage")} />
-        <ListRow label={t("more.theme")} value={themeLabel} onPress={() => setSheet("theme")} />
+      <Group title={t("more.settings")}>
+        <ListRow testID="row-language" icon={Languages} label={t("more.language")} value={languageLabel} onPress={() => setSheet("language")} />
+        <ListRow icon={Smartphone} label={t("more.usage_mode")} value={t(`usageMode.${settings.usageMode}`)} onPress={() => setSheet("usage")} />
+        <ListRow icon={SunMoon} label={t("more.theme")} value={themeLabel} onPress={() => setSheet("theme")} />
         <ListRow
+          icon={Fingerprint}
           label={t("pin.biometrics")}
           toggle={{ value: settings.biometricsEnabled, onChange: settings.setBiometricsEnabled }}
         />
         <ListRow
           testID="row-notifications"
+          icon={Bell}
           label={t("more.notifications")}
           value={pushState === "enabled" ? t("more.enabled") : pushState === "denied" ? t("more.notif_denied") : undefined}
           onPress={() =>
@@ -128,11 +173,11 @@ export default function MoreScreen() {
             })
           }
         />
-        <ListRow label={t("more.wifi_only")} toggle={{ value: settings.wifiOnlySync, onChange: settings.setWifiOnlySync }} />
-        <ListRow label={t("more.privacy")} onPress={() => router.push("/privacy")} />
-        <ListRow testID="row-export" label={t("more.export")} value={exporting ? t("more.exporting") : undefined} onPress={() => void runExport()} />
-        <ListRow testID="row-delete" label={t("more.delete_account")} danger onPress={() => router.push("/delete-account")} />
-      </Card>
+        <ListRow icon={Wifi} label={t("more.wifi_only")} toggle={{ value: settings.wifiOnlySync, onChange: settings.setWifiOnlySync }} />
+        <ListRow icon={ShieldCheck} label={t("more.privacy")} onPress={() => router.push("/privacy")} />
+        <ListRow testID="row-export" icon={Download} label={t("more.export")} value={exporting ? t("more.exporting") : undefined} onPress={() => void runExport()} />
+        <ListRow testID="row-delete" icon={Trash2} label={t("more.delete_account")} danger onPress={() => router.push("/delete-account")} last />
+      </Group>
 
       <Button
         variant="soft"
@@ -180,5 +225,17 @@ export default function MoreScreen() {
         onClose={() => setSheet(null)}
       />
     </Screen>
+  );
+}
+
+/** Groupe de réglages : petit titre gris au-dessus d'une carte blanche. */
+function Group({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <AppText variant="caption" color="textSecondary" style={{ textTransform: "uppercase", letterSpacing: 0.8, paddingHorizontal: 4 }}>
+        {title}
+      </AppText>
+      <Card style={{ paddingVertical: 2 }}>{children}</Card>
+    </View>
   );
 }

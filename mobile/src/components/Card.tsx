@@ -12,7 +12,7 @@ type Props = {
   testID?: string;
 };
 
-/** Carte arrondie (rayon 16, ombre douce), fond blanc ou teinté. */
+/** Carte blanche très arrondie (rayon 20), ombre diffuse, sans bordure. */
 export function Card({ children, tone = "surface", onPress, style, accessibilityLabel, testID }: Props) {
   const theme = useTheme();
   const base: ViewStyle = {

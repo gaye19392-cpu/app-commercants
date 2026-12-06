@@ -1,5 +1,4 @@
-import { router, useFocusEffect, type Href } from "expo-router";
-import { setStatusBarStyle } from "expo-status-bar";
+import { router, type Href } from "expo-router";
 import {
   ChevronRight,
   CircleAlert,
@@ -13,10 +12,11 @@ import {
   Store,
   TrendingDown,
   TrendingUp,
+  Wallet,
   type LucideIcon,
 } from "lucide-react-native";
-import { useCallback, type ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import type { ReactNode } from "react";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { AppText, ListingMini, PaymentIcon, Screen } from "@/components";
@@ -28,38 +28,30 @@ import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
-import { ForceScheme, tokens, useTheme, type Theme } from "@/theme";
+import { tokens, useTheme, type Colors, type Theme } from "@/theme";
 
 /** Couleurs de la marque, les mêmes quel que soit le thème : la carte reste verte. */
 const BRAND = tokens.color.light;
 const WHITE = "#FFFFFF";
 const SOFT_WHITE = "rgba(255,255,255,0.78)";
+/** Vert citron de la carte : met en avant l'action principale (« Nouvelle vente »). */
+const LIME = "#C8F169";
+const DEEP = "#0B4D2E";
 
 /**
- * Écran 09 · Accueil, toujours sur fond sombre : la carte verte « Ce que j'ai gagné aujourd'hui »
- * (comparaison avec hier, montant masquable, 4 actions), les clients qui doivent, les ventes du
- * jour, l'alerte de stock et ce que vendent les autres sur la marketplace.
+ * Écran 09 · Accueil (fond clair) : « Bonjour » et la boutique, la carte verte « Ce que j'ai
+ * gagné aujourd'hui » (montant masquable, 4 actions), trois tuiles (ventes, dépenses, à
+ * recouvrer), l'alerte de stock, qui vous doit, les ventes du jour et la marketplace.
  */
 export default function HomeScreen() {
-  const outer = useTheme();
-  // Barre d'état claire sur le fond sombre, puis celle du thème choisi en quittant l'accueil.
-  useFocusEffect(
-    useCallback(() => {
-      setStatusBarStyle("light");
-      return () => setStatusBarStyle(outer.scheme === "dark" ? "light" : "dark");
-    }, [outer.scheme]),
-  );
-  return (
-    <ForceScheme scheme="dark">
-      <HomeContent />
-    </ForceScheme>
-  );
+  return <HomeContent />;
 }
 
 function HomeContent() {
   const theme = useTheme();
   const { t } = useTranslation();
   const shop = useSession((s) => s.shop)!;
+  const profile = useSession((s) => s.profile);
   const difficulty = useSettings((s) => s.mainDifficulty);
   const today = useSummary(shop.id, "day");
   const yesterday = useYesterdayProfit(shop.id);
@@ -71,9 +63,16 @@ function HomeContent() {
   const encourage =
     today.profit > 0 ? "home.encourage_positive" : today.profit < 0 ? "home.encourage_negative" : "home.encourage_zero";
 
+  const hidden = useSettings((s) => s.hideAmounts);
+  const money = (n: number) => (hidden ? "••••" : formatAmount(n));
   const profit = (
-    <View style={{ gap: 10 }}>
+    <View style={{ gap: 12 }}>
       <BalanceCard profit={today.profit} sales={today.sales} expenses={today.expenses} yesterday={yesterday} />
+      <View style={{ flexDirection: "row", gap: 10 }}>
+        <StatTile testID="tile-sales" icon={TrendingUp} tone="primary" soft="primarySoft" label={t("home.tile_sales")} value={money(today.sales)} onPress={() => router.navigate("/sales")} />
+        <StatTile testID="tile-expenses" icon={Wallet} tone="accentText" soft="accentSoft" label={t("home.tile_expenses")} value={money(today.expenses)} onPress={() => router.navigate("/sales")} />
+        <StatTile testID="tile-debts" icon={HandCoins} tone="info" soft="infoSoft" label={t("home.tile_debts")} value={money(debts.total)} onPress={() => router.navigate("/debts")} />
+      </View>
       <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 4 }}>
         <AppText variant="bodySm" color="textSecondary">
           {t(encourage)}
@@ -86,12 +85,14 @@ function HomeContent() {
   const stock =
     lowStock > 0 ? (
       <Pressable accessibilityRole="button" onPress={() => router.navigate("/stock")} testID="home-low-stock">
-        <View style={[styles.row, { gap: 10, padding: 14, borderRadius: theme.radius.lg, backgroundColor: theme.colors.accentSoft }]}>
-          <CircleAlert size={18} color={theme.colors.accentText} />
-          <AppText variant="bodyMd" color="accentText" style={[styles.semi, { flex: 1 }]}>
+        <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
+          <View style={[styles.iconCircle, { backgroundColor: theme.colors.accentSoft }]}>
+            <CircleAlert size={18} color={theme.colors.accentText} />
+          </View>
+          <AppText variant="bodyMd" style={[styles.semi, { flex: 1 }]}>
             {t("home.low_stock", { count: lowStock })}
           </AppText>
-          <ChevronRight size={18} color={theme.colors.accentText} />
+          <ChevronRight size={18} color={theme.colors.textSecondary} />
         </View>
       </Pressable>
     ) : null;
@@ -131,10 +132,38 @@ function HomeContent() {
     "market",
   ];
 
+  const greeting = profile?.fullName?.split(" ")[0];
   return (
     <Screen
       title={shop.name}
       speech={t("home.speech", { amount: formatAmount(today.profit), debts: formatAmount(debts.total) })}
+      header={
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={shop.name}
+          onPress={() => router.push("/shop-profile")}
+          style={[styles.row, { flex: 1, gap: 12 }]}
+          testID="home-header"
+        >
+          {shop.logo ? (
+            <Image source={{ uri: shop.logo }} style={[styles.logo, { backgroundColor: theme.colors.surface }]} />
+          ) : (
+            <View style={[styles.logo, { backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }]}>
+              <AppText variant="bodyLg" style={{ color: WHITE, fontFamily: "Inter_700Bold" }}>
+                {initials(shop.name)}
+              </AppText>
+            </View>
+          )}
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodySm" color="textSecondary" numberOfLines={1}>
+              {greeting ? `${t("home.hello")} ${greeting} 👋` : `${t("home.hello")} 👋`}
+            </AppText>
+            <AppText variant="h2" accessibilityRole="header" numberOfLines={1}>
+              {shop.name}
+            </AppText>
+          </View>
+        </Pressable>
+      }
     >
       {order.map((key) => (sections[key] ? <View key={key}>{sections[key]}</View> : null))}
     </Screen>
@@ -156,13 +185,14 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
       <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
         <Defs>
           <LinearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor="#22975B" />
-            <Stop offset="1" stopColor={BRAND.primaryPressed} />
+            <Stop offset="0" stopColor="#1E9A5C" />
+            <Stop offset="0.55" stopColor={BRAND.primary} />
+            <Stop offset="1" stopColor={DEEP} />
           </LinearGradient>
         </Defs>
         <Rect width="100" height="100" fill="url(#g)" />
-        <Circle cx="96" cy="4" r="34" fill="rgba(255,255,255,0.07)" />
-        <Circle cx="104" cy="12" r="20" fill="rgba(255,255,255,0.06)" />
+        <Circle cx="100" cy="0" r="42" fill="rgba(255,255,255,0.07)" />
+        <Circle cx="92" cy="100" r="26" fill="rgba(200,241,105,0.10)" />
       </Svg>
 
       <View style={[styles.row, { alignItems: "flex-start" }]}>
@@ -195,16 +225,16 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
       <View style={[styles.row, { gap: 8, flexWrap: "wrap", marginTop: 6 }]}>
         {change ? (
           <View
-            style={[styles.pill, { backgroundColor: change.up ? BRAND.primarySoft : BRAND.accentSoft }]}
+            style={[styles.pill, { backgroundColor: change.up ? LIME : BRAND.accentSoft }]}
             testID="profit-change"
           >
-            {change.up ? <TrendingUp size={14} color={BRAND.primary} /> : <TrendingDown size={14} color={BRAND.accentText} />}
-            <AppText variant="caption" style={{ color: change.up ? BRAND.primary : BRAND.accentText, fontFamily: "Inter_600SemiBold" }}>
+            {change.up ? <TrendingUp size={14} color={DEEP} /> : <TrendingDown size={14} color={BRAND.accentText} />}
+            <AppText variant="caption" style={{ color: change.up ? DEEP : BRAND.accentText, fontFamily: "Inter_600SemiBold" }}>
               {`${change.up ? "+" : "−"}${t("home.vs_yesterday", { percent: change.percent })}`}
             </AppText>
           </View>
         ) : null}
-        {hidden ? null : (
+        {hidden || change ? null : (
           <AppText variant="caption" style={{ color: SOFT_WHITE }}>
             {t("home.summary", { sales: formatAmount(sales), expenses: formatAmount(expenses) })}
           </AppText>
@@ -242,8 +272,8 @@ function RoundAction({
       testID={testID}
       style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
     >
-      <View style={[styles.actionCircle, { backgroundColor: highlight ? BRAND.accent : "rgba(255,255,255,0.16)" }]}>
-        <Icon size={24} color={WHITE} strokeWidth={2.2} />
+      <View style={[styles.actionCircle, { backgroundColor: highlight ? LIME : "rgba(255,255,255,0.15)" }]}>
+        <Icon size={24} color={highlight ? DEEP : WHITE} strokeWidth={2.2} />
       </View>
       <AppText variant="caption" align="center" numberOfLines={2} style={{ color: WHITE }}>
         {label.primary}
@@ -253,6 +283,38 @@ function RoundAction({
           {label.secondary}
         </AppText>
       ) : null}
+    </Pressable>
+  );
+}
+
+/** Petite tuile chiffrée (ventes, dépenses, à recouvrer), comme les compteurs des maquettes. */
+function StatTile({ icon: Icon, tone, soft, label, value, onPress, testID }: {
+  icon: LucideIcon;
+  tone: keyof Colors;
+  soft: keyof Colors;
+  label: string;
+  value: string;
+  onPress: () => void;
+  testID: string;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={`${label} : ${value}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.tile, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.85 : 1, ...theme.shadow("sm") }]}
+    >
+      <View style={[styles.tileIcon, { backgroundColor: theme.colors[soft] }]}>
+        <Icon size={16} color={theme.colors[tone]} strokeWidth={2.4} />
+      </View>
+      <AppText variant="bodyMd" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: "Inter_700Bold", letterSpacing: -0.3 }}>
+        {value}
+      </AppText>
+      <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+        {label}
+      </AppText>
     </Pressable>
   );
 }
@@ -267,9 +329,9 @@ function SectionHeader({ title, subtitle, icon: Icon, onSeeAll }: { title: strin
       onPress={onSeeAll}
       style={[styles.row, { gap: 8 }]}
     >
-      {Icon ? <Icon size={20} color={theme.colors.primary} /> : null}
+      {Icon ? <Icon size={20} color={theme.colors.text} /> : null}
       <View style={{ flex: 1 }}>
-        <AppText variant="bodyLg" style={styles.semi}>
+        <AppText variant="h2">
           {title}
         </AppText>
         {subtitle ? (
@@ -278,10 +340,10 @@ function SectionHeader({ title, subtitle, icon: Icon, onSeeAll }: { title: strin
           </AppText>
         ) : null}
       </View>
-      <AppText variant="bodySm" color="primary" style={styles.semi}>
+      <AppText variant="bodySm" color="textSecondary" style={styles.semi}>
         {t("home.see_all")}
       </AppText>
-      <ChevronRight size={16} color={theme.colors.primary} />
+      <ChevronRight size={16} color={theme.colors.textSecondary} />
     </Pressable>
   );
 }
@@ -308,15 +370,10 @@ function Debtors({
   return (
     <View style={{ gap: 10 }} testID="card-debts">
       <SectionHeader title={t("home.debtors_title")} onSeeAll={() => router.navigate("/debts")} />
-      <View style={[styles.panel, { backgroundColor: theme.colors.surface }]}>
-        <View style={styles.row}>
-          <AppText variant="bodySm" color="textSecondary" style={{ flex: 1 }}>
-            {t("home.debts_to_collect")}
-          </AppText>
-          <AppText variant="bodyLg" color="primary" style={{ fontFamily: "Inter_700Bold" }} testID="debts-total">
-            {formatAmount(total)}
-          </AppText>
-        </View>
+      <View style={[styles.panel, { backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
+        <AppText variant="caption" color="textSecondary" testID="debts-total" accessibilityLabel={`${t("home.debts_to_collect")} : ${formatAmount(total)}`}>
+          {`${t("home.debts_to_collect")} · ${formatAmount(total)}`}
+        </AppText>
         {customers.length === 0 ? (
           <AppText variant="bodySm" color="textSecondary">
             {t("home.no_debts")}
@@ -372,21 +429,23 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
   return (
     <View style={{ gap: 10 }} testID="home-sales">
       <SectionHeader title={t("home.today_sales")} onSeeAll={() => router.navigate("/sales")} />
-      <View style={[styles.panel, { backgroundColor: theme.colors.surface, gap: 0, paddingVertical: sales.length ? 6 : 16 }]}>
+      <View style={{ gap: 8 }}>
         {sales.length === 0 ? (
-          <AppText variant="bodySm" color="textSecondary">
-            {t("home.no_sales_today")}
-          </AppText>
+          <View style={[styles.panel, { backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
+            <AppText variant="bodySm" color="textSecondary">
+              {t("home.no_sales_today")}
+            </AppText>
+          </View>
         ) : (
-          sales.map((s, i) => (
+          sales.map((s) => (
             <Pressable
               key={s.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: "/receipt/[saleId]", params: { saleId: s.id } })}
-              style={[
+              style={({ pressed }) => [
                 styles.row,
-                { gap: 12, paddingVertical: 10 },
-                i > 0 && { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.border },
+                styles.saleRow,
+                { backgroundColor: theme.colors.surface, opacity: pressed ? 0.85 : 1, ...theme.shadow("sm") },
               ]}
               testID={`home-sale-${s.id}`}
             >
@@ -415,8 +474,13 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   semi: { fontFamily: "Inter_600SemiBold" },
-  card: { borderRadius: 28, padding: 20, overflow: "hidden", backgroundColor: BRAND.primary },
-  eye: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.16)" },
+  card: { borderRadius: 30, padding: 20, overflow: "hidden", backgroundColor: BRAND.primary },
+  logo: { width: 46, height: 46, borderRadius: 23, overflow: "hidden" },
+  iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
+  tile: { flex: 1, borderRadius: 20, padding: 12, gap: 6 },
+  tileIcon: { width: 30, height: 30, borderRadius: 15, alignItems: "center", justifyContent: "center" },
+  saleRow: { gap: 12, padding: 12, borderRadius: 20 },
+  eye: { width: 38, height: 38, borderRadius: 19, alignItems: "center", justifyContent: "center", backgroundColor: "rgba(255,255,255,0.15)" },
   pill: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
   actions: { flexDirection: "row", marginTop: 20, gap: 4 },
   action: { flex: 1, alignItems: "center", gap: 6 },

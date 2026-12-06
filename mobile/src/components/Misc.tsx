@@ -33,8 +33,10 @@ export function ListRow({
   onPress,
   danger,
   toggle,
+  last,
   testID,
 }: {
+  last?: boolean;
   label: string;
   icon?: LucideIcon;
   value?: string;
@@ -47,7 +49,11 @@ export function ListRow({
   const color = danger ? "danger" : "text";
   const content = (
     <>
-      {Icon ? <Icon size={20} color={theme.colors[danger ? "danger" : "primary"]} /> : null}
+      {Icon ? (
+        <View style={[styles.rowIcon, { backgroundColor: theme.colors[danger ? "dangerSoft" : "surfaceMuted"] }]}>
+          <Icon size={18} color={theme.colors[danger ? "danger" : "text"]} strokeWidth={2} />
+        </View>
+      ) : null}
       <AppText variant="bodyMd" color={color} style={{ flex: 1 }}>
         {label}
       </AppText>
@@ -69,7 +75,7 @@ export function ListRow({
     </>
   );
   if (!onPress) {
-    return <View style={[styles.row, { borderBottomColor: theme.colors.border }]} testID={testID}>{content}</View>;
+    return <View style={[styles.row, { borderBottomColor: theme.colors.border, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]} testID={testID}>{content}</View>;
   }
   return (
     <Pressable
@@ -77,7 +83,7 @@ export function ListRow({
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
-      style={({ pressed }) => [styles.row, { borderBottomColor: theme.colors.border, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.row, { borderBottomColor: theme.colors.border, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1 }]}
     >
       {content}
     </Pressable>
@@ -96,7 +102,7 @@ export function Segmented<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <View style={[styles.segmented, { backgroundColor: theme.colors["surfaceMuted"], borderRadius: theme.radius.md }]}>
+    <View style={[styles.segmented, { backgroundColor: theme.colors.surfaceMuted, borderRadius: theme.radius.full }]}>
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -105,9 +111,12 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.segment, { borderRadius: theme.radius.sm, backgroundColor: active ? theme.colors.surface : "transparent" }]}
+            style={[
+              styles.segment,
+              { borderRadius: theme.radius.full, backgroundColor: active ? theme.colors.ink : "transparent" },
+            ]}
           >
-            <AppText variant="bodyMd" color={active ? "primary" : "textSecondary"} style={{ fontFamily: "Inter_600SemiBold" }}>
+            <AppText variant="bodySm" color={active ? "onInk" : "textSecondary"} numberOfLines={1} style={{ fontFamily: "Inter_600SemiBold" }}>
               {o.label}
             </AppText>
           </Pressable>
@@ -139,8 +148,9 @@ export function EmptyState({ icon: Icon, title, text, action }: {
 
 const styles = StyleSheet.create({
   notice: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 12 },
-  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 56, borderBottomWidth: StyleSheet.hairlineWidth },
+  row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderBottomWidth: StyleSheet.hairlineWidth },
+  rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   segmented: { flexDirection: "row", padding: 4, gap: 4 },
-  segment: { flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center" },
+  segment: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   emptyArt: { height: 140, alignItems: "center", justifyContent: "center" },
 });

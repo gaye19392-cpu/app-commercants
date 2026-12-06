@@ -12,7 +12,7 @@ type LabelProps = { label: string; secondary?: string | null; error?: string | n
 function FieldLabel({ label, secondary }: LabelProps) {
   return (
     <View style={{ gap: 2 }}>
-      <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>
+      <AppText variant="bodySm" style={{ fontFamily: "Inter_600SemiBold" }}>
         {label}
       </AppText>
       {secondary ? (
@@ -39,7 +39,7 @@ export function TextField({ label, secondary, error, ...input }: LabelProps & Te
           {
             color: theme.colors.text,
             backgroundColor: theme.colors.surface,
-            borderColor: error ? theme.colors.danger : theme.colors.border,
+            borderColor: error ? theme.colors.danger : theme.colors.surface,
             borderRadius: theme.radius.md,
           },
         ]}
@@ -75,7 +75,7 @@ export function SelectField<T extends string>({
         style={[
           styles.input,
           styles.select,
-          { backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md },
+          { backgroundColor: theme.colors.surface, borderColor: theme.colors.surface, borderRadius: theme.radius.md },
         ]}
       >
         <AppText>{current}</AppText>
@@ -94,6 +94,6 @@ export function SelectField<T extends string>({
 }
 
 const styles = StyleSheet.create({
-  input: { minHeight: 52, borderWidth: 1, paddingHorizontal: 14 },
+  input: { minHeight: 54, borderWidth: 1.5, paddingHorizontal: 16 },
   select: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
 });

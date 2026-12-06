@@ -171,7 +171,11 @@
     "today_sales": "Ventes du jour",
     "no_sales_today": "Aucune vente aujourd'hui pour l'instant.",
     "sale_generic": "Vente",
-    "late": "en retard"
+    "late": "en retard",
+    "hello": "Bonjour",
+    "tile_sales": "Ventes",
+    "tile_expenses": "Dépenses",
+    "tile_debts": "À recouvrer"
   },
   "comingSoon": {
     "title": "Bientôt disponible",
@@ -218,7 +222,8 @@
     "marketplace": "Marketplace",
     "notifications": "Notifications",
     "notif_denied": "Refusées (réglages)",
-    "notif_unavailable": "Les notifications ne sont pas disponibles ici (mode démonstration, navigateur ou Expo Go sur Android)."
+    "notif_unavailable": "Les notifications ne sont pas disponibles ici (mode démonstration, navigateur ou Expo Go sur Android).",
+    "services": "Autres services"
   },
   "privacy": {
     "title": "Confidentialité",

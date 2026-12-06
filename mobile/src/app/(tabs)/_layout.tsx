@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { BadgeWatcher, TabBar } from "@/components";
 import { useSubscription } from "@/store/subscription";
-import { ForceScheme, useTheme } from "@/theme";
+import { useTheme } from "@/theme";
 
 export default function TabsLayout() {
   const theme = useTheme();
@@ -14,16 +14,7 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        // L'accueil est toujours sombre : la barre d'onglets aussi quand il est affiché.
-        tabBar={(props) =>
-          props.state.routes[props.state.index]?.name === "index" ? (
-            <ForceScheme scheme="dark">
-              <TabBar {...props} />
-            </ForceScheme>
-          ) : (
-            <TabBar {...props} />
-          )
-        }
+        tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           headerShown: false,
           sceneStyle: { backgroundColor: theme.colors.background },

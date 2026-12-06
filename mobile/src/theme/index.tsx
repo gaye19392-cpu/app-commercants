@@ -22,7 +22,12 @@ function buildTheme(scheme: "light" | "dark"): Theme {
   const type = Object.fromEntries(
     Object.entries(tokens.typography).map(([name, t]) => [
       name,
-      { fontFamily: t.fontFamily, fontSize: t.fontSize, lineHeight: t.lineHeight },
+      {
+        fontFamily: t.fontFamily,
+        fontSize: t.fontSize,
+        lineHeight: t.lineHeight,
+        ...("letterSpacing" in t ? { letterSpacing: t.letterSpacing } : {}),
+      },
     ]),
   ) as Record<TypographyToken, TextStyle>;
   return {
@@ -39,7 +44,7 @@ function buildTheme(scheme: "light" | "dark"): Theme {
         shadowOffset: { width: s.offsetX, height: s.offsetY },
         shadowOpacity: scheme === "dark" ? 0 : s.opacity,
         shadowRadius: s.blur / 2,
-        elevation: level === "sm" ? 1 : 3,
+        elevation: level === "sm" ? 2 : 6,
       };
     },
   };
@@ -55,7 +60,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;
 }
 
-/** Impose un thème à une partie de l'application (l'accueil est toujours sombre). */
+/** Impose un thème à une partie de l'application. */
 export function ForceScheme({ scheme, children }: { scheme: "light" | "dark"; children: ReactNode }) {
   const theme = useMemo(() => buildTheme(scheme), [scheme]);
   return <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>;

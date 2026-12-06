@@ -22,9 +22,9 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
     <View
       testID={testID}
       accessibilityLabel={`${label} : ${formatAmount(amount)}`}
-      style={{ backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, padding: theme.space[4], gap: 4, alignItems: align === "center" ? "center" : "flex-start", ...theme.shadow("sm") }}
+      style={{ backgroundColor: theme.colors.surface, borderRadius: theme.radius.xl, paddingVertical: 20, paddingHorizontal: 20, gap: 4, alignItems: align === "center" ? "center" : "flex-start", ...theme.shadow("sm") }}
     >
-      <AppText variant="bodyMd">{label}</AppText>
+      <AppText variant="bodySm" color="textSecondary" style={{ fontFamily: "Inter_500Medium" }}>{label}</AppText>
       {secondary ? <AppText variant="bodySm" color="textSecondary">{secondary}</AppText> : null}
       <AppText variant="amountXl" adjustsFontSizeToFit numberOfLines={1}>
         {formatAmount(amount)}
@@ -59,9 +59,9 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
               onChange(o.value);
             }}
             style={[styles.chip, wrap ? styles.chipWrap : styles.chipEqual, {
-              borderRadius: theme.radius.md,
+              borderRadius: theme.radius.lg,
               backgroundColor: active ? theme.colors.primarySoft : theme.colors.surface,
-              borderColor: active ? theme.colors.primary : theme.colors.border,
+              borderColor: active ? theme.colors.primary : theme.colors.surface,
             }]}
           >
             {o.icon ? <View style={{ marginBottom: o.iconOnly ? 0 : 4, opacity: active ? 1 : 0.9 }}>{o.icon}</View> : null}
@@ -191,12 +191,14 @@ export function CategoryGrid<T extends string>({ value, options, onChange }: {
               onChange(o.value);
             }}
             style={[styles.category, {
-              borderRadius: theme.radius.md,
+              borderRadius: theme.radius.lg,
               backgroundColor: active ? theme.colors.primarySoft : theme.colors.surface,
-              borderColor: active ? theme.colors.primary : theme.colors.border,
+              borderColor: active ? theme.colors.primary : theme.colors.surface,
             }]}
           >
-            <Icon size={18} color={theme.colors.primary} />
+            <View style={[styles.catIcon, { backgroundColor: active ? theme.colors.surface : theme.colors.surfaceMuted }]}>
+              <Icon size={17} color={theme.colors.primary} />
+            </View>
             <AppText variant="bodyMd" numberOfLines={1} style={{ flexShrink: 1 }}>{o.label}</AppText>
           </Pressable>
         );
@@ -246,7 +248,7 @@ export function WeekBars({ data, salesLabel, expensesLabel }: {
 
 const styles = StyleSheet.create({
   chips: { flexDirection: "row", gap: 6 },
-  chip: { minHeight: 48, alignItems: "center", justifyContent: "center", borderWidth: 1, paddingHorizontal: 4 },
+  chip: { minHeight: 52, alignItems: "center", justifyContent: "center", borderWidth: 1.5, paddingHorizontal: 4 },
   chipEqual: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   chipsWrap: { flexWrap: "wrap" },
   // Largeur du texte (pas de base nulle), puis on remplit la ligne.
@@ -256,5 +258,6 @@ const styles = StyleSheet.create({
   tile: { flex: 1, borderWidth: 1.5, overflow: "hidden" },
   photo: { height: 84, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  category: { flexBasis: "48%", flexGrow: 1, minHeight: 52, flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, borderWidth: 1 },
+  category: { flexBasis: "48%", flexGrow: 1, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderWidth: 1.5 },
+  catIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },
 });
