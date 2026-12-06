@@ -6,6 +6,7 @@ import { Image, Pressable, View } from "react-native";
 import { AppText, Button, ErrorText, Screen, SocialLoginButton } from "@/components";
 import { authErrorKey } from "@/auth/errors";
 import { isAppleAvailable, signInWithApple, signInWithGoogle } from "@/auth/providers";
+import { config } from "@/lib/config";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { onboardingRoute } from "@/lib/onboarding";
@@ -54,7 +55,10 @@ export default function SignInScreen() {
       speech={`${t("signIn.heading")}. ${t("signIn.subtitle")}. ${t("signIn.terms")}`}
       footer={
         <>
-          <SocialLoginButton provider="google" label={t("signIn.google")} loading={busy === "google"} onPress={() => void run("google")} />
+          {/* Sans identifiant Google (EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID), le bouton est caché plutôt que cassé. */}
+          {config.googleWebClientId ? (
+            <SocialLoginButton provider="google" label={t("signIn.google")} loading={busy === "google"} onPress={() => void run("google")} />
+          ) : null}
           {apple ? (
             <AppleAuthentication.AppleAuthenticationButton
               buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
