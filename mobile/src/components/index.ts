@@ -4,7 +4,7 @@ export { Button } from "./Button";
 export { Card } from "./Card";
 export { ChoiceCard } from "./ChoiceCard";
 export { SelectField, TextField } from "./Field";
-export { EmptyState, ListRow, Notice, Segmented } from "./Misc";
+export { EmptyState, FilterPills, ListRow, Notice, RoundIconButton, SearchBar, Segmented } from "./Misc";
 export { NumPad, type NumPadKey } from "./NumPad";
 export { CodeBoxes, PinDots } from "./PinDots";
 export { Screen } from "./Screen";

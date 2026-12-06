@@ -421,7 +421,16 @@
     "loss": "Dama ñàkk {{amount}} ci bu nekk",
     "empty_title": "Amul produit ba léegi",
     "empty_text": "Yokkal say produit : stock bi dina wàcc ci boppam saa yu ngay jaay.",
-    "speech": "Am nga {{count}} produit. {{low}} ñu ngi ñëw a jeex."
+    "speech": "Am nga {{count}} produit. {{low}} ñu ngi ñëw a jeex.",
+    "products_one": "{{count}} produit",
+    "products_other": "{{count}} produit",
+    "f_all": "Ñépp",
+    "f_low": "Yu ñëw a jeex",
+    "f_out": "Yu jeex",
+    "view_grid": "Wone ci grille",
+    "view_list": "Wone ci liste",
+    "no_result": "Gisuñu benn produit.",
+    "sell_price": "Njëgu jaay"
   },
   "product": {
     "new_title": "Produit bu bees",

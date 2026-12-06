@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { ReceiptText, ShoppingBasket } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, TextInput, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import {
   AmountCard,
@@ -14,6 +14,7 @@ import {
   NumPad,
   ProductTile,
   Screen,
+  SearchBar,
   Segmented,
   UndoBanner,
 } from "@/components";
@@ -23,14 +24,12 @@ import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
-import { useTheme } from "@/theme";
 
 type Mode = "amount" | "product";
 const METHODS: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];
 
 /** Écrans 10 et 11 · Nouvelle vente : montant libre (2 touches) ou par produit. */
 export default function NewSaleScreen() {
-  const theme = useTheme();
   const { t } = useTranslation();
   // Wave et Orange Money : le logo seul, plus grand ; espèces et crédit gardent leur libellé.
   const methodOptions = METHODS.map((m) => {
@@ -143,14 +142,7 @@ export default function NewSaleScreen() {
         </>
       ) : (
         <>
-          <TextInput
-            accessibilityLabel={t("sale.search")}
-            placeholder={`⌕  ${t("sale.search")}`}
-            placeholderTextColor={theme.colors.textSecondary}
-            value={search}
-            onChangeText={setSearch}
-            style={[theme.type.bodyMd, styles.search, { color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}
-          />
+          <SearchBar value={search} onChange={setSearch} placeholder={t("sale.search")} />
           <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
           {banner}
           {products.length === 0 && !search ? (
@@ -163,12 +155,14 @@ export default function NewSaleScreen() {
                   <View key={p.id} style={styles.cell}>
                     <ProductTile
                       name={p.name}
+                      photo={p.localPhotoUri}
                       price={p.sellPrice}
-                      lowStock={p.lowStockThreshold > 0 && p.stockQty <= p.lowStockThreshold}
+                      lowStock={p.stockQty <= 0 || (p.lowStockThreshold > 0 && p.stockQty <= p.lowStockThreshold)}
+                      soldOut={p.stockQty <= 0}
                       qty={cart[p.id] ?? 0}
                       onQty={(q) => setCart((c) => ({ ...c, [p.id]: q }))}
                       stockLabel={t("sale.in_stock", { count: p.stockQty })}
-                      lowLabel={t("sale.low_stock")}
+                      lowLabel={p.stockQty <= 0 ? t("stock.level_out") : t("sale.low_stock")}
                     />
                   </View>
                 ))}
@@ -183,7 +177,6 @@ export default function NewSaleScreen() {
 
 const styles = StyleSheet.create({
   cartBar: { flexDirection: "row", alignItems: "center", gap: 12 },
-  search: { minHeight: 48, borderWidth: 1, paddingHorizontal: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   cell: { width: "48%" },
 });

@@ -1,7 +1,7 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ChevronRight } from "lucide-react-native";
+import { ChevronRight, Search } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { useTheme, type Colors } from "@/theme";
 
@@ -146,7 +146,86 @@ export function EmptyState({ icon: Icon, title, text, action }: {
   );
 }
 
+/** Barre de recherche en pilule (loupe à gauche), avec un bouton rond facultatif à droite. */
+export function SearchBar({ value, onChange, placeholder, trailing, testID }: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  trailing?: ReactNode;
+  testID?: string;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={{ flexDirection: "row", gap: 10, alignItems: "center" }}>
+      <View style={[styles.search, { backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
+        <View style={{ width: 20, height: 20, flexShrink: 0 }}>
+          <Search size={20} color={theme.colors.textSecondary} />
+        </View>
+        <TextInput
+          testID={testID}
+          accessibilityLabel={placeholder}
+          placeholder={placeholder}
+          placeholderTextColor={theme.colors.textSecondary}
+          value={value}
+          onChangeText={onChange}
+          style={[theme.type.bodyMd, { flex: 1, minHeight: 48, color: theme.colors.text }]}
+        />
+      </View>
+      {trailing}
+    </View>
+  );
+}
+
+/** Bouton rond blanc (icône seule), comme les boutons « filtre » des maquettes. */
+export function RoundIconButton({ icon: Icon, label, onPress, testID }: { icon: LucideIcon; label: string; onPress: () => void; testID?: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.roundBtn, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.7 : 1, ...theme.shadow("sm") }]}
+    >
+      <Icon size={20} color={theme.colors.text} />
+    </Pressable>
+  );
+}
+
+/** Filtres en pilules qui défilent (« Tous · Bientôt épuisés · Épuisés »), le choix actif en noir. */
+export function FilterPills<T extends string>({ value, options, onChange }: {
+  value: T;
+  options: { value: T; label: string; count?: number }[];
+  onChange: (v: T) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }} accessibilityRole="tablist">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            testID={`filter-${o.value}`}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            onPress={() => onChange(o.value)}
+            style={[styles.pill, { backgroundColor: active ? theme.colors.ink : theme.colors.surface }]}
+          >
+            <AppText variant="bodySm" color={active ? "onInk" : "text"} style={{ fontFamily: "Inter_600SemiBold" }}>
+              {o.count === undefined ? o.label : `${o.label} · ${o.count}`}
+            </AppText>
+          </Pressable>
+        );
+      })}
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
+  search: { flex: 1, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 16, borderRadius: 999 },
+  roundBtn: { width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center" },
+  pill: { minHeight: 40, paddingHorizontal: 16, borderRadius: 999, alignItems: "center", justifyContent: "center" },
   notice: { flexDirection: "row", alignItems: "flex-start", gap: 8, padding: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 12, minHeight: 58, borderBottomWidth: StyleSheet.hairlineWidth },
   rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },

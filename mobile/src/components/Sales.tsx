@@ -1,7 +1,7 @@
 /** Composants des écrans de vente et de dépense (maquettes 10 à 13). */
 import { Check, Minus, Package, Plus, type LucideIcon } from "lucide-react-native";
 import { useEffect, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
@@ -139,7 +139,10 @@ export function QuantityStepper({ value, onChange, label }: {
 }
 
 /** Carte produit de « Vente par produit » (maquette 11). */
-export function ProductTile({ name, price, lowStock, qty, onQty, stockLabel, lowLabel }: {
+export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockLabel, lowLabel, photo }: {
+  photo?: string | null;
+  /** Épuisé : badge rouge (lowLabel porte alors « Épuisé »). */
+  soldOut?: boolean;
   name: string;
   price: number;
   lowStock: boolean;
@@ -151,16 +154,25 @@ export function ProductTile({ name, price, lowStock, qty, onQty, stockLabel, low
   const theme = useTheme();
   return (
     <View
-      style={[styles.tile, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderColor: qty > 0 ? theme.colors.primary : "transparent", ...theme.shadow("sm") }]}
+      style={[styles.tile, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderColor: qty > 0 ? theme.colors.primary : theme.colors.surface, ...theme.shadow("sm") }]}
     >
-      <View style={[styles.photo, { backgroundColor: theme.colors.surfaceMuted, borderTopLeftRadius: theme.radius.lg, borderTopRightRadius: theme.radius.lg }]}>
-        <Package size={32} color={theme.colors.textSecondary} />
+      <View style={[styles.photo, { backgroundColor: theme.colors.surfaceMuted }]}>
+        {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Package size={32} color={theme.colors.textSecondary} strokeWidth={1.6} />}
+        {lowStock ? (
+          <View style={[styles.lowBadge, { backgroundColor: soldOut ? theme.colors.danger : theme.colors.accent }]}>
+            <AppText variant="caption" color={soldOut ? "onPrimary" : "onAccent"} style={{ fontFamily: "Inter_700Bold", fontSize: 11, lineHeight: 14 }}>{lowLabel}</AppText>
+          </View>
+        ) : null}
+        {qty > 0 ? (
+          <View style={[styles.qtyBadge, { backgroundColor: theme.colors.primary }]}>
+            <AppText variant="caption" color="onPrimary" style={{ fontFamily: "Inter_700Bold" }}>{qty}</AppText>
+          </View>
+        ) : null}
       </View>
       <View style={{ padding: 10, gap: 2 }}>
-        <AppText variant="bodySm" numberOfLines={2}>{name}</AppText>
-        <AppText variant="bodyMd" color="primary" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
+        <AppText variant="bodySm" numberOfLines={2} style={{ fontFamily: "Inter_600SemiBold", minHeight: 40 }}>{name}</AppText>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
         <AppText variant="caption" color={lowStock ? "accentText" : "textSecondary"}>{stockLabel}</AppText>
-        {lowStock ? <AppText variant="caption" color="danger">! {lowLabel}</AppText> : null}
         <QuantityStepper value={qty} onChange={(q) => onQty(Math.max(q, 0))} label={name} />
       </View>
     </View>
@@ -255,8 +267,10 @@ const styles = StyleSheet.create({
   chipWrap: { flexGrow: 1, flexShrink: 0, flexBasis: "auto", paddingHorizontal: 14 },
   banner: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, minHeight: 48 },
   stepper: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 },
-  tile: { flex: 1, borderWidth: 1.5, overflow: "hidden" },
-  photo: { height: 84, alignItems: "center", justifyContent: "center" },
+  tile: { flex: 1, borderWidth: 2, overflow: "hidden" },
+  photo: { height: 96, alignItems: "center", justifyContent: "center", overflow: "hidden" },
+  lowBadge: { position: "absolute", top: 8, left: 8, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
+  qtyBadge: { position: "absolute", top: 8, right: 8, minWidth: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   category: { flexBasis: "48%", flexGrow: 1, minHeight: 56, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 10, borderWidth: 1.5 },
   catIcon: { width: 34, height: 34, borderRadius: 10, alignItems: "center", justifyContent: "center" },

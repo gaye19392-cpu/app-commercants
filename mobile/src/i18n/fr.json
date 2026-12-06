@@ -421,7 +421,16 @@
     "loss": "Je perds {{amount}} par unité",
     "empty_title": "Aucun produit pour l'instant",
     "empty_text": "Ajoutez vos produits : le stock baissera tout seul à chaque vente.",
-    "speech": "Vous avez {{count}} produits. {{low}} bientôt épuisés."
+    "speech": "Vous avez {{count}} produits. {{low}} bientôt épuisés.",
+    "products_one": "{{count}} produit",
+    "products_other": "{{count}} produits",
+    "f_all": "Tous",
+    "f_low": "Bientôt épuisés",
+    "f_out": "Épuisés",
+    "view_grid": "Afficher en grille",
+    "view_list": "Afficher en liste",
+    "no_result": "Aucun produit trouvé.",
+    "sell_price": "Prix de vente"
   },
   "product": {
     "new_title": "Nouveau produit",

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Camera, ImageIcon, Package, Trash2 } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Image, View } from "react-native";
+import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Card, ErrorText, Notice, QuantityStepper, Screen, TextField } from "@/components";
 import { createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
@@ -69,15 +69,36 @@ function ProductForm({ product }: { product: Product | null }) {
       title={t(product ? "product.edit_title" : "product.new_title")}
       back
       speech={t("product.speech")}
-      footer={<Button testID="product-save" label={t("product.save")} onPress={save} />}
-    >
-      <View style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
-        <View style={{ width: 96, height: 96, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surfaceMuted, alignItems: "center", justifyContent: "center", overflow: "hidden" }}>
-          {photo ? <Image source={{ uri: photo }} style={{ width: 96, height: 96 }} accessibilityLabel={t("product.photo")} /> : <Package size={36} color={theme.colors.textSecondary} />}
+      footer={
+        // Barre du bas façon « Total price · Add to cart » : prix de vente à gauche, bouton à droite.
+        <View style={[styles.footer, { backgroundColor: theme.colors.surface, ...theme.shadow("md") }]}>
+          <View style={{ flex: 1, paddingLeft: 8 }}>
+            <AppText variant="caption" color="textSecondary">{t("stock.sell_price")}</AppText>
+            <AppText variant="bodyLg" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: "Inter_700Bold" }}>
+              {formatAmount(toInt(sell))}
+            </AppText>
+          </View>
+          <View style={{ flex: 1.3 }}>
+            <Button testID="product-save" label={t("product.save")} onPress={save} />
+          </View>
         </View>
-        <View style={{ flex: 1, gap: 8 }}>
-          <Button variant="soft" size="md" icon={Camera} label={t("product.take_photo")} onPress={() => void choosePhoto("camera")} />
-          <Button variant="ghost" size="md" icon={ImageIcon} label={t("product.choose_photo")} onPress={() => void choosePhoto("library")} />
+      }
+    >
+      {/* Grande photo, comme les fiches produit des boutiques ; appareil photo et galerie en bas. */}
+      <View style={[styles.photo, { backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
+        {photo ? (
+          <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" accessibilityLabel={t("product.photo")} />
+        ) : (
+          <View style={{ alignItems: "center", gap: 8 }}>
+            <View style={[styles.photoIcon, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <Package size={40} color={theme.colors.textSecondary} strokeWidth={1.6} />
+            </View>
+            <AppText variant="bodySm" color="textSecondary">{t("product.photo")}</AppText>
+          </View>
+        )}
+        <View style={styles.photoActions}>
+          <PhotoButton icon={Camera} label={t("product.take_photo")} onPress={() => void choosePhoto("camera")} />
+          <PhotoButton icon={ImageIcon} label={t("product.choose_photo")} onPress={() => void choosePhoto("library")} />
         </View>
       </View>
 
@@ -124,3 +145,26 @@ function ProductForm({ product }: { product: Product | null }) {
     </Screen>
   );
 }
+
+function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.photoBtn, { backgroundColor: theme.colors.ink, opacity: pressed ? 0.8 : 1 }]}
+    >
+      <Icon size={18} color={theme.colors.onInk} />
+      <AppText variant="caption" color="onInk" style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  photo: { height: 220, borderRadius: 28, overflow: "hidden", alignItems: "center", justifyContent: "center" },
+  photoIcon: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center" },
+  photoActions: { position: "absolute", bottom: 12, right: 12, left: 12, flexDirection: "row", justifyContent: "flex-end", gap: 8 },
+  photoBtn: { flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 12, minHeight: 40, borderRadius: 999 },
+  footer: { flexDirection: "row", alignItems: "center", gap: 12, padding: 8, borderRadius: 999 },
+});
