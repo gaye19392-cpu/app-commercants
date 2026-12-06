@@ -10,6 +10,7 @@ import {
   ChipGroup,
   PaymentIcon,
   EmptyState,
+  LOGO_ONLY,
   NumPad,
   ProductTile,
   Screen,
@@ -31,6 +32,11 @@ const METHODS: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];
 export default function NewSaleScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
+  // Wave et Orange Money : le logo seul, plus grand ; espèces et crédit gardent leur libellé.
+  const methodOptions = METHODS.map((m) => {
+    const logoOnly = LOGO_ONLY.includes(m);
+    return { value: m, label: t(`payment.${m}`), iconOnly: logoOnly, icon: <PaymentIcon method={m} size={logoOnly ? 44 : 30} /> };
+  });
   const bi = useBilingual();
   const shopId = useSession((s) => s.shop!.id);
   const [mode, setMode] = useState<Mode>("amount");
@@ -131,7 +137,7 @@ export default function NewSaleScreen() {
       {mode === "amount" ? (
         <>
           <AmountCard testID="sale-amount" label={label.primary} secondary={label.secondary} amount={amount} />
-          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`), icon: <PaymentIcon method={m} size={30} /> }))} />
+          <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
           {banner}
           <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
         </>
@@ -145,7 +151,7 @@ export default function NewSaleScreen() {
             onChangeText={setSearch}
             style={[theme.type.bodyMd, styles.search, { color: theme.colors.text, backgroundColor: theme.colors.surface, borderColor: theme.colors.border, borderRadius: theme.radius.md }]}
           />
-          <ChipGroup value={method} onChange={chooseMethod} options={METHODS.map((m) => ({ value: m, label: t(`payment.${m}`), icon: <PaymentIcon method={m} size={30} /> }))} />
+          <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
           {banner}
           {products.length === 0 && !search ? (
             <EmptyState icon={ShoppingBasket} title={t("sale.no_products_title")} text={t("sale.no_products_text")} />

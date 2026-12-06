@@ -36,7 +36,8 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
 /** Pastilles de choix (moyen de paiement) : une seule sélectionnée. */
 export function ChipGroup<T extends string>({ value, options, onChange, wrap = false }: {
   value: T;
-  options: { value: T; label: string; icon?: ReactNode }[];
+  /** iconOnly : seul le logo s'affiche (Wave, Orange Money), le libellé reste lu par le lecteur d'écran. */
+  options: { value: T; label: string; icon?: ReactNode; iconOnly?: boolean }[];
   onChange: (v: T) => void;
   /** Pastilles à la largeur de leur texte, sur plusieurs lignes (beaucoup de choix). */
   wrap?: boolean;
@@ -52,6 +53,7 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
             testID={`chip-${o.value}`}
             accessibilityRole="radio"
             accessibilityState={{ selected: active }}
+            accessibilityLabel={o.label}
             onPress={() => {
               haptic.tap();
               onChange(o.value);
@@ -62,10 +64,12 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
               borderColor: active ? theme.colors.primary : theme.colors.border,
             }]}
           >
-            {o.icon ? <View style={{ marginBottom: 4, opacity: active ? 1 : 0.9 }}>{o.icon}</View> : null}
-            <AppText variant="bodySm" align="center" color={active ? "primary" : "text"} numberOfLines={wrap ? 1 : 2} style={{ fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium", lineHeight: 17 }}>
-              {o.label}
-            </AppText>
+            {o.icon ? <View style={{ marginBottom: o.iconOnly ? 0 : 4, opacity: active ? 1 : 0.9 }}>{o.icon}</View> : null}
+            {o.iconOnly ? null : (
+              <AppText variant="bodySm" align="center" color={active ? "primary" : "text"} numberOfLines={wrap ? 1 : 2} style={{ fontFamily: active ? "Inter_600SemiBold" : "Inter_500Medium", lineHeight: 17 }}>
+                {o.label}
+              </AppText>
+            )}
           </Pressable>
         );
       })}

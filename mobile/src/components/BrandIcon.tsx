@@ -42,3 +42,6 @@ export function BrandIcon({ brand, size = 24 }: { brand: Brand; size?: number })
 export function PaymentIcon({ method, size = 24 }: { method: PaymentMethod; size?: number }): ReactNode {
   return <BrandIcon brand={method} size={size} />;
 }
+
+/** Moyens de paiement reconnus à leur seul logo : le texte est inutile à côté. */
+export const LOGO_ONLY: PaymentMethod[] = ["wave", "orange_money"];
