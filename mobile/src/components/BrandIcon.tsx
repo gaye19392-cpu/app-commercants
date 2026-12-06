@@ -43,5 +43,5 @@ export function PaymentIcon({ method, size = 24 }: { method: PaymentMethod; size
   return <BrandIcon brand={method} size={size} />;
 }
 
-/** Moyens de paiement reconnus à leur seul logo : le texte est inutile à côté. */
-export const LOGO_ONLY: PaymentMethod[] = ["wave", "orange_money"];
+/** Moyens de paiement montrés par leur seul logo (le libellé reste lu par le lecteur d'écran). */
+export const LOGO_ONLY: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];

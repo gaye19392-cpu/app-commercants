@@ -56,8 +56,8 @@ export default function StockScreen() {
             <AppText variant="caption" style={{ color: "#FFFFFF" }}>{t("stock.products", { count: products.length })}</AppText>
           </View>
           {lowCount > 0 ? (
-            <View style={[styles.heroPill, { backgroundColor: theme.colors.accent }]}>
-              <AppText variant="caption" color="onAccent" style={styles.bold}>{t("stock.alert", { count: lowCount })}</AppText>
+            <View style={[styles.heroPill, { backgroundColor: "#FFFFFF" }]}>
+              <AppText variant="caption" style={[styles.bold, { color: "#0F1613" }]}>{t("stock.alert", { count: lowCount })}</AppText>
             </View>
           ) : null}
           {outCount > 0 ? (

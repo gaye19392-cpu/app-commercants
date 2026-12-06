@@ -121,8 +121,8 @@ export default function MoreScreen() {
           opacity: pressed ? 0.9 : 1,
         })}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#C8F169", alignItems: "center", justifyContent: "center" }}>
-          <Crown size={22} color="#0B4D2E" />
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }}>
+          <Crown size={22} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>
           <AppText variant="bodyLg" color="onInk" style={{ fontFamily: "Inter_700Bold" }}>

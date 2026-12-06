@@ -34,8 +34,8 @@ import { tokens, useTheme, type Colors, type Theme } from "@/theme";
 const BRAND = tokens.color.light;
 const WHITE = "#FFFFFF";
 const SOFT_WHITE = "rgba(255,255,255,0.78)";
-/** Vert citron de la carte : met en avant l'action principale (« Nouvelle vente »). */
-const LIME = "#C8F169";
+/** Blanc de la carte : met en avant l'action principale (« Nouvelle vente »). Palette vert, noir, blanc. */
+const LIME = WHITE;
 const DEEP = "#0B4D2E";
 
 /**
@@ -192,7 +192,7 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
         </Defs>
         <Rect width="100" height="100" fill="url(#g)" />
         <Circle cx="100" cy="0" r="42" fill="rgba(255,255,255,0.07)" />
-        <Circle cx="92" cy="100" r="26" fill="rgba(200,241,105,0.10)" />
+        <Circle cx="92" cy="100" r="26" fill="rgba(255,255,255,0.05)" />
       </Svg>
 
       <View style={[styles.row, { alignItems: "flex-start" }]}>
@@ -225,11 +225,11 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
       <View style={[styles.row, { gap: 8, flexWrap: "wrap", marginTop: 6 }]}>
         {change ? (
           <View
-            style={[styles.pill, { backgroundColor: change.up ? LIME : BRAND.accentSoft }]}
+            style={[styles.pill, { backgroundColor: WHITE }]}
             testID="profit-change"
           >
-            {change.up ? <TrendingUp size={14} color={DEEP} /> : <TrendingDown size={14} color={BRAND.accentText} />}
-            <AppText variant="caption" style={{ color: change.up ? DEEP : BRAND.accentText, fontFamily: "Inter_600SemiBold" }}>
+            {change.up ? <TrendingUp size={14} color={BRAND.primary} /> : <TrendingDown size={14} color={BRAND.text} />}
+            <AppText variant="caption" style={{ color: change.up ? BRAND.primary : BRAND.text, fontFamily: "Inter_600SemiBold" }}>
               {`${change.up ? "+" : "−"}${t("home.vs_yesterday", { percent: change.percent })}`}
             </AppText>
           </View>
@@ -273,7 +273,7 @@ function RoundAction({
       style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
     >
       <View style={[styles.actionCircle, { backgroundColor: highlight ? LIME : "rgba(255,255,255,0.15)" }]}>
-        <Icon size={24} color={highlight ? DEEP : WHITE} strokeWidth={2.2} />
+        <Icon size={24} color={highlight ? BRAND.primary : WHITE} strokeWidth={2.4} />
       </View>
       <AppText variant="caption" align="center" numberOfLines={2} style={{ color: WHITE }}>
         {label.primary}

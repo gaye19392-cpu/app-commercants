@@ -14,7 +14,7 @@ import { formatAmount } from "@/lib/format";
 import { openCheckout, usePaymentsConfig, usePaymentWatcher } from "@/lib/onlinePayment";
 import { useSession } from "@/store/session";
 import { useSubscription } from "@/store/subscription";
-import { useTheme } from "@/theme";
+import { tokens, useTheme } from "@/theme";
 
 const FREE = ["sales", "debts", "stock", "receipts", "shop", "community", "offline"] as const;
 
@@ -100,7 +100,7 @@ export default function SubscriptionScreen() {
     <Screen title={t("subscription.title")} back subtitle={null} speech={status ?? t("subscription.title")}>
       <Card style={{ gap: 6 }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-          {premium ? <Crown size={22} color="#A85A06" /> : null}
+          {premium ? <Crown size={22} color={tokens.color.light.primary} /> : null}
           <AppText variant="h2">{premium ? t("subscription.premium") : t("subscription.free")}</AppText>
         </View>
         {status ? <AppText color="textSecondary">{status}</AppText> : null}
