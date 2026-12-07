@@ -61,7 +61,6 @@ function socialUrl(kind, v) {
 
 function renderSettings() {
   const s = state.settings
-  document.title = `${s.name} · ${s.slogan || 'Boissons artisanales'}`
   $$('[data-shop-name]').forEach((el) => (el.textContent = s.name))
   if (s.logo_url) $$('[data-logo]').forEach((el) => (el.src = s.logo_url))
   $('[data-slogan]').textContent = s.slogan
