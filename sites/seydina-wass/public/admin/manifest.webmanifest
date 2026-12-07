@@ -1,0 +1,17 @@
+{
+  "name": "Seydina Wass – Gérant",
+  "short_name": "SW Gérant",
+  "description": "Espace gérant Seydina Wass : commandes, produits, affiches.",
+  "lang": "fr",
+  "id": "/admin/",
+  "start_url": "/admin/",
+  "scope": "/admin/",
+  "display": "standalone",
+  "background_color": "#3b1f12",
+  "theme_color": "#3b1f12",
+  "icons": [
+    { "src": "/img/admin-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/img/admin-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/img/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

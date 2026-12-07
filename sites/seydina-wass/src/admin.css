@@ -81,7 +81,7 @@ input[type='color'] { width: 46px; height: 40px; padding: 2px; border-radius: 10
 
 /* Coque */
 .shell { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
-.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: rgb(250 243 230 / 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 10px; background: rgb(250 243 230 / 0.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
 .top-logo { width: 40px; height: 44px; object-fit: contain; }
 .top div { flex: 1; min-width: 0; }
 .top strong { display: block; font-family: var(--serif); color: var(--brown); font-size: 17px; }
