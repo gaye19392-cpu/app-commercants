@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Seydina Wass · Boissons artisanales à Keur Massar</title>
+    <meta name="description" content="Wass Bouy, Wass Gingembre, Lait Menthe, Chocolat Chaud et Café. Commandez vos boissons Seydina Wass en bouteille de 1 L et 1,5 L, livrées à Keur Massar." />
+    <meta name="theme-color" content="#3b1f12" />
+    <meta property="og:title" content="Seydina Wass" />
+    <meta property="og:description" content="Le goût qui rassemble, la qualité qui fidélise. Commandez en ligne." />
+    <meta property="og:image" content="/img/affiche-bouteilles.webp" />
+    <link rel="icon" href="/img/favicon.png" />
+    <link rel="apple-touch-icon" href="/img/icon-192.png" />
+  </head>
+  <body>
+    <a class="skip" href="#boissons">Aller aux boissons</a>
+
+    <section class="hero" id="accueil" aria-roledescription="carrousel" aria-label="Nos boissons">
+      <header class="topbar">
+        <a class="brand" href="#accueil" aria-label="Seydina Wass, accueil">
+          <img src="/img/logo.webp" alt="" width="44" height="48" data-logo />
+          <span data-shop-name>Seydina Wass</span>
+        </a>
+        <nav class="nav" aria-label="Menu principal">
+          <a href="#boissons">Boissons</a>
+          <a href="#affiches">Promos</a>
+          <a href="#menu-verre">Au verre</a>
+          <a href="#histoire">Notre histoire</a>
+          <a href="#contact">Contact</a>
+        </nav>
+        <button class="cart-btn" type="button" data-open-cart aria-label="Ouvrir le panier">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12l-1.2 11.1a2 2 0 0 1-2 1.9H9.2a2 2 0 0 1-2-1.9L6 7Z"/><path d="M9 7V6a3 3 0 0 1 6 0v1"/></svg>
+          <span class="cart-count" data-cart-count hidden>0</span>
+        </button>
+      </header>
+
+      <div class="hero-word" aria-hidden="true" data-hero-word></div>
+
+      <div class="hero-grid">
+        <div class="hero-left">
+          <div class="hero-arrows">
+            <button type="button" class="round" data-prev aria-label="Boisson précédente">‹</button>
+            <button type="button" class="round" data-next aria-label="Boisson suivante">›</button>
+            <span class="counter" data-counter aria-live="polite"></span>
+          </div>
+          <div class="swap" data-swap>
+            <h1 data-p-name>Seydina Wass</h1>
+            <p class="tagline" data-p-tagline></p>
+            <p class="desc" data-p-desc></p>
+          </div>
+        </div>
+
+        <div class="hero-stage" data-stage>
+          <div class="halo" aria-hidden="true"></div>
+          <img class="bottle" data-bottle alt="" />
+          <div class="floor-shadow" aria-hidden="true"></div>
+        </div>
+
+        <div class="hero-right">
+          <div class="swap" data-swap>
+            <p class="price" data-p-price></p>
+            <p class="old-price" data-p-old></p>
+          </div>
+          <p class="label">Choisissez le format</p>
+          <div class="sizes" role="radiogroup" aria-label="Format" data-sizes></div>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-light" data-add-hero>Ajouter au panier</button>
+            <button type="button" class="btn btn-ghost" data-order-hero>Commander</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-bottom">
+        <div class="socials" data-socials></div>
+        <p class="slogan" data-slogan></p>
+        <button type="button" class="next-thumb" data-next-thumb aria-label="Voir la boisson suivante">
+          <img alt="" data-next-img />
+          <span data-next-name></span>
+        </button>
+      </div>
+    </section>
+
+    <div class="closed-banner" data-closed hidden>La boutique ne prend pas de commandes en ligne pour le moment. Appelez-nous.</div>
+
+    <main>
+      <section class="section" id="affiches" data-posters-section hidden>
+        <div class="wrap">
+          <p class="eyebrow">En ce moment</p>
+          <h2>Nos promos et nouveautés</h2>
+          <div class="posters" data-posters></div>
+        </div>
+      </section>
+
+      <section class="section" id="boissons">
+        <div class="wrap">
+          <p class="eyebrow">Commandez en ligne</p>
+          <h2>Nos boissons en bouteille</h2>
+          <p class="lead">Choisissez votre format, ajoutez au panier, et nous vous livrons ou vous venez récupérer.</p>
+          <div class="grid" data-grid>
+            <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-dark" id="menu-verre">
+        <div class="wrap">
+          <p class="eyebrow">Sur place</p>
+          <h2>Le menu au verre</h2>
+          <p class="lead" data-glass-lead>Passez nous voir pour une pause fraîche ou un café chaud.</p>
+          <div class="glass-list" data-glass></div>
+        </div>
+      </section>
+
+      <section class="section" id="histoire">
+        <div class="wrap story">
+          <div>
+            <p class="eyebrow">Notre histoire</p>
+            <h2 data-about-title></h2>
+            <p class="about" data-about></p>
+          </div>
+          <figure class="story-visual" data-story-visual><img src="/img/logo.webp" alt="" loading="lazy" data-logo></figure>
+          <figure class="founder" data-founder hidden>
+            <div class="founder-photo" data-founder-photo></div>
+            <blockquote data-founder-message></blockquote>
+            <figcaption><strong data-founder-name></strong><span data-founder-role></span></figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section section-cream" id="contact">
+        <div class="wrap">
+          <p class="eyebrow">Nous trouver</p>
+          <h2>Contact et livraison</h2>
+          <div class="contact" data-contact></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <img src="/img/logo.webp" alt="Seydina Wass" width="90" height="98" data-logo />
+        <p data-footer-slogan></p>
+        <p class="small">© <span data-year></span> Seydina Wass · <a href="/admin/">Espace gérant</a></p>
+      </div>
+    </footer>
+
+    <!-- Panier -->
+    <div class="overlay" data-overlay hidden></div>
+    <aside class="drawer" data-drawer aria-label="Panier" aria-hidden="true" inert>
+      <div class="drawer-head">
+        <h2 data-drawer-title>Mon panier</h2>
+        <button type="button" class="round dark" data-close-cart aria-label="Fermer le panier">✕</button>
+      </div>
+      <div class="drawer-body" data-drawer-body></div>
+    </aside>
+
+    <dialog class="lightbox" data-lightbox>
+      <form method="dialog"><button class="round" aria-label="Fermer">✕</button></form>
+      <img alt="" data-lightbox-img />
+      <p data-lightbox-caption></p>
+    </dialog>
+
+    <div class="toast" data-toast role="status" aria-live="polite"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
