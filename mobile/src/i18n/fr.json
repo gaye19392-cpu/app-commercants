@@ -472,7 +472,15 @@
     "share_hint": "Partager le reçu",
     "view": "Voir le reçu",
     "customer": "Client : {{name}}",
-    "speech": "Reçu numéro {{number}}. Total {{total}}."
+    "speech": "Reçu numéro {{number}}. Total {{total}}.",
+    "number_label": "Reçu n°",
+    "date_label": "Date et heure",
+    "customer_label": "Client",
+    "items": "Articles",
+    "paid_with": "Payé avec",
+    "credit_label": "À crédit",
+    "sms_short": "SMS",
+    "pdf_short": "PDF"
   },
   "online": {
     "title": "Ma boutique en ligne",

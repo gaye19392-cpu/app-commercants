@@ -472,7 +472,15 @@
     "share_hint": "Séddoo kayit bi",
     "view": "Gis kayit bi",
     "customer": "Kiliyaan : {{name}}",
-    "speech": "Kayit nimero {{number}}. Lépp {{total}}."
+    "speech": "Kayit nimero {{number}}. Lépp {{total}}.",
+    "number_label": "Kayit n°",
+    "date_label": "Bés ak waxtu",
+    "customer_label": "Kiliyaan",
+    "items": "Li ñu jaay",
+    "paid_with": "Fey ak",
+    "credit_label": "Ci bor",
+    "sms_short": "SMS",
+    "pdf_short": "PDF"
   },
   "online": {
     "title": "Sama boutik ci internet",

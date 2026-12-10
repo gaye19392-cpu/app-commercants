@@ -66,7 +66,12 @@ export function receiptText(m: ReceiptModel): string {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-/** HTML sobre et lisible, imprimé en PDF (format ticket A6). */
+const METHOD_NAME = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
+
+/**
+ * HTML imprimé en PDF (format ticket A6), même allure que l'écran : montant en grand,
+ * statut en pastille, lignes de découpe pointillées, encadré « Payé avec ».
+ */
 export function receiptHtml(m: ReceiptModel): string {
   const rows = receiptLines(m)
     .map(
@@ -76,25 +81,50 @@ export function receiptHtml(m: ReceiptModel): string {
     .join("");
   const extra =
     m.remaining > 0
-      ? `<tr><td>Déjà payé</td><td class="r">${esc(formatAmount(m.paid))}</td></tr><tr><td><b>Reste à payer</b></td><td class="r"><b>${esc(formatAmount(m.remaining))}</b></td></tr>`
+      ? `<tr><td class="muted">Déjà payé</td><td class="r">${esc(formatAmount(m.paid))}</td></tr><tr class="strong"><td>Reste à payer</td><td class="r">${esc(formatAmount(m.remaining))}</td></tr>`
       : "";
+  const status = m.cancelled ? "cancelled" : m.remaining > 0 ? "credit" : "paid";
+  const pill = { paid: "background:#E5F4EB;color:#1B7F4C", credit: "background:#0F1613;color:#FFFFFF", cancelled: "background:#FDECEA;color:#C8372D" }[status];
+  const logo = m.shopLogo && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.shopLogo)
+    ? `<img class="logo" src="${m.shopLogo}" alt="">`
+    : "";
+  const contact = [m.shopPlace, m.shopPhone ? formatPhone(m.shopPhone) : null].filter(Boolean).join(" · ");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
-  @page { size: A6; margin: 10mm; }
-  body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #1F2421; font-size: 12px; }
-  h1 { font-size: 16px; margin: 0; letter-spacing: .5px; } .muted { color: #5E6660; }
-  table { width: 100%; border-collapse: collapse; margin-top: 10px; } td { padding: 4px 0; border-bottom: 1px solid #E6E1D8; vertical-align: top; }
-  .r { text-align: right; white-space: nowrap; } .total td { border: 0; font-size: 14px; font-weight: bold; color: #1B7F4C; }
-  .status { margin-top: 8px; color: ${m.cancelled ? "#C8372D" : "#1B7F4C"}; font-weight: bold; }
-</style></head><body>
-  ${m.shopLogo && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(m.shopLogo) ? `<img src="${m.shopLogo}" alt="" style="width:40px;height:40px;border-radius:6px;object-fit:cover;margin-bottom:4px">` : ""}
-  <h1>${esc(m.shopName.toUpperCase())}</h1>
-  ${m.shopAddress ? `<div class="muted">${esc(m.shopAddress)}</div>` : ""}
-  ${m.shopPlace ? `<div class="muted">${esc(m.shopPlace)}</div>` : ""}
-  ${m.shopPhone ? `<div class="muted">${esc(formatPhone(m.shopPhone))}</div>` : ""}
-  ${m.shopIds ? `<div class="muted">${esc(m.shopIds)}</div>` : ""}
-  <p><b>Reçu n° ${esc(m.number)}</b> <span class="muted">· ${esc(receiptDate(m.date))}</span>${m.customerName ? `<br>Client : ${esc(m.customerName)}` : ""}</p>
-  <table>${rows}<tr class="total"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
-  <div class="status">✓ ${esc(paymentLine(m))}</div>
-  <p class="muted">Merci pour votre confiance !</p>
-</body></html>`;
+  @page { size: A6; margin: 8mm; }
+  body { font-family: -apple-system, Roboto, Helvetica, Arial, sans-serif; color: #0F1613; font-size: 12px; margin: 0; }
+  .ticket { border: 1px solid #E3E8E5; border-radius: 14px; padding: 14px 14px 10px; }
+  .head { text-align: center; }
+  .logo { width: 44px; height: 44px; border-radius: 22px; object-fit: cover; margin-bottom: 4px; }
+  h1 { font-size: 15px; margin: 2px 0; letter-spacing: .5px; } .muted { color: #6B746F; } small { color: #6B746F; }
+  .amount { font-size: 26px; font-weight: bold; margin: 8px 0 4px; letter-spacing: -.5px; ${m.cancelled ? "text-decoration: line-through;" : ""} }
+  .pill { display: inline-block; padding: 3px 10px; border-radius: 99px; font-weight: bold; font-size: 11px; ${pill} }
+  .cut { border-top: 2px dashed #E3E8E5; margin: 12px -14px; }
+  .grid { display: flex; justify-content: space-between; } .label { font-size: 9px; text-transform: uppercase; letter-spacing: .6px; color: #6B746F; }
+  table { width: 100%; border-collapse: collapse; margin-top: 6px; } td { padding: 4px 0; vertical-align: top; }
+  .r { text-align: right; white-space: nowrap; } .strong td { font-weight: bold; font-size: 14px; }
+  .method { background: #EDF0EE; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
+  .thanks { text-align: center; color: #6B746F; margin: 10px 0 0; }
+</style></head><body><div class="ticket">
+  <div class="head">
+    ${logo}
+    <h1>${esc(m.shopName.toUpperCase())}</h1>
+    ${m.shopAddress ? `<div class="muted">${esc(m.shopAddress)}</div>` : ""}
+    ${contact ? `<div class="muted">${esc(contact)}</div>` : ""}
+    ${m.shopIds ? `<div class="muted">${esc(m.shopIds)}</div>` : ""}
+    <div class="amount">${esc(formatAmount(m.total))}</div>
+    <span class="pill">${esc(paymentLine(m))}</span>
+  </div>
+  <div class="cut"></div>
+  <div class="grid">
+    <div><div class="label">Reçu n°</div><b>${esc(m.number)}</b></div>
+    <div style="text-align:right"><div class="label">Date et heure</div><b>${esc(receiptDate(m.date))}</b></div>
+  </div>
+  ${m.customerName ? `<div style="margin-top:6px"><div class="label">Client</div><b>${esc(m.customerName)}</b></div>` : ""}
+  <div class="label" style="margin-top:10px">Articles</div>
+  <table>${rows}</table>
+  <div class="cut"></div>
+  <table><tr class="strong"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
+  <div class="method"><div class="label">Payé avec</div><b>${esc(METHOD_NAME[m.method])}</b></div>
+  <p class="thanks">Merci pour votre confiance !</p>
+</div></body></html>`;
 }
