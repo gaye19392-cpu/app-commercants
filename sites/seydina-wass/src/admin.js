@@ -115,6 +115,7 @@ function authView(mode = 'login', msg = '') {
         ${mode !== 'reset' ? '<label class="field"><span>Adresse e-mail</span><input name="email" type="email" autocomplete="email" required></label>' : ''}
         ${mode !== 'forgot' ? `<label class="field"><span>Mot de passe</span><input name="password" type="password" minlength="8" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" required></label>` : ''}
         ${mode === 'signup' || mode === 'reset' ? '<label class="field"><span>Répétez le mot de passe</span><input name="password2" type="password" autocomplete="new-password" required></label>' : ''}
+        ${mode !== 'forgot' ? '<label class="show-pw"><input type="checkbox" data-show-pw> Afficher le mot de passe</label>' : ''}
         <p class="error" data-error hidden></p>
         <button class="btn btn-dark btn-block" type="submit">${{ login: 'Se connecter', signup: 'Créer mon compte', forgot: 'Recevoir le lien', reset: 'Enregistrer' }[mode]}</button>
       </form>
@@ -127,6 +128,9 @@ function authView(mode = 'login', msg = '') {
   </main>`
   $$('[data-mode]').forEach((b) => b.addEventListener('click', () => authView(b.dataset.mode)))
   const form = $('[data-auth]')
+  $('[data-show-pw]', form)?.addEventListener('change', (e) => {
+    $$('input[name^=password]', form).forEach((i) => (i.type = e.target.checked ? 'text' : 'password'))
+  })
   form.addEventListener('submit', async (e) => {
     e.preventDefault()
     const d = Object.fromEntries(new FormData(form))

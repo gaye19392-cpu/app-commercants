@@ -38,6 +38,8 @@ a { color: inherit; }
 /* Formulaires */
 .form { display: grid; gap: 14px; }
 .field { display: grid; gap: 6px; }
+.show-pw { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--brown); }
+.show-pw input { width: 18px; height: 18px; padding: 0; flex: none; accent-color: var(--brown); }
 .field > span { font-size: 14px; font-weight: 500; color: var(--brown); }
 input, textarea { font: inherit; font-size: 16px; padding: 11px 13px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); width: 100%; }
 input:focus, textarea:focus { outline: none; border-color: var(--gold); box-shadow: 0 0 0 3px rgb(200 150 62 / 0.22); }
