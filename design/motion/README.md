@@ -90,6 +90,28 @@ Fermez puis rouvrez PowerShell, puis vérifiez : `node --version`, `ffmpeg -vers
 3. Enregistrez le projet dans `design/motion/after-effects/projects/MonCommerce.aep`.
 4. Pour les couleurs dans Illustrator ou Photoshop : **Nuanciers › Ouvrir la bibliothèque de nuances › Autre bibliothèque** → `design/motion/brand/MonCommerce.ase`.
 
+## L'animation du logo
+
+Le carré vert arrive avec un léger rebond, le « M » se dessine puis se remplit, le trait orange s'étire, puis « Mon Commerce » et « Ventes · Dettes · Stock » apparaissent lettre par lettre (4 s, 30 images/s).
+
+**Dans After Effects** : **Fichier › Scripts › Exécuter le fichier de script…** → `design/motion/after-effects/scripts/MonCommerce_Logo_Animation.jsx`. Le script crée le dossier **06_Logo_Animation** avec trois compositions :
+
+| Composition | Taille | Pour |
+|---|---|---|
+| `MC_Logo_Anim_16x9` | 1920×1080 | YouTube, présentations |
+| `MC_Logo_Anim_9x16` | 1080×1920 | Reels, TikTok, Shorts, statut WhatsApp |
+| `MC_Logo_Anim_1x1` | 1080×1080 | publications Instagram et Facebook |
+
+Le logo est en calques de forme, à la géométrie de l'icône : il ne dépend d'aucune police. Tout le logo est rattaché au calque nul `Logo_Controle` : déplacez ou agrandissez ce seul calque. Pour changer le texte, double-cliquez sur le calque `Nom` ou `Slogan`. Pour exporter : **Composition › Ajouter à la file d'attente de rendu**, format **H.264**.
+
+**Sans After Effects** : le même mouvement, rendu en MP4 avec Chromium et ffmpeg :
+
+```bash
+node design/motion/logo-animation/render.js
+```
+
+Les vidéos arrivent dans `design/motion/after-effects/renders/MC_Logo_Anim_{16x9,9x16,1x1}.mp4`. Les temps et les couleurs sont les mêmes dans les deux fichiers : si vous en changez un, changez l'autre.
+
 ## Créer une animation avec LottieFiles Creator (recommandé)
 
 1. Sur https://lottiefiles.com, **Create › Lottie Creator › New file**. Scène **512 × 512**, **60 images/s**, **1,2 s**.
