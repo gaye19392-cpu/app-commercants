@@ -129,7 +129,7 @@
     // After Effects compense le parent : on remet les valeurs locales à zéro.
     tr(l, "ADBE Position").setValue([0, 0]);
     tr(l, "ADBE Scale").setValue([100, 100]);
-    tr(l, "ADBE Rotation").setValue(0);
+    tr(l, "ADBE Rotate Z").setValue(0);
     l.motionBlur = true;
     return { layer: l, root: l.property("ADBE Root Vectors Group") };
   }
@@ -199,7 +199,7 @@
     rect.property("ADBE Vector Rect Roundness").setValue(SQUARE.radius);
     fill(sqItems, C.green);
     animate(tr(sq.layer, "ADBE Scale"), [[T.squareIn, [0, 0]], [T.squarePeak, [108, 108]], [T.squareEnd, [100, 100]]], ENTER);
-    animate(tr(sq.layer, "ADBE Rotation"), [[T.squareIn, -18], [T.squareEnd, 0]], ENTER);
+    animate(tr(sq.layer, "ADBE Rotate Z"), [[T.squareIn, -18], [T.squareEnd, 0]], ENTER);
 
     // « M » : un contour qui se dessine, puis le remplissage.
     var mLayer = shapeLayer(cp, "M", ctrl);
