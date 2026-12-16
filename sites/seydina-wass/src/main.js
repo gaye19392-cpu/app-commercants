@@ -406,7 +406,8 @@ document.addEventListener('keydown', (e) => {
 
 /* ---------------- Paiement ---------------- */
 
-const PAY_ICON = { especes: '💵', wave: 'W', orange_money: 'OM' }
+const PAY_IMG = { especes: '/img/pay/especes.webp', wave: '/img/pay/wave.webp', orange_money: '/img/pay/orange-money.webp' }
+const PAY_ICON = Object.fromEntries(Object.entries(PAY_IMG).map(([k, src]) => [k, `<img src="${src}" alt="" width="44" height="44">`]))
 const PAY_LABEL = { especes: 'Espèces', wave: 'Wave', orange_money: 'Orange Money' }
 
 // Moyens proposés : espèces toujours, Wave / Orange Money si le gérant a renseigné un numéro

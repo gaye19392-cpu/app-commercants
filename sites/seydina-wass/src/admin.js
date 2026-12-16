@@ -321,7 +321,7 @@ function orderCard(o) {
     <ul class="items">${o.items.map((i) => `<li><span>${i.qty} × ${esc(i.name)} ${esc(i.size)}</span><b>${fcfa(i.subtotal)}</b></li>`).join('')}</ul>
     <div class="order-total"><span>Total</span><b>${fcfa(o.total)}</b></div>
     <div class="pay-line">
-      <span class="pay-tag pay-${o.payment_method}">${PAY_LABEL[o.payment_method] || 'Espèces'}</span>
+      <span class="pay-tag pay-${o.payment_method}"><img src="/img/pay/${{ wave: 'wave', orange_money: 'orange-money' }[o.payment_method] || 'especes'}.webp" alt="" width="20" height="20">${PAY_LABEL[o.payment_method] || 'Espèces'}</span>
       <span class="paid ${o.paid ? 'ok' : ''}">${o.paid ? '✓ Payée' : o.payment_method === 'especes' ? 'À encaisser' : 'Paiement à vérifier'}</span>
       ${o.status !== 'annulee' ? `<button class="link" data-paid="${o.paid ? '0' : '1'}" data-id="${o.id}">${o.paid ? 'Marquer non payée' : 'Marquer payée'}</button>` : ''}
     </div>
