@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Scène provisoire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@125,900&family=Pacifico&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#000}canvas{display:block;width:100%;height:auto}</style>
+</head>
+<body>
+<!--
+  Scène 3D dessinée en code qui sert d'images provisoires.
+  La caméra avance de la rue jusqu'au fond du salon, comme un travelling filmé.
+  Ouvrez ce fichier dans un navigateur pour la voir tourner en boucle,
+  ou lancez outils/generer-images.mjs pour en tirer les images.
+-->
+<canvas id="c" width="1440" height="810"></canvas>
+<script>
+{
+const q = new URLSearchParams(location.search);
+const W = +q.get('w') || 1440, H = +q.get('h') || 810, F = W * 0.78;
+document.getElementById('c').width = W; document.getElementById('c').height = H;
+const ROOM = { w: 4, h: 3.2, d: 20 };
+
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const rgb = (c, a = 1) => `rgba(${c.map(Math.round).join(',')},${a})`;
+const ease = t => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+const NIGHT = [8, 9, 12];
+
+let cam = { x: 0, y: 1.65, z: -10 };
+
+function clip(pts) {
+  const near = cam.z + 0.06, out = [];
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length];
+    const ai = a[2] > near, bi = b[2] > near;
+    if (ai) out.push(a);
+    if (ai !== bi) {
+      const k = (near - a[2]) / (b[2] - a[2]);
+      out.push([a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, near]);
+    }
+  }
+  return out;
+}
+const proj = p => [W / 2 + F * (p[0] - cam.x) / (p[2] - cam.z), H / 2 - F * (p[1] - cam.y) / (p[2] - cam.z)];
+const dist = p => Math.hypot(p[0] - cam.x, p[1] - cam.y, p[2] - cam.z);
+const fog = (c, d, k = 14) => mix(NIGHT, c, Math.exp(-Math.max(0, d) / k));
+
+function poly(ctx, pts, fill) {
+  const c = clip(pts);
+  if (c.length < 3) return null;
+  const s = c.map(proj);
+  ctx.beginPath();
+  s.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]));
+  ctx.closePath();
+  ctx.fillStyle = typeof fill === 'function' ? fill(s, c) : fill;
+  ctx.fill();
+  return s;
+}
+const center = pts => pts.reduce((a, p) => a.map((v, i) => v + p[i] / pts.length), [0, 0, 0]);
+
+// Rectangle face à la caméra (plan z constant) : la projection est une simple mise à l'échelle.
+function onPlane(ctx, z, x, y, draw) {
+  const d = z - cam.z;
+  if (d < 0.1) return;
+  const s = F / d;
+  ctx.save();
+  ctx.translate(W / 2 + (x - cam.x) * s, H / 2 - (y - cam.y) * s);
+  ctx.scale(s, s);
+  draw(d);
+  ctx.restore();
+}
+
+function box(x0, x1, y0, y1, z0, z1, c) {
+  const f = [];
+  const P = (x, y, z) => [x, y, z];
+  f.push({ pts: [P(x0, y1, z0), P(x1, y1, z0), P(x1, y1, z1), P(x0, y1, z1)], c: mix(c, [255, 255, 255], .12) });
+  f.push({ pts: [P(x0, y0, z0), P(x1, y0, z0), P(x1, y1, z0), P(x0, y1, z0)], c });
+  f.push({ pts: [P(x0, y0, z0), P(x0, y0, z1), P(x0, y1, z1), P(x0, y1, z0)], c: mix(c, [0, 0, 0], .3) });
+  f.push({ pts: [P(x1, y0, z0), P(x1, y0, z1), P(x1, y1, z1), P(x1, y1, z0)], c: mix(c, [0, 0, 0], .3) });
+  return f;
+}
+
+function render(ctx, t, frame) {
+  const e = ease(t);
+  cam = { x: Math.sin(t * Math.PI) * 0.35, y: 1.62 + Math.sin(t * 26) * 0.012, z: -10 + e * 24 };
+
+  // Ciel et rue
+  const sky = ctx.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, '#05070c'); sky.addColorStop(.55, '#141823'); sky.addColorStop(1, '#0b0c10');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
+
+  for (let z = -40; z < 0; z += 1) {
+    const side = z > -4;
+    const c = side ? [58, 56, 54] : [28, 29, 33];
+    poly(ctx, [[-40, 0, z], [40, 0, z], [40, 0, z + 1], [-40, 0, z + 1]], rgb(fog(c, dist([0, 0, z + .5]), 9)));
+  }
+
+  // Intérieur : murs, sol, plafond, découpés en bandes pour l'atténuation de la lumière
+  const { w, h, d } = ROOM, hw = w;
+  onPlane(ctx, d, -hw, h, (dd) => {
+    ctx.fillStyle = rgb(fog([46, 40, 34], dd)); ctx.fillRect(0, 0, hw * 2, h);
+    for (let x = 0.1; x < hw * 2; x += 0.22) {
+      ctx.fillStyle = rgb(fog([72, 58, 44], dd)); ctx.fillRect(x, 0, 0.14, h);
+    }
+    const g = ctx.createRadialGradient(hw, 1.05, 0, hw, 1.05, 2.6);
+    g.addColorStop(0, `rgba(94,242,224,${0.28 * Math.exp(-dd / 16)})`); g.addColorStop(1, 'rgba(94,242,224,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, hw * 2, h);
+  });
+  // Néon du fond
+  onPlane(ctx, d - 0.02, 0, 2.15, (dd) => {
+    const k = Math.exp(-dd / 16);
+    ctx.font = '400 0.9px Pacifico'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = `rgba(94,242,224,${0.9 * k})`; ctx.shadowBlur = 40;
+    ctx.fillStyle = rgb(mix(NIGHT, [180, 255, 246], k));
+    ctx.fillText('Kër', 0, 0); ctx.fillText('Kër', 0, 0);
+  });
+
+  for (let z = 0; z < d; z += 0.5) {
+    const m = z + 0.25, lit = 0.85 + 0.15 * Math.sin(m * 2.2);
+    poly(ctx, [[-hw, 0, z], [hw, 0, z], [hw, 0, z + .5], [-hw, 0, z + .5]], rgb(fog(mix([30, 29, 28], [44, 42, 40], (z * 2) % 2 ? .3 : 0), dist([0, 0, m]))));
+    poly(ctx, [[-hw, h, z], [hw, h, z], [hw, h, z + .5], [-hw, h, z + .5]], rgb(fog([62, 60, 57], dist([0, h, m]))));
+    for (const sx of [-hw, hw]) {
+      poly(ctx, [[sx, 0, z], [sx, 0, z + .5], [sx, h, z + .5], [sx, h, z]], (s) => {
+        const g = ctx.createLinearGradient(0, Math.min(...s.map(p => p[1])), 0, Math.max(...s.map(p => p[1])));
+        g.addColorStop(0, rgb(fog([86, 82, 76].map(v => v * lit), dist([sx, h, m]))));
+        g.addColorStop(1, rgb(fog([34, 32, 30], dist([sx, 0, m]))));
+        return g;
+      });
+    }
+  }
+
+  // Reflets des dalles lumineuses sur le sol, puis dalles au plafond
+  const panels = [];
+  for (let z = 0.8; z < d - 0.5; z += 1.5)
+    for (const x of [-2.6, -0.6, 1.4]) panels.push([x, z]);
+  ctx.save(); ctx.globalAlpha = 0.16;
+  for (const [x, z] of panels) poly(ctx, [[x, 0.002, z], [x + 1.2, 0.002, z], [x + 1.2, 0.002, z + 1.1], [x, 0.002, z + 1.1]], rgb(fog([240, 236, 226], dist([x, 0, z]), 18)));
+  ctx.restore();
+  ctx.save(); ctx.shadowColor = 'rgba(255,248,230,.55)'; ctx.shadowBlur = 24;
+  for (const [x, z] of panels) poly(ctx, [[x, h - .002, z], [x + 1.2, h - .002, z], [x + 1.2, h - .002, z + 1.1], [x, h - .002, z + 1.1]], rgb(fog([250, 246, 236], dist([x, h, z]), 22)));
+  ctx.restore();
+
+  // Miroirs, plans de travail et fauteuils, triés du plus loin au plus proche
+  const faces = [];
+  for (let z = 2; z < d - 2; z += 3.2) {
+    for (const s of [-1, 1]) {
+      const wx = s * (hw - 0.01);
+      faces.push({ pts: [[wx, 1.0, z], [wx, 1.0, z + 1.8], [wx, 2.45, z + 1.8], [wx, 2.45, z]], c: [96, 112, 122], mirror: true });
+      faces.push(...box(s > 0 ? hw - .45 : -hw, s > 0 ? hw : -hw + .45, .85, .95, z + .1, z + 1.7, [20, 19, 18]));
+      const cx = s * (hw - 1.15);
+      faces.push(...box(cx - .3, cx + .3, .1, .5, z + .6, z + 1.2, [12, 12, 13]));
+      faces.push(...box(cx - .34, cx + .34, .5, .68, z + .55, z + 1.25, [118, 26, 30]));
+      faces.push(...box(s > 0 ? cx - .34 : cx + .2, s > 0 ? cx - .2 : cx + .34, .68, 1.45, z + .55, z + 1.25, [104, 22, 26]));
+    }
+  }
+  faces.sort((a, b) => dist(center(b.pts)) - dist(center(a.pts)));
+  for (const f of faces) {
+    const dd = dist(center(f.pts));
+    if (f.mirror) {
+      poly(ctx, f.pts, (s) => {
+        const g = ctx.createLinearGradient(s[0][0], s[0][1], s[2][0], s[2][1]);
+        g.addColorStop(0, rgb(fog([70, 84, 94], dd))); g.addColorStop(.5, rgb(fog([150, 166, 176], dd))); g.addColorStop(1, rgb(fog([60, 70, 80], dd)));
+        return g;
+      });
+    } else poly(ctx, f.pts, rgb(fog(f.c, dd)));
+  }
+
+  // Façade (devant l'intérieur) avec l'ouverture vitrée de la porte
+  const fz = 0, dx = 1.9, dy = 3, top = 6.2, fc = fog([40, 38, 36], dist([0, 2, fz]), 18);
+  const wall = rgb(fc);
+  poly(ctx, [[-30, 0, fz], [-dx, 0, fz], [-dx, top, fz], [-30, top, fz]], wall);
+  poly(ctx, [[dx, 0, fz], [30, 0, fz], [30, top, fz], [dx, top, fz]], wall);
+  poly(ctx, [[-dx, dy, fz], [dx, dy, fz], [dx, top, fz], [-dx, top, fz]], wall);
+  // Encadrement de la porte
+  onPlane(ctx, fz - 0.01, -dx, dy, () => {
+    ctx.strokeStyle = 'rgba(20,20,22,1)'; ctx.lineWidth = .14; ctx.strokeRect(0, 0, dx * 2, dy);
+    ctx.strokeStyle = 'rgba(255,220,170,.25)'; ctx.lineWidth = .02; ctx.strokeRect(.07, .07, dx * 2 - .14, dy - .14);
+  });
+  // Vitrines latérales
+  for (const s of [-1, 1]) onPlane(ctx, fz - 0.01, s > 0 ? 2.6 : -5.6, 2.6, (dd) => {
+    const g = ctx.createLinearGradient(0, 0, 0, 2.2);
+    g.addColorStop(0, 'rgba(255,214,160,.32)'); g.addColorStop(1, 'rgba(60,40,30,.5)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 3, 2.2);
+    ctx.strokeStyle = '#111'; ctx.lineWidth = .08; ctx.strokeRect(0, 0, 3, 2.2);
+  });
+  // Enseigne
+  onPlane(ctx, fz - 0.02, 0, 4.35, () => {
+    ctx.font = '900 0.78px Archivo'; ctx.fontStretch = 'expanded';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(255,235,200,.35)'; ctx.shadowBlur = 18;
+    ctx.fillStyle = '#d9d4cb'; ctx.fillText('KËR BARBER', 0, 0);
+  });
+  // Appliques lumineuses au-dessus de l'enseigne
+  for (const x of [-3, 0, 3]) onPlane(ctx, fz - 0.03, x, 5.05, () => {
+    const g = ctx.createRadialGradient(0, 0, 0, 0, .3, 1.6);
+    g.addColorStop(0, 'rgba(255,226,180,.35)'); g.addColorStop(1, 'rgba(255,226,180,0)');
+    ctx.fillStyle = g; ctx.fillRect(-1.6, -.4, 3.2, 2.4);
+    ctx.fillStyle = '#222'; ctx.fillRect(-.18, -.06, .36, .12);
+  });
+  // Enseigne tournante de barbier, rayures animées
+  onPlane(ctx, fz - 0.18, -2.45, 2.65, () => {
+    const pw = .26, ph = 1.5;
+    ctx.save();
+    ctx.beginPath(); ctx.rect(-pw / 2, 0, pw, ph); ctx.clip();
+    ctx.fillStyle = '#f4f1ea'; ctx.fillRect(-pw / 2, 0, pw, ph);
+    const off = (frame * 0.012) % 0.36;
+    for (let y = -1; y < ph + 1; y += 0.36) {
+      for (const [c, o] of [['#c8102e', 0], ['#1d4fa3', .18]]) {
+        ctx.fillStyle = c; ctx.beginPath();
+        const yy = y + o + off;
+        ctx.moveTo(-pw, yy); ctx.lineTo(pw, yy - .3); ctx.lineTo(pw, yy - .22); ctx.lineTo(-pw, yy + .08); ctx.fill();
+      }
+    }
+    const sh = ctx.createLinearGradient(-pw / 2, 0, pw / 2, 0);
+    sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(.45, 'rgba(255,255,255,.15)'); sh.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = sh; ctx.fillRect(-pw / 2, 0, pw, ph);
+    ctx.restore();
+    ctx.fillStyle = '#b9b2a6';
+    ctx.fillRect(-pw / 2 - .04, -.12, pw + .08, .12); ctx.fillRect(-pw / 2 - .04, ph, pw + .08, .12);
+    const glow = ctx.createRadialGradient(0, ph / 2, 0, 0, ph / 2, 1.2);
+    glow.addColorStop(0, 'rgba(255,120,80,.18)'); glow.addColorStop(1, 'rgba(255,120,80,0)');
+    ctx.fillStyle = glow; ctx.fillRect(-1.2, -.5, 2.4, 2.6);
+  });
+
+  // Vignettage
+  const v = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .65);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.72)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+window.renderFrame = (t, frame) => {
+  const ctx = document.getElementById('c').getContext('2d');
+  ctx.save(); render(ctx, t, frame); ctx.restore();
+};
+window.ready = document.fonts.ready.then(() => document.fonts.load('900 40px Archivo')).then(() => document.fonts.load('40px Pacifico'));
+
+// Aperçu en boucle quand on ouvre le fichier à la main
+if (!navigator.webdriver) {
+  window.ready.then(() => {
+    let f = 0;
+    const loop = () => { const n = 144; const t = (f % (n * 2)) < n ? (f % n) / (n - 1) : 1 - (f % n) / (n - 1); window.renderFrame(t, f); f++; requestAnimationFrame(loop); };
+    loop();
+  });
+}
+}
+</script>
+</body>
+</html>

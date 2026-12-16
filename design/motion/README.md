@@ -29,6 +29,10 @@ design/tokens.json ──► npm run tokens  ──► mobile/src/theme/tokens.t
 
 Trois principes : le mouvement **explique** (d'où vient un élément, ce qui a réussi), il reste **court** (jamais plus de 400 ms pour l'interface), et il **s'efface** si le téléphone demande de réduire les animations (`Réglages › Accessibilité`) : l'application montre alors directement l'image finale.
 
+## Démo de site en motion design
+
+[`site-scroll/`](site-scroll/README.md) : une page vitrine où la caméra entre dans un commerce au fil du défilement (séquence d'images, GSAP, Lenis). Images provisoires, à remplacer par une vraie vidéo.
+
 ## Les dossiers
 
 ```
