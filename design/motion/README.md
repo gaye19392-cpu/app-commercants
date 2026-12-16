@@ -31,7 +31,7 @@ Trois principes : le mouvement **explique** (d'où vient un élément, ce qui a 
 
 ## Démo de site en motion design
 
-[`site-scroll/`](site-scroll/README.md) : une page vitrine où la caméra entre dans un commerce au fil du défilement (séquence d'images, GSAP, Lenis). Images provisoires, à remplacer par une vraie vidéo.
+[`site-scroll/`](site-scroll/README.md) : une page vitrine où la caméra entre dans un commerce au fil du défilement (séquence d'images, GSAP, Lenis). Chaque style a son dossier : vos vidéos, vos consignes (`MON-STYLE.md`), vos prompts d'IA vidéo. Avec Claude Code : `/site-motion`.
 
 ## Les dossiers
 

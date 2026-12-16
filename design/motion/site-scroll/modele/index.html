@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="{{LANGUE}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITRE}}</title>
+<meta name="claude:search" content="{{RECHERCHE}}">
+<meta name="description" content="{{DESCRIPTION}}">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="{{POLICES_URL}}" rel="stylesheet">
+<!--
+  Moteur commun à tous les styles. Ne modifiez pas ce fichier pour un site :
+  modifiez styles/<nom>/style.json, puis lancez outils/construire.mjs <nom>.
+-->
+<style>
+:root{color-scheme:dark;/*VARIABLES*/}
+*{box-sizing:border-box;min-width:0}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+body{margin:0;background:var(--fond);color:var(--texte);font:var(--t-graisse) 16px/1.55 var(--t-famille),system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.big{font-family:var(--h-famille),var(--t-famille),sans-serif;font-weight:var(--h-graisse);font-stretch:var(--h-largeur);text-transform:var(--h-casse);line-height:.92;letter-spacing:-.01em;white-space:pre-line}
+
+#loader{position:fixed;inset:0;z-index:50;background:#050506;display:grid;place-items:center}
+#loader .mark{font-family:var(--h-famille),sans-serif;font-weight:var(--h-graisse);font-stretch:var(--h-largeur);font-size:56px;color:var(--accent);line-height:1}
+#loader img{max-width:96px;max-height:96px}
+#count{position:absolute;left:clamp(16px,4vw,40px);bottom:clamp(16px,4vw,36px);font-weight:600;font-variant-numeric:tabular-nums;font-size:clamp(22px,3vw,34px)}
+#bar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+body.loading{overflow:hidden}
+
+header{position:fixed;inset:0 0 auto;z-index:20;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px clamp(16px,4vw,40px);opacity:0;background:linear-gradient(color-mix(in srgb,var(--fond) 85%,transparent),transparent)}
+header .logo{grid-column:2;font-family:var(--h-famille),sans-serif;font-weight:var(--h-graisse);font-stretch:var(--h-largeur);text-transform:var(--h-casse);letter-spacing:.04em;font-size:15px;text-decoration:none;text-align:center}
+header .cta{justify-self:end;background:var(--texte);color:var(--fond);text-decoration:none;font-weight:600;font-size:14px;padding:10px 16px;border-radius:999px;min-height:44px;display:inline-flex;align-items:center}
+header .cta:empty{display:none}
+a:focus-visible{outline:2px solid var(--lueur);outline-offset:3px}
+
+#scene{position:relative}
+.stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.35),transparent 30%,transparent 60%,rgba(0,0,0,.55))}
+.t{color:var(--surVideo);position:absolute;left:clamp(16px,5vw,64px);right:clamp(16px,5vw,64px);bottom:clamp(64px,14vh,140px);opacity:0;will-change:transform,opacity,filter}
+.t h1,.t h2{margin:0;font-size:clamp(44px,10vw,150px);text-shadow:0 4px 40px rgba(0,0,0,.5)}
+.t p{margin:14px 0 0;max-width:36ch;color:color-mix(in srgb,var(--surVideo) 88%,transparent);font-size:clamp(15px,1.6vw,18px);white-space:pre-line}
+.t.centre{bottom:auto;top:52%;translate:0 -50%;text-align:center}
+.t.centre h1,.t.centre h2{font-size:clamp(40px,9vw,130px)}
+.t.centre p{margin-inline:auto}
+.t.droite{text-align:right}
+.t.droite p{margin-left:auto}
+@media (max-aspect-ratio:4/5){.t.centre{top:70%}}
+.hint{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);font-size:13px;color:color-mix(in srgb,var(--surVideo) 70%,transparent);display:flex;flex-direction:column;align-items:center;gap:8px}
+.hint i{width:1px;height:34px;background:linear-gradient(var(--surVideo),transparent);animation:drip 1.6s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+.progress{position:absolute;right:clamp(16px,4vw,40px);top:50%;width:2px;height:120px;background:rgba(255,255,255,.15);transform:translateY(-50%)}
+.progress b{display:block;width:100%;height:100%;background:var(--surVideo);transform-origin:top;transform:scaleY(0)}
+
+section.band{padding:clamp(72px,12vw,150px) clamp(16px,5vw,64px);max-width:1240px;margin:auto}
+.band h2{font-size:clamp(36px,6vw,80px);margin:0 0 40px}
+.band > p.lead{font-size:clamp(18px,2vw,22px);max-width:60ch;margin:0;white-space:pre-line}
+.list{border-top:1px solid var(--ligne)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:baseline;padding:22px 0;border-bottom:1px solid var(--ligne)}
+.row h3{margin:0;font-size:clamp(20px,2.6vw,30px);font-weight:600}
+.row span{color:var(--discret);grid-column:1}
+.row strong{grid-row:1;grid-column:2;font-size:clamp(18px,2.2vw,26px);font-variant-numeric:tabular-nums}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:40px;border-top:1px solid var(--ligne);padding-top:40px}
+.info h3{margin:0 0 10px;font-size:14px;color:var(--discret);font-weight:600}
+.info p{margin:0;font-size:clamp(18px,2vw,22px);white-space:pre-line}
+.btn{display:inline-flex;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:600;margin-top:48px}
+.reveal{opacity:0;transform:translateY(40px)}
+footer{border-top:1px solid var(--ligne);padding:28px clamp(16px,5vw,64px);color:var(--discret);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+.note{font-size:13px;color:var(--discret);margin-top:18px}
+
+@media (prefers-reduced-motion:reduce){.hint i{animation:none}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body class="loading">
+
+<div id="loader" aria-live="polite">
+  <div id="mark"></div>
+  <div id="count">000</div>
+  <div id="bar"></div>
+</div>
+
+<header>
+  <a class="logo" href="#scene" id="logo"></a>
+  <a class="cta" id="cta"></a>
+</header>
+
+<main>
+  <section id="scene" aria-label="Visite">
+    <div class="stage">
+      <canvas id="cv" aria-hidden="true"></canvas>
+      <div class="shade"></div>
+      <div id="titles"></div>
+      <div class="hint" id="hint"><span>Faites défiler</span><i></i></div>
+      <div class="progress" aria-hidden="true"><b id="prog"></b></div>
+    </div>
+  </section>
+  <div id="sections"></div>
+</main>
+
+<footer id="foot"></footer>
+
+<script id="site" type="application/json">{{SITE}}</script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/ScrollTrigger.min.js"></script>
+<script src="vendor/lenis.min.js"></script>
+<script>
+{
+  const S = JSON.parse(document.getElementById('site').textContent);
+  const $ = id => document.getElementById(id);
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const D = S.defilement || {};
+
+  // En-tête, chargement, pied de page
+  $('logo').textContent = S.nom;
+  if (S.entete?.bouton) { $('cta').textContent = S.entete.bouton; $('cta').href = S.entete.lien || '#'; }
+  if (S.chargement?.logo) { const i = el('img'); i.src = S.chargement.logo; i.alt = S.nom; $('mark').append(i); }
+  else { $('mark').className = 'mark'; $('mark').textContent = S.chargement?.lettre || S.nom.slice(0, 1); }
+  (S.piedDePage || []).forEach(t => $('foot').append(el('span', null, t)));
+  $('scene').style.height = (D.longueur || 620) + 'vh';
+
+  // Titres par-dessus la vidéo
+  const titles = (S.titres || []).map((t, i) => {
+    const box = el('div', `t ${t.position || 'gauche'}`);
+    box.append(el(i === 0 ? 'h1' : 'h2', 'big', t.texte));
+    if (t.sousTitre) box.append(el('p', null, t.sousTitre));
+    $('titles').append(box);
+    return { box, ...t };
+  });
+
+  // Sections après la visite
+  for (const s of S.sections || []) {
+    const sec = el('section', 'band'); if (s.id) sec.id = s.id;
+    if (s.titre) sec.append(el('h2', 'big reveal', s.titre));
+    if (s.type === 'tarifs') {
+      const list = el('div', 'list');
+      for (const [n, d, p] of s.lignes || []) {
+        const r = el('div', 'row reveal'); r.append(el('h3', null, n), el('strong', null, p || ''), el('span', null, d || '')); list.append(r);
+      }
+      sec.append(list);
+    } else if (s.type === 'infos') {
+      const g = el('div', 'info');
+      for (const [h, p] of s.blocs || []) { const b = el('div', 'reveal'); b.append(el('h3', null, h), el('p', null, p)); g.append(b); }
+      sec.append(g);
+    } else if (s.texte) sec.append(el('p', 'lead reveal', s.texte));
+    if (s.bouton) { const a = el('a', 'btn', s.bouton.texte); a.href = s.bouton.lien || '#'; sec.append(a); }
+    if (s.note) sec.append(el('p', 'note', s.note));
+    $('sections').append(sec);
+  }
+
+  // Séquence d'images : série verticale sur un écran vertical
+  const portrait = innerWidth / innerHeight < .8 && S.images.telephone;
+  const set = portrait ? S.images.telephone : S.images.ordinateur;
+  const COUNT = set.nombre;
+  const src = i => `${set.dossier}/${String(i + 1).padStart(4, '0')}.webp`;
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const canvas = $('cv'), ctx = canvas.getContext('2d');
+  const imgs = new Array(COUNT);
+  let current = 0;
+
+  function draw(i) {
+    const img = imgs[i];
+    if (!img || !img.complete || !img.naturalWidth) return;
+    current = i;
+    const cw = canvas.width, ch = canvas.height;
+    const s = Math.max(cw / img.naturalWidth, ch / img.naturalHeight);
+    const w = img.naturalWidth * s, h = img.naturalHeight * s;
+    ctx.drawImage(img, (cw - w) / 2, (ch - h) / 2, w, h);
+  }
+  function size() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    canvas.width = Math.round(canvas.clientWidth * dpr);
+    canvas.height = Math.round(canvas.clientHeight * dpr);
+    draw(current);
+  }
+  addEventListener('resize', size);
+
+  // Le compteur suit le nombre d'images vraiment chargées
+  let loaded = 0;
+  const shown = { v: 0 };
+  const loadAll = new Promise(done => {
+    for (let i = 0; i < COUNT; i++) {
+      const img = new Image();
+      img.onload = img.onerror = () => {
+        loaded++;
+        gsap.to(shown, { v: loaded / COUNT * 100, duration: .4, overwrite: true, onUpdate: () => {
+          $('count').textContent = String(Math.round(shown.v)).padStart(3, '0');
+          $('bar').style.transform = `scaleX(${shown.v / 100})`;
+        }});
+        if (loaded === COUNT) setTimeout(done, 450);
+      };
+      img.src = src(i);
+      imgs[i] = img;
+    }
+  });
+
+  gsap.registerPlugin(ScrollTrigger);
+  const lenis = reduce ? null : new Lenis({ lerp: D.fluidite || .085, wheelMultiplier: .9 });
+  if (lenis) {
+    lenis.stop();
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(t => lenis.raf(t * 1000));
+    gsap.ticker.lagSmoothing(0);
+  }
+  document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+    const target = document.querySelector(a.getAttribute('href'));
+    if (!target) return;
+    e.preventDefault();
+    lenis ? lenis.scrollTo(target, { duration: 1.6 }) : target.scrollIntoView();
+  }));
+
+  function start() {
+    size(); draw(0);
+    document.body.classList.remove('loading');
+    if (lenis) lenis.start();
+
+    const blur = reduce ? '0px' : `${D.flou ?? 14}px`;
+    const first = titles.find(t => (t.debut || 0) === 0);
+    const intro = gsap.timeline();
+    intro.to('#loader', { yPercent: -100, duration: 1, ease: 'expo.inOut' })
+      .fromTo(canvas, { scale: reduce ? 1 : (D.zoomDepart || 1.15) }, { scale: 1, duration: 1.6, ease: 'expo.out' }, '-=.6')
+      .to('header', { opacity: 1, duration: .6 }, '-=1.2');
+    if (first) intro.fromTo(first.box, { opacity: 0, y: 40, filter: `blur(${blur})` }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 1, ease: 'power3.out' }, '-=1.1');
+    intro.set('#loader', { display: 'none' });
+
+    // Le trajet va de 0 à 100 : debut et fin des titres sont des pourcentages du défilement
+    const state = { f: 0 };
+    const tl = gsap.timeline({
+      defaults: { ease: 'none' },
+      scrollTrigger: { trigger: '#scene', start: 'top top', end: 'bottom bottom', scrub: reduce ? true : (D.rattrapage ?? .6) },
+    });
+    tl.to(state, { f: COUNT - 1, duration: 100, onUpdate: () => draw(Math.round(state.f)) }, 0)
+      .to('#prog', { scaleY: 1, duration: 100 }, 0)
+      .to('#hint', { opacity: 0, duration: 5 }, 0);
+    for (const t of titles) {
+      const a = t.debut || 0, b = t.fin ?? 100;
+      if (a > 0) tl.fromTo(t.box, { opacity: 0, y: 60, filter: `blur(${blur})` }, { opacity: 1, y: 0, filter: 'blur(0px)', duration: 9 }, a);
+      if (b < 100) tl.to(t.box, { opacity: 0, y: -40, filter: `blur(${blur})`, scale: 1.04, duration: 9 }, b);
+    }
+
+    if (!reduce) gsap.utils.toArray('.reveal').forEach(e =>
+      gsap.to(e, { opacity: 1, y: 0, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: e, start: 'top 88%' } }));
+  }
+
+  loadAll.then(start);
+}
+</script>
+</body>
+</html>

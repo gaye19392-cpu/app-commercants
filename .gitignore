@@ -50,3 +50,6 @@ Adobe After Effects Auto-Save/
 
 # Documents personnels (mémoire, dossiers) : jamais sur GitHub, le dépôt est public.
 livrables/
+
+# Sites générés par design/motion/site-scroll/outils/construire.mjs
+design/motion/site-scroll/sites/

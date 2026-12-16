@@ -1,67 +1,82 @@
-# Démo : site en motion design piloté par le défilement
+# Sites en motion design, à votre style
 
-Une page vitrine où la caméra entre dans un commerce au fil du défilement, avec de grands titres qui apparaissent et s'effacent, et un écran de chargement avec un compteur de 000 à 100. C'est la technique des pages produits d'Apple : une vidéo découpée en images, et la molette choisit l'image affichée.
+Une page vitrine où la caméra entre dans votre commerce au fil du défilement. Par-dessus, de grands titres apparaissent puis s'effacent, et un écran de chargement compte de 000 à 100. C'est la technique des pages produits d'Apple : une vidéo découpée en images, et la molette choisit l'image affichée.
 
-Le commerce (« Kër Barber »), les tarifs, l'adresse et le numéro sont **fictifs**. Les images sont **provisoires** : une scène 3D simple dessinée en code, à remplacer par une vraie vidéo.
+**Vous fournissez** vos vidéos, vos consignes et vos prompts d'IA vidéo. **Le moteur fait le reste.** Chaque style est un dossier à vous.
 
-## Voir la démo
+## Le plus simple : demander à Claude
 
-La page charge ses images avec des requêtes : il faut un petit serveur, pas un double-clic sur le fichier.
+Dans Claude Code, sur ce projet :
 
-```bash
-cd design/motion/site-scroll
+```
+/site-motion ma-boutique video/entree.mp4 Ambiance chaleureuse, couleurs terre et vert, je tutoie
 ```
 
-```bash
-python3 -m http.server 8000
+Claude crée ou reprend votre style, lit vos consignes, place les titres aux bons moments de votre vidéo, construit le site, le vérifie sur ordinateur et sur téléphone, puis vous donne le lien. Les instructions qu'il suit sont dans `.claude/skills/site-motion/SKILL.md`.
+
+Sans vidéo, demandez-lui votre prompt d'IA vidéo : il le rédige à partir de votre modèle.
+
+## Comment c'est rangé
+
+```
+design/motion/site-scroll/
+├── styles/
+│   ├── exemple/              un style complet à copier (Kër Barber, commerce fictif)
+│   │   ├── MON-STYLE.md      vos consignes, avec vos mots, et vos prompts d'IA vidéo
+│   │   ├── style.json        les réglages : couleurs, polices, titres, sections, vidéo
+│   │   └── video/            vos vidéos sources (ordinateur.mp4, telephone.mp4)
+│   └── <votre-style>/        même chose pour chacun de vos styles
+├── modele/                   le moteur commun (index.html + bibliothèques GSAP et Lenis)
+├── outils/
+│   ├── construire.mjs        style + vidéos  →  site prêt à mettre en ligne
+│   ├── scene.html            la scène 3D provisoire de l'exemple
+│   └── generer-images.mjs    refait les vidéos provisoires de l'exemple
+└── sites/<votre-style>/      le site construit (pas enregistré dans git, on le reconstruit)
 ```
 
-Puis ouvrir http://localhost:8000.
+## Le faire vous-même
 
-## Ce qu'il y a dans le dossier
+1. **Créez votre style** en copiant l'exemple :
 
-| Fichier | Rôle |
+```bash
+cp -r design/motion/site-scroll/styles/exemple design/motion/site-scroll/styles/ma-boutique
+```
+
+2. **Écrivez vos consignes** dans `MON-STYLE.md` : votre commerce, votre ambiance, vos couleurs, votre ton, ce que vous voulez et ce que vous ne voulez jamais, vos prompts d'IA vidéo.
+
+3. **Mettez vos vidéos** dans `video/` : une horizontale (16:9) pour l'ordinateur et, si possible, une verticale (9:16) pour le téléphone. Avec une seule vidéo horizontale, le téléphone est recadré au centre. Bon format : un seul plan continu, lent et stable, de 5 à 10 secondes.
+
+4. **Réglez `style.json`** :
+
+| Champ | Ce qu'il règle |
 |---|---|
-| `index.html` | La page : écran de chargement, scène pilotée au défilement, tarifs, infos |
-| `frames/` | 144 images paysage (ordinateur), `0001.webp` à `0144.webp` |
-| `frames-mobile/` | 144 images verticales (téléphone), mêmes noms |
-| `vendor/` | GSAP 3.15.1 + ScrollTrigger (animations liées au défilement), Lenis 1.3.29 (défilement fluide) |
-| `outils/scene.html` | La scène provisoire dessinée en code (s'ouvre aussi seule dans un navigateur) |
-| `outils/generer-images.mjs` | Regénère les images provisoires avec Playwright |
+| `nom`, `description` | Le nom affiché en haut et dans l'onglet |
+| `couleurs` | `fond`, `texte`, `surVideo` (titres posés sur la vidéo), `discret`, `accent` (boutons, logo), `lueur`, `ligne` |
+| `polices` | Une police Google Fonts pour les titres et une pour le texte. `largeur: 125` étire les titres, seulement avec les polices qui le permettent (Archivo, Roboto Flex…) |
+| `chargement` | `logo` : un fichier `.svg` ou `.png` de votre dossier ; sinon `lettre` |
+| `entete` | Le bouton en haut à droite (laissez `bouton` vide pour l'enlever) |
+| `video` | Les fichiers, `imagesParSeconde` (24 par défaut), la largeur et la `qualite` des images |
+| `titres` | Le texte, le `sousTitre`, la `position` (`gauche`, `centre`, `droite`), et `debut` / `fin` en **pourcentage du trajet** (0 à 100). Un retour à la ligne s'écrit `\n` |
+| `defilement` | `longueur` (620 : plus haut = caméra plus lente), `fluidite` (plus petit = plus d'inertie), `flou` des titres, `zoomDepart` |
+| `sections` | Ce qui vient après la visite : `tarifs` (lignes nom, détail, prix), `infos` (blocs titre, texte), ou `texte` |
+| `piedDePage` | Les lignes du bas de page |
 
-## Mettre votre vraie vidéo
-
-1. **Tournez ou générez la vidéo.** Un seul plan continu, lent et stable, de la rue jusqu'à l'intérieur, 5 à 10 secondes. Avec une IA vidéo (Kling, Veo, Runway, Higgsfield…), partez d'une photo de la façade et demandez un « slow dolly push-in through the door into the shop » (lent travelling avant qui passe la porte et entre dans la boutique). Faites une version 16:9 pour ordinateur et, si possible, une version 9:16 pour téléphone.
-
-2. **Découpez-la en images** (remplace les images provisoires) :
-
-```bash
-rm -f frames/*.webp && ffmpeg -i video-16x9.mp4 -vf "fps=24,scale=1440:-2" -c:v libwebp -quality 78 frames/%04d.webp
-```
+5. **Construisez** (il faut Node et ffmpeg) :
 
 ```bash
-rm -f frames-mobile/*.webp && ffmpeg -i video-9x16.mp4 -vf "fps=24,scale=720:-2" -c:v libwebp -quality 78 frames-mobile/%04d.webp
+node design/motion/site-scroll/outils/construire.mjs ma-boutique
 ```
 
-Sans version verticale, découpez la vidéo 16:9 dans les deux dossiers : la page la recadrera au centre sur téléphone.
-
-3. **Indiquez le nombre d'images** dans `index.html` : `const COUNT = 144;`. Les deux dossiers doivent avoir le même nombre d'images.
+6. **Regardez** :
 
 ```bash
-ls frames | wc -l
+cd design/motion/site-scroll/sites/ma-boutique && python3 -m http.server 8000
 ```
 
-## Régler l'animation
-
-Tout se règle dans le script en bas de `index.html` :
-
-- **Longueur du défilement** : `#scene{height:620vh}` dans le CSS. Plus c'est haut, plus la caméra avance lentement.
-- **Moment où chaque titre apparaît et disparaît** : les lignes `inn('#t1', 3.2); out('#t1', 4.6);`. Le trajet complet va de 0 à 10.
-- **Fluidité** : `lerp: .085` dans `new Lenis(...)` (plus petit = plus d'inertie) et `scrub: .6` dans le ScrollTrigger (temps de rattrapage de l'image).
-- **Textes, tarifs, infos** : directement dans le HTML et dans les tableaux `prices` et `infos` du script.
+Puis ouvrez http://localhost:8000. Pour mettre le site en ligne, envoyez le dossier `sites/ma-boutique/` sur n'importe quel hébergement de site statique (Render, Netlify, Cloudflare Pages…).
 
 ## Bonnes pratiques
 
-- Restez sous 3 à 5 Mo d'images au total : 120 à 200 images WebP, 1440 px de large au maximum sur ordinateur et 720 px sur téléphone.
-- Le compteur de chargement compte les vraies images chargées : il reflète l'attente réelle.
-- Si la personne a demandé à réduire les animations (réglage du système), Lenis et les flous sont coupés ; la séquence suit toujours le défilement, puisque c'est elle qui la commande.
+- Restez sous 300 images et sous 5 Mo par série : le constructeur prévient si vous dépassez.
+- Une vidéo de plus de 50 Mo ne va pas dans git : gardez-la ailleurs et ne commitez que le reste du style.
+- Si le système demande de réduire les animations, le site coupe le défilement fluide et les flous ; la vidéo suit toujours le défilement.

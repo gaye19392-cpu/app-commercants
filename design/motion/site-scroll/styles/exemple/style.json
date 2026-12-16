@@ -1,0 +1,79 @@
+{
+  "nom": "Kër Barber",
+  "description": "Salon de barbier de quartier : coupe, barbe et soins, avec ou sans rendez-vous.",
+  "langue": "fr",
+
+  "couleurs": {
+    "fond": "#0b0b0d",
+    "texte": "#f1ece4",
+    "surVideo": "#f1ece4",
+    "discret": "#a39d94",
+    "accent": "#e0262f",
+    "lueur": "#5ef2e0",
+    "ligne": "#2a2827"
+  },
+
+  "polices": {
+    "titres": { "famille": "Archivo", "graisse": 900, "largeur": 125, "majuscules": true },
+    "texte": { "famille": "Archivo", "graisse": 400 }
+  },
+
+  "chargement": { "logo": "", "lettre": "K" },
+
+  "entete": { "bouton": "Réserver", "lien": "#infos" },
+
+  "video": {
+    "ordinateur": "video/ordinateur.mp4",
+    "telephone": "video/telephone.mp4",
+    "imagesParSeconde": 24,
+    "largeurOrdinateur": 1440,
+    "largeurTelephone": 720,
+    "qualite": 78
+  },
+
+  "defilement": {
+    "longueur": 620,
+    "fluidite": 0.085,
+    "rattrapage": 0.6,
+    "flou": 14,
+    "zoomDepart": 1.15
+  },
+
+  "titres": [
+    { "texte": "Kër Barber", "sousTitre": "Coupe, barbe et soins. Salon de quartier, rendez-vous ou sans rendez-vous.", "debut": 0, "fin": 6, "position": "centre" },
+    { "texte": "Entrez.", "sousTitre": "Un fauteuil vous attend, le café est servi.", "debut": 32, "fin": 46, "position": "gauche" },
+    { "texte": "Prenez\nplace.", "sousTitre": "Chaque coupe commence par une vraie discussion sur ce que vous voulez.", "debut": 54, "fin": 68, "position": "gauche" },
+    { "texte": "Le geste.", "sousTitre": "Ciseaux, tondeuse, rasoir : le temps qu'il faut, pas plus.", "debut": 76, "fin": 100, "position": "droite" }
+  ],
+
+  "sections": [
+    {
+      "type": "tarifs",
+      "id": "tarifs",
+      "titre": "Les tarifs",
+      "lignes": [
+        ["Coupe", "Dégradé, ciseaux ou tondeuse", "5 000 F"],
+        ["Barbe", "Taille, contours au rasoir, serviette chaude", "3 000 F"],
+        ["Coupe + barbe", "La formule complète", "7 000 F"],
+        ["Enfant", "Moins de 12 ans", "3 000 F"]
+      ],
+      "note": "Tarifs d'exemple."
+    },
+    {
+      "type": "infos",
+      "id": "infos",
+      "titre": "Passez nous voir",
+      "blocs": [
+        ["Adresse", "Rue d'exemple, Dakar"],
+        ["Horaires", "Lundi à samedi, 9 h à 21 h\nDimanche, 14 h à 20 h"],
+        ["Contact", "77 000 00 00"]
+      ],
+      "bouton": { "texte": "Réserver un créneau", "lien": "#infos" }
+    }
+  ],
+
+  "piedDePage": [
+    "Kër Barber · démo de site en motion design",
+    "Commerce fictif. Les images sont provisoires et générées par code."
+  ]
+}
