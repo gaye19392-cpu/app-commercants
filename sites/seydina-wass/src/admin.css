@@ -187,3 +187,12 @@ input[type='color'] { width: 46px; height: 40px; padding: 2px; border-radius: 10
   .sheet { margin: auto; border-radius: 24px; }
   .sticky-save { bottom: 0; }
 }
+
+/* Paiement d'une commande */
+.pay-line { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13.5px; }
+.pay-tag { padding: 3px 10px; border-radius: 99px; font-weight: 600; background: #f3e9da; color: var(--brown); }
+.pay-tag.pay-wave { background: #1dc3f2; color: #06263a; }
+.pay-tag.pay-orange_money { background: #ff7900; color: #fff; }
+.paid { color: #a2581a; font-weight: 500; }
+.paid.ok { color: #1f8a4c; }
+.pay-line .link { margin-left: auto; }

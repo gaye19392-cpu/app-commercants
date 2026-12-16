@@ -301,6 +301,8 @@ async function ordersView(v) {
   v.addEventListener('click', onOrderAction)
 }
 
+const PAY_LABEL = { especes: 'Espèces', wave: 'Wave', orange_money: 'Orange Money' }
+
 function orderCard(o) {
   const st = STATUS[o.status]
   const actions = {
@@ -318,6 +320,11 @@ function orderCard(o) {
     ${o.note ? `<p class="note">📝 ${esc(o.note)}</p>` : ''}
     <ul class="items">${o.items.map((i) => `<li><span>${i.qty} × ${esc(i.name)} ${esc(i.size)}</span><b>${fcfa(i.subtotal)}</b></li>`).join('')}</ul>
     <div class="order-total"><span>Total</span><b>${fcfa(o.total)}</b></div>
+    <div class="pay-line">
+      <span class="pay-tag pay-${o.payment_method}">${PAY_LABEL[o.payment_method] || 'Espèces'}</span>
+      <span class="paid ${o.paid ? 'ok' : ''}">${o.paid ? '✓ Payée' : o.payment_method === 'especes' ? 'À encaisser' : 'Paiement à vérifier'}</span>
+      ${o.status !== 'annulee' ? `<button class="link" data-paid="${o.paid ? '0' : '1'}" data-id="${o.id}">${o.paid ? 'Marquer non payée' : 'Marquer payée'}</button>` : ''}
+    </div>
     <div class="actions">
       <a class="btn btn-soft sm" href="${telHref(o.customer_phone)}">Appeler</a>
       <a class="btn btn-wa sm" href="${waHref(o.customer_phone, msg)}" target="_blank" rel="noopener">WhatsApp</a>
@@ -328,6 +335,16 @@ function orderCard(o) {
 }
 
 async function onOrderAction(e) {
+  const p = e.target.closest('[data-paid]')
+  if (p) {
+    p.disabled = true
+    const paid = p.dataset.paid === '1'
+    const { error } = await supabase.from('orders').update({ paid }).eq('id', p.dataset.id)
+    if (error) return fail(error, 'Mise à jour impossible')
+    toast(paid ? 'Paiement enregistré' : 'Paiement annulé')
+    e.currentTarget.removeEventListener('click', onOrderAction)
+    return ordersView(e.currentTarget)
+  }
   const b = e.target.closest('[data-status]')
   if (!b) return
   if (b.dataset.status === 'annulee' && !confirm('Annuler cette commande ?')) return
@@ -614,6 +631,12 @@ async function settingsView(v) {
       ${f('hours', 'Horaires', { area: true, rows: 2, max: 300, ph: 'Tous les jours, 8 h – 22 h' })}
       ${f('delivery_note', 'Infos livraison', { area: true, rows: 2, max: 300 })}
       ${f('map_url', 'Lien de carte Google Maps (facultatif)', { max: 600, help: 'Laissez vide : la carte utilise l’adresse.' })}
+      <h2>Paiement Wave et Orange Money</h2>
+      <p class="hint">Remplissez un numéro pour proposer ce moyen de paiement aux clients. Laissez vide pour le masquer. Le paiement en espèces reste toujours proposé.</p>
+      ${f('wave_number', 'Numéro Wave qui reçoit les paiements', { type: 'tel', max: 30, ph: '77 000 00 00' })}
+      ${f('wave_link', 'Lien de paiement Wave Business (facultatif)', { max: 300, ph: 'https://pay.wave.com/…', help: 'Si vous avez un compte Wave Business, collez ici votre lien de paiement : le client aura un bouton « Payer avec Wave ».' })}
+      ${f('om_number', 'Numéro Orange Money qui reçoit les paiements', { type: 'tel', max: 30, ph: '77 000 00 00' })}
+      ${f('pay_name', 'Nom du titulaire affiché aux clients', { max: 80, ph: 'Prénom Nom', help: 'Le client vérifie ce nom avant d’envoyer l’argent.' })}
       <h2>Réseaux sociaux</h2>
       ${f('instagram', 'Instagram', { ph: '@seydinawass' })}
       ${f('facebook', 'Facebook', { ph: 'Lien ou nom de la page' })}
@@ -652,9 +675,10 @@ async function settingsView(v) {
     btn.textContent = 'Enregistrement…'
     try {
       const row = {}
-      for (const k of ['name', 'slogan', 'about_title', 'about', 'founder_name', 'founder_role', 'founder_message', 'phone1', 'phone2', 'whatsapp', 'address', 'hours', 'delivery_note', 'map_url', 'instagram', 'facebook', 'tiktok'])
+      for (const k of ['name', 'slogan', 'about_title', 'about', 'founder_name', 'founder_role', 'founder_message', 'phone1', 'phone2', 'whatsapp', 'address', 'hours', 'delivery_note', 'map_url', 'instagram', 'facebook', 'tiktok', 'wave_number', 'wave_link', 'om_number', 'pay_name'])
         row[k] = form[k].value.trim()
       row.whatsapp = row.whatsapp.replace(/[^\d+]/g, '')
+      if (row.wave_link && !/^https:\/\//.test(row.wave_link)) throw new Error('le lien Wave doit commencer par https://')
       row.shop_open = form.shop_open.checked
       const old = { logo_url: s.logo_url, founder_photo_url: s.founder_photo_url }
       if (form.logo.files[0]) row.logo_url = await upload(form.logo.files[0], 'brand')

@@ -404,21 +404,65 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && $('[data-drawer]').classList.contains('open')) closeCart()
 })
 
+/* ---------------- Paiement ---------------- */
+
+const PAY_ICON = { especes: '💵', wave: 'W', orange_money: 'OM' }
+const PAY_LABEL = { especes: 'Espèces', wave: 'Wave', orange_money: 'Orange Money' }
+
+// Moyens proposés : espèces toujours, Wave / Orange Money si le gérant a renseigné un numéro
+function payMethods() {
+  const s = state.settings
+  const list = [['especes', 'Espèces', 'À la livraison']]
+  if (s.wave_number) list.push(['wave', 'Wave', 'Paiement par téléphone'])
+  if (s.om_number) list.push(['orange_money', 'Orange Money', 'Paiement par téléphone'])
+  return list
+}
+
+function payBox(method, number, total) {
+  const s = state.settings
+  if (method === 'especes') return ''
+  const num = method === 'wave' ? s.wave_number : s.om_number
+  const steps = method === 'wave'
+    ? `Ouvrez l’application <b>Wave</b>, touchez <b>Envoyer</b>, puis saisissez le numéro ci-dessous et le montant.`
+    : `Ouvrez <b>Max it</b> ou composez le <b>#144#</b>, choisissez <b>Transfert d’argent</b>, puis saisissez le numéro ci-dessous et le montant.`
+  return `<div class="pay-box pay-${method}">
+    <h4><i aria-hidden="true">${PAY_ICON[method]}</i> Payer avec ${PAY_LABEL[method]}</h4>
+    <div class="pay-amount"><small>Montant</small><b>${fcfa(total)}</b></div>
+    <div class="pay-number">
+      <div><small>Numéro ${PAY_LABEL[method]}</small><b>${esc(num)}</b>${s.pay_name ? `<small>au nom de ${esc(s.pay_name)}</small>` : ''}</div>
+      <button type="button" class="btn btn-soft sm" data-copy="${esc(num.replace(/\s/g, ''))}">Copier</button>
+    </div>
+    ${method === 'wave' && s.wave_link ? `<a class="btn btn-wave btn-block" href="${esc(s.wave_link)}" target="_blank" rel="noopener">Payer avec Wave</a>` : `<p class="note-small">${steps}</p>`}
+    <p class="note-small">Indiquez la référence <b>n° ${number}</b> dans le motif du paiement si l’application le propose.</p>
+  </div>`
+}
+
 function renderDrawer(extra = {}) {
   const body = $('[data-drawer-body]')
   const title = $('[data-drawer-title]')
   if (view === 'done') {
-    const { number, total, waText } = extra
+    const { number, total, waText, payment } = extra
+    const mobile = payment !== 'especes'
     title.textContent = 'Merci !'
+    body.scrollTop = 0
     body.innerHTML = `<div class="done">
       <div class="check" aria-hidden="true">✓</div>
       <h3>Commande n° ${number} reçue</h3>
       <p>Total : <b>${fcfa(total)}</b>. ${esc(state.settings.name)} vous appelle très vite pour confirmer.</p>
-      <p class="note-small">Pour aller plus vite, envoyez aussi votre commande sur WhatsApp :</p>
-      ${state.settings.whatsapp ? `<a class="btn btn-wa btn-block" href="${waHref(state.settings.whatsapp, waText)}" target="_blank" rel="noopener">Envoyer sur WhatsApp</a>` : ''}
+      ${payBox(payment, number, total)}
+      <p class="note-small">${mobile ? 'Après le paiement, envoyez la commande et la capture sur WhatsApp :' : 'Pour aller plus vite, envoyez aussi votre commande sur WhatsApp :'}</p>
+      ${state.settings.whatsapp ? `<a class="btn btn-wa btn-block" href="${waHref(state.settings.whatsapp, waText)}" target="_blank" rel="noopener">${mobile ? 'J’ai payé : envoyer sur WhatsApp' : 'Envoyer sur WhatsApp'}</a>` : ''}
       <button type="button" class="btn btn-dark btn-block" data-close-done>Continuer mes achats</button>
     </div>`
     $('[data-close-done]', body).addEventListener('click', closeCart)
+    $('[data-copy]', body)?.addEventListener('click', async (e) => {
+      try {
+        await navigator.clipboard.writeText(e.currentTarget.dataset.copy)
+        toast('Numéro copié')
+      } catch {
+        toast(e.currentTarget.dataset.copy)
+      }
+    })
     return
   }
   if (!state.cart.length) {
@@ -469,13 +513,25 @@ function renderDrawer(extra = {}) {
           </div>
         </div>
         <label class="field" data-address-field><span>Adresse de livraison (quartier, repère)</span><textarea name="address" rows="2" maxlength="300">${esc(saved.address)}</textarea></label>
+        <div class="field"><span>Paiement</span>
+          <div class="pay-options">
+            ${payMethods().map(([k, label, sub], i) => `<label class="pay-opt pay-${k}">
+              <input type="radio" name="payment" value="${k}" ${(saved.payment && payMethods().some(([m]) => m === saved.payment) ? saved.payment === k : i === 0) ? 'checked' : ''}>
+              <i aria-hidden="true">${PAY_ICON[k]}</i><span><b>${label}</b><small data-pay-sub="${k}">${sub}</small></span>
+            </label>`).join('')}
+          </div>
+        </div>
         <label class="field"><span>Note (facultatif)</span><textarea name="note" rows="2" maxlength="500" placeholder="Ex. : pour une cérémonie samedi"></textarea></label>
         <p class="error" data-error hidden></p>
         <button class="btn btn-dark btn-block" type="submit">Valider ma commande · ${fcfa(cartTotal())}</button>
         <button type="button" class="link-btn" data-back>← Modifier le panier</button>
       </form>`
     const form = $('[data-form]', body)
-    const syncMode = () => ($('[data-address-field]', form).hidden = form.mode.value === 'retrait')
+    const syncMode = () => {
+      const pickup = form.mode.value === 'retrait'
+      $('[data-address-field]', form).hidden = pickup
+      $('[data-pay-sub="especes"]', form).textContent = pickup ? 'Au retrait' : 'À la livraison'
+    }
     form.addEventListener('change', syncMode)
     syncMode()
     $('[data-back]', body).addEventListener('click', () => {
@@ -521,14 +577,14 @@ async function submitOrder(e) {
     return
   }
   err.hidden = true
-  localStorage.setItem('sw-client', JSON.stringify({ name: d.name, phone: d.phone, mode: d.mode, address: d.address }))
+  localStorage.setItem('sw-client', JSON.stringify({ name: d.name, phone: d.phone, mode: d.mode, address: d.address, payment: d.payment }))
   const btn = $('button[type=submit]', form)
   state.busy = true
   btn.disabled = true
   btn.textContent = 'Envoi en cours…'
   const items = state.cart.map((l) => ({ product_id: l.product_id, size: l.size, qty: l.qty }))
   const { data, error } = await supabase.rpc('place_order', {
-    p_name: d.name, p_phone: d.phone, p_mode: d.mode, p_address: d.mode === 'livraison' ? d.address : '', p_note: d.note, p_items: items,
+    p_name: d.name, p_phone: d.phone, p_mode: d.mode, p_address: d.mode === 'livraison' ? d.address : '', p_note: d.note, p_items: items, p_payment: d.payment || 'especes',
   })
   state.busy = false
   if (error) {
@@ -543,6 +599,7 @@ async function submitOrder(e) {
     `Bonjour ${state.settings.name}, voici ma commande n° ${number} :`,
     ...state.cart.map((l) => `• ${l.qty} × ${l.name} ${l.size} = ${fcfa(l.price * l.qty)}`),
     `Total : ${fcfa(total)}`,
+    `Paiement : ${PAY_LABEL[d.payment] || 'Espèces'}${d.payment && d.payment !== 'especes' ? ' (je joins la capture du paiement)' : ''}`,
     d.mode === 'livraison' ? `Livraison : ${d.address}` : 'Je passe récupérer la commande.',
     `Nom : ${d.name} · Tél : ${d.phone}`,
     d.note ? `Note : ${d.note}` : '',
@@ -550,7 +607,7 @@ async function submitOrder(e) {
   state.cart = []
   saveCart()
   view = 'done'
-  renderDrawer({ number, total, waText })
+  renderDrawer({ number, total, waText, payment: d.payment || 'especes' })
 }
 
 /* ---------------- Apparition au défilement ---------------- */
