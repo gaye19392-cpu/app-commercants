@@ -87,7 +87,24 @@ export function rangeLabel(kind: ReportKind, range: Range): string {
 
 // ---------------------------------------------------------------- Compte de résultat
 
-export type SaleRow = { id: string; at: string; total: number; method: SaleMethod; customer: string | null; items: string | null };
+/** Vente du rapport. « mixed » : payée en plusieurs moyens, détail dans `parts` (le reste est à crédit). */
+export type SaleRow = {
+  id: string;
+  at: string;
+  total: number;
+  method: SaleMethod | "mixed";
+  customer: string | null;
+  items: string | null;
+  parts?: { method: Method; amount: number }[];
+};
+
+/** Répartition d'une vente par moyen : les parts payées, puis le reste à crédit. */
+export function saleShares(s: SaleRow): { method: SaleMethod; amount: number }[] {
+  if (s.method !== "mixed") return [{ method: s.method, amount: s.total }];
+  const parts = (s.parts ?? []).filter((p) => p.amount > 0);
+  const paid = parts.reduce((a, p) => a + p.amount, 0);
+  return [...parts, ...(s.total > paid ? [{ method: "credit" as const, amount: s.total - paid }] : [])];
+}
 export type ExpenseRow = { id: string; at: string; amount: number; category: string; wallet: "business" | "personal"; note: string | null; method?: Method | null };
 export type PaymentRow = { id: string; at: string; amount: number; method: Method; customer: string };
 /** Ligne d'article vendu : coût connu seulement pour les ventes par produit. */
@@ -109,7 +126,7 @@ export type IncomeStatement = {
 
 export function incomeStatement(sales: SaleRow[], expenses: ExpenseRow[], items: ItemRow[]): IncomeStatement {
   const byMethod: Record<SaleMethod, number> = { cash: 0, wave: 0, orange_money: 0, credit: 0 };
-  for (const s of sales) byMethod[s.method] += s.total;
+  for (const s of sales) for (const share of saleShares(s)) byMethod[share.method] += share.amount;
   const revenue = sales.reduce((a, s) => a + s.total, 0);
   const cats = new Map<string, number>();
   let personal = 0;
@@ -158,16 +175,19 @@ export function cashJournal(
   labels: { sale: string; payment: (customer: string) => string; expense: (e: ExpenseRow) => string },
 ): { entries: JournalEntry[]; totals: Record<Method, { in: number; out: number; net: number }> } {
   const entries: JournalEntry[] = [
-    ...sales
-      .filter((s) => s.method !== "credit")
-      .map((s) => ({
-        id: s.id,
-        at: s.at,
-        label: [labels.sale, s.items, s.customer].filter(Boolean).join(" · "),
-        method: s.method as Method,
-        amountIn: s.total,
-        amountOut: 0,
-      })),
+    ...sales.flatMap((s) =>
+      saleShares(s)
+        .filter((share) => share.method !== "credit")
+        .map((share, i, all) => ({
+          // Vente en plusieurs moyens : une ligne par caisse (espèces, Wave…).
+          id: all.length > 1 ? `${s.id}:${share.method}` : s.id,
+          at: s.at,
+          label: [labels.sale, s.items, s.customer].filter(Boolean).join(" · "),
+          method: share.method as Method,
+          amountIn: share.amount,
+          amountOut: 0,
+        })),
+    ),
     ...payments.map((p) => ({ id: p.id, at: p.at, label: labels.payment(p.customer), method: p.method, amountIn: p.amount, amountOut: 0 })),
     ...expenses.map((e) => ({ id: e.id, at: e.at, label: labels.expense(e), method: e.method ?? "cash", amountIn: 0, amountOut: e.amount })),
   ].sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id));

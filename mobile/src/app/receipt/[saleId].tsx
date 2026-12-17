@@ -128,15 +128,30 @@ export default function ReceiptScreen() {
               <Amount label={t("receipt.left")} value={m.remaining} strong />
             </>
           ) : null}
-          <View style={[styles.methodBox, { backgroundColor: theme.colors.surfaceMuted }]}>
-            <PaymentIcon method={m.method} size={34} />
-            <View style={{ flex: 1 }}>
+          {m.method === "mixed" ? (
+            <View testID="receipt-parts" style={[styles.methodBox, styles.partsBox, { backgroundColor: theme.colors.surfaceMuted }]}>
               <AppText variant="caption" color="textSecondary">{t("receipt.paid_with")}</AppText>
-              <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>
-                {m.method === "credit" ? t("receipt.credit_label") : t(`payment.${m.method}`)}
-              </AppText>
+              {(m.parts ?? []).map((p) => (
+                <View key={p.method} style={styles.partRow}>
+                  <PaymentIcon method={p.method} size={28} />
+                  <AppText variant="bodyMd" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
+                    {p.method === "credit" ? t("receipt.credit_label") : t(`payment.${p.method}`)}
+                  </AppText>
+                  <AppText variant="bodyMd" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(p.amount)}</AppText>
+                </View>
+              ))}
             </View>
-          </View>
+          ) : (
+            <View style={[styles.methodBox, { backgroundColor: theme.colors.surfaceMuted }]}>
+              <PaymentIcon method={m.method} size={34} />
+              <View style={{ flex: 1 }}>
+                <AppText variant="caption" color="textSecondary">{t("receipt.paid_with")}</AppText>
+                <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>
+                  {m.method === "credit" ? t("receipt.credit_label") : t(`payment.${m.method}`)}
+                </AppText>
+              </View>
+            </View>
+          )}
           <AppText variant="bodySm" color="textSecondary" align="center" style={{ marginTop: 4 }}>{t("receipt.thanks")}</AppText>
         </View>
 
@@ -208,6 +223,8 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: 20, paddingVertical: 16, gap: 12 },
   label: { textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
   methodBox: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, marginTop: 4 },
+  partsBox: { flexDirection: "column", alignItems: "stretch", gap: 8 },
+  partRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   scallops: { position: "absolute", left: 10, right: 10, bottom: -10, flexDirection: "row", justifyContent: "space-between" },
   scallop: { width: 20, height: 20, borderRadius: 10 },
 });

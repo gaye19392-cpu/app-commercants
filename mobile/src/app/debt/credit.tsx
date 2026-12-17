@@ -2,24 +2,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import {
-  AmountCard,
-  AppText,
-  Button,
-  Card,
-  ChipGroup,
-  CustomerPicker,
-  ErrorText,
-  ListRow,
-  NumPad,
-  Screen,
-  TextField,
-} from "@/components";
-import { createCustomer, customerName, customerRemaining, recordCreditSale } from "@/data/debts";
+import { AmountCard, AppText, Button, Card, ChipGroup, CustomerPicker, NewCustomerForm, NumPad, Screen } from "@/components";
+import { customerName, customerRemaining, recordCreditSale } from "@/data/debts";
 import { addDays, todayIso } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
-import { appendDigits, formatLocalPhone, isValidSenegalMobile } from "@/lib/format";
+import { appendDigits } from "@/lib/format";
 import { useSession } from "@/store/session";
 
 type Due = "1w" | "2w" | "1m" | "none";
@@ -36,52 +24,22 @@ export default function CreditSaleScreen() {
     return params.customerId && name ? { id: params.customerId, name } : null;
   });
   const [newForm, setNewForm] = useState(false);
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [consent, setConsent] = useState(false);
   const [digits, setDigits] = useState(params.amount ?? "");
   const [due, setDue] = useState<Due>("1w");
-  const [error, setError] = useState<string | null>(null);
   const amount = Number(digits || 0);
-
-  const saveNewCustomer = () => {
-    const digitsOnly = phone.replace(/\D/g, "");
-    if (!name.trim()) return setError(t("credit.name_required"));
-    if (digitsOnly && !isValidSenegalMobile(digitsOnly)) return setError(t("credit.phone_invalid"));
-    const id = createCustomer({ shopId, name, phone: digitsOnly ? `+221${digitsOnly}` : null, smsConsent: consent });
-    setCustomer({ id, name: name.trim() });
-    setNewForm(false);
-    setError(null);
-  };
 
   if (!customer) {
     return (
-      <Screen
-        title={t("credit.title")}
-        back
-        speech={t("credit.speech")}
-        footer={newForm ? <Button testID="credit-new-save" label={t("credit.choose")} onPress={saveNewCustomer} /> : undefined}
-      >
+      <Screen title={t("credit.title")} back speech={t("credit.speech")}>
         <AppText variant="h2">{t("credit.who")}</AppText>
         {newForm ? (
-          <>
-            <TextField testID="credit-name" label={t("credit.name")} value={name} onChangeText={setName} autoCapitalize="words" maxLength={80} />
-            <TextField
-              testID="credit-phone"
-              label={t("credit.phone")}
-              value={formatLocalPhone(phone)}
-              onChangeText={(v) => setPhone(v.replace(/\D/g, "").slice(0, 9))}
-              keyboardType="phone-pad"
-              placeholder="77 123 45 67"
-            />
-            {phone ? (
-              <>
-                <ListRow label={t("credit.consent")} toggle={{ value: consent, onChange: setConsent }} />
-                <AppText variant="caption" color="textSecondary">{t("credit.consent_hint")}</AppText>
-              </>
-            ) : null}
-            <ErrorText>{error}</ErrorText>
-          </>
+          <NewCustomerForm
+            shopId={shopId}
+            onCreated={(id, n) => {
+              setCustomer({ id, name: n });
+              setNewForm(false);
+            }}
+          />
         ) : (
           <CustomerPicker
             shopId={shopId}

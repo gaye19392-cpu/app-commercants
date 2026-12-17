@@ -15,6 +15,8 @@ import { newId, nowIso } from "@/lib/ids";
 import { deviceId } from "@/store/session";
 
 export type PaymentMethod = "cash" | "wave" | "orange_money" | "credit";
+/** Moyen enregistré sur une vente : « mixed » = plusieurs moyens (voir sale_payments). */
+export type SaleMethod = PaymentMethod | "mixed";
 export type ExpenseCategory = "goods" | "transport" | "rent" | "electricity" | "salary" | "food" | "school" | "other";
 export type Wallet = "business" | "personal";
 /** Caisse d'où sort ou entre l'argent (le crédit n'en est pas une). */
@@ -32,7 +34,7 @@ type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 export function buildSale(input: {
   shopId: string;
   total: number;
-  method: PaymentMethod;
+  method: SaleMethod;
   lines?: CartLine[];
   customerId?: string | null;
 }): { saleId: string; total: number; writes: LocalWrite[]; updateStock: (tx: Tx) => void } {

@@ -3,7 +3,7 @@
  * d'une période. Six rapports : bilan, ventes, dépenses, dettes, caisse, stock.
  */
 import type { ReportData } from "@/data/accounting";
-import { CATEGORY_LABELS, METHOD_LABELS } from "@/data/accounting";
+import { CATEGORY_LABELS, METHOD_LABELS, saleMethodLabel } from "@/data/accounting";
 import { formatAmount, formatPhone } from "@/lib/format";
 import type { Sheet } from "@/lib/xlsx";
 
@@ -93,7 +93,7 @@ function summaryBody(d: ReportData): string {
 
 function salesBody(d: ReportData): string {
   const i = d.income;
-  const rows = d.sales.map((s) => [esc(dateTime(s.at)), esc(s.items ?? "Vente"), esc(s.customer ?? ""), esc(METHOD_LABELS[s.method]), F(s.total)]);
+  const rows = d.sales.map((s) => [esc(dateTime(s.at)), esc(s.items ?? "Vente"), esc(s.customer ?? ""), esc(saleMethodLabel(s)), F(s.total)]);
   return [
     kpis([
       { label: "Total des ventes", value: F(i.revenue) },
@@ -326,7 +326,7 @@ export function reportSheets(d: ReportData, periodLabel: string): Sheet[] {
         { header: "Paiement", width: 14 },
         { header: "Montant", width: 14, amount: true },
       ],
-      rows: d.sales.map((s) => [dateTime(s.at), s.items ?? "Vente", s.customer, METHOD_LABELS[s.method], s.total]),
+      rows: d.sales.map((s) => [dateTime(s.at), s.items ?? "Vente", s.customer, saleMethodLabel(s), s.total]),
       total: ["Total", null, null, null, i.revenue],
     },
     {

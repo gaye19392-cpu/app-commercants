@@ -15,12 +15,13 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import not_found
-from app.models import Customer, Debt, Receipt, Sale, SaleItem, Shop
+from app.models import Customer, Debt, Receipt, Sale, SaleItem, SalePayment, Shop
 
 GREEN = HexColor("#1B7F4C")
 MUTED = HexColor("#5E6660")
 RED = HexColor("#C8372D")
 METHOD = {"cash": "en espèces", "wave": "par Wave", "orange_money": "par Orange Money"}
+METHOD_NAME = {"cash": "Espèces", "wave": "Wave", "orange_money": "Orange Money"}
 
 
 def fcfa(amount: int) -> str:
@@ -43,6 +44,14 @@ async def receipt_pdf(session: AsyncSession, shop: Shop, sale_id: uuid.UUID) -> 
     customer = await session.get(Customer, sale.customer_id) if sale.customer_id else None
     cancelled = await session.scalar(select(Sale.id).where(Sale.reverses_id == sale_id)) is not None
     remaining = debt.amount_remaining if debt else 0
+    parts = list(
+        await session.scalars(
+            select(SalePayment)
+            .where(SalePayment.sale_id == sale_id)
+            .order_by(SalePayment.created_at, SalePayment.id)
+        )
+    )
+    credit_part = sale.total - sum(p.amount for p in parts)
 
     lines = [(i.label, i.qty, i.unit_price) for i in items] or [("Vente", 1, sale.total)]
     buffer = io.BytesIO()
@@ -95,9 +104,22 @@ async def receipt_pdf(session: AsyncSession, shop: Shop, sale_id: uuid.UUID) -> 
             y -= 5 * mm
             text(label, 9, bold=label == "Reste à payer")
             text(fcfa(value), 9, bold=label == "Reste à payer", align="right")
+    if sale.payment_method == "mixed":
+        # Détail des moyens de paiement (ex. Espèces 50 000 F, Wave 30 000 F, À crédit…).
+        y -= 6 * mm
+        text("Payé avec", 8, MUTED)
+        details = [(METHOD_NAME.get(p.method, p.method), p.amount) for p in parts]
+        if credit_part > 0:
+            details.append(("À crédit", credit_part))
+        for label, value in details:
+            y -= 4.5 * mm
+            text(label, 9)
+            text(fcfa(value), 9, align="right")
     y -= 7 * mm
     if cancelled:
         status, color = "VENTE ANNULÉE", RED
+    elif remaining == 0 and sale.payment_method == "mixed":
+        status, color = "Payé en plusieurs moyens", GREEN
     elif remaining == 0:
         status, color = f"Payé {METHOD.get(sale.payment_method, 'en espèces')}", GREEN
     else:

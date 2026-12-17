@@ -111,6 +111,27 @@ class SaleItem(SyncMixin, Base):
     unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
 
 
+class SalePayment(SyncMixin, Base):
+    """Part payée d'une vente en plusieurs moyens (ex. 50 000 en espèces + 30 000 par Wave).
+
+    Seulement pour les ventes « mixed ». La part à crédit n'est pas ici : c'est une dette
+    liée à la vente. Immuable comme la vente : annuler la vente annule ses parts.
+    """
+
+    __tablename__ = "sale_payments"
+    __table_args__ = (
+        CheckConstraint("amount > 0", name="amount_positive"),
+        CheckConstraint("method IN ('cash', 'wave', 'orange_money')", name="method_valid"),
+        Index("ix_sale_payments_shop_seq", "shop_id", "server_seq"),
+    )
+
+    sale_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+    amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
+
+
 class Expense(SyncMixin, Base):
     __tablename__ = "expenses"
     __table_args__ = (

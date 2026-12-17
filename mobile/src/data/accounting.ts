@@ -2,12 +2,14 @@
  * Lecture des données d'un rapport (ventes, dépenses, dettes, caisse, stock) sur la base du
  * téléphone : fonctionne hors ligne. Les écritures annulées et leurs annulations ne comptent pas.
  */
-import { and, asc, eq, gte, isNull, lt, sql } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 
 import { db } from "@/db/client";
-import { customers, debts, expenses, payments, products, saleItems, sales, shops } from "@/db/schema";
+import { formatAmount } from "@/lib/format";
+import { customers, debts, expenses, payments, products, saleItems, salePayments, sales, shops } from "@/db/schema";
 import {
   cashJournal,
+  saleShares,
   debtSummary,
   incomeStatement,
   stockValuation,
@@ -51,6 +53,14 @@ export const CATEGORY_LABELS: Record<string, string> = {
 };
 export const METHOD_LABELS = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
 
+/** Moyen de paiement d'une vente pour les rapports (ex. « Espèces 50 000 F + Wave 30 000 F »). */
+export function saleMethodLabel(s: SaleRow): string {
+  if (s.method !== "mixed") return METHOD_LABELS[s.method];
+  return saleShares(s)
+    .map((p) => `${METHOD_LABELS[p.method]} ${formatAmount(p.amount)}`)
+    .join(" + ");
+}
+
 export function loadReport(shopId: string, range: Range) {
   const shop = db.select().from(shops).where(eq(shops.id, shopId)).get();
   const header: ShopHeader = {
@@ -78,6 +88,16 @@ export function loadReport(shopId: string, range: Range) {
     .where(and(eq(sales.shopId, shopId), gte(sales.soldAt, range.start), lt(sales.soldAt, range.end), notReversed(sales)))
     .orderBy(asc(sales.soldAt))
     .all();
+  // Ventes en plusieurs moyens : on joint leurs parts payées.
+  const mixedIds = saleRows.filter((s) => s.method === "mixed").map((s) => s.id);
+  if (mixedIds.length) {
+    const parts = db
+      .select({ saleId: salePayments.saleId, method: salePayments.method, amount: salePayments.amount })
+      .from(salePayments)
+      .where(inArray(salePayments.saleId, mixedIds))
+      .all();
+    for (const s of saleRows) if (s.method === "mixed") s.parts = parts.filter((p) => p.saleId === s.id).map(({ method, amount }) => ({ method, amount }));
+  }
 
   const itemRows: ItemRow[] = db
     .select({ label: saleItems.label, qty: saleItems.qty, unitPrice: saleItems.unitPrice, unitCost: saleItems.unitCost })

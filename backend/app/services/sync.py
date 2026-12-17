@@ -5,7 +5,8 @@ Règles (voir docs/architecture.md, section 4) :
 - un lot (batch_id) n'est jamais appliqué deux fois ;
 - chaque changement est appliqué dans un SAVEPOINT : une ligne invalide est refusée
   sans bloquer le reste du lot ;
-- ventes, lignes de vente, dépenses, paiements : insertion seulement (immuables) ;
+- ventes, lignes de vente, parts de paiement, dépenses, paiements : insertion seulement
+  (immuables) ;
 - autres tables : le dernier écrit gagne champ par champ, les conflits sont signalés ;
 - stock et dettes : valeurs recalculées par le serveur, jamais recopiées du téléphone ;
 - une boutique ne peut jamais référencer les données d'une autre boutique.
@@ -28,7 +29,7 @@ from app.services import subscriptions
 from app.services.debts import compute_debt_state, today_in_dakar
 
 TABLES: dict[str, Table] = {m.__tablename__: m.__table__ for m in SYNCED_MODELS}  # type: ignore[misc]
-IMMUTABLE = {"sales", "sale_items", "expenses", "payments"}
+IMMUTABLE = {"sales", "sale_items", "sale_payments", "expenses", "payments"}
 
 # Colonnes gérées uniquement par le serveur.
 SERVER_COLUMNS = {"id", "shop_id", "server_seq", "updated_at", "version", "device_id", "deleted_at"}

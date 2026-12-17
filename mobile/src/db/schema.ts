@@ -114,7 +114,8 @@ export const sales = sqliteTable(
     customerId: text("customer_id"),
     total: integer("total").notNull(),
     paymentMethod: text("payment_method", {
-      enum: ["cash", "wave", "orange_money", "credit"],
+      // « mixed » : plusieurs moyens, détail dans sale_payments (+ dette pour la part à crédit).
+      enum: ["cash", "wave", "orange_money", "credit", "mixed"],
     }).notNull(),
     soldAt: text("sold_at").notNull(),
     note: text("note"),
@@ -138,6 +139,18 @@ export const saleItems = sqliteTable(
     unitCost: integer("unit_cost").notNull().default(0),
   },
   (t) => [index("ix_sale_items_sale").on(t.saleId)],
+);
+
+/** Part payée d'une vente en plusieurs moyens (la part à crédit est une dette). Immuable. */
+export const salePayments = sqliteTable(
+  "sale_payments",
+  {
+    ...syncColumns,
+    saleId: text("sale_id").notNull(),
+    method: text("method", { enum: ["cash", "wave", "orange_money"] }).notNull(),
+    amount: integer("amount").notNull(),
+  },
+  (t) => [index("ix_sale_payments_sale").on(t.saleId)],
 );
 
 export const expenses = sqliteTable(
@@ -296,6 +309,7 @@ export const SYNCED_TABLES = {
   customers,
   sales,
   sale_items: saleItems,
+  sale_payments: salePayments,
   expenses,
   debts,
   payments,

@@ -60,6 +60,31 @@ async def test_receipt_pdf_for_a_credit_sale(client: httpx.AsyncClient) -> None:
     assert r.status_code == 200 and r.content.startswith(b"%PDF")
 
 
+async def test_receipt_pdf_for_a_sale_paid_with_several_methods(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer, sale = uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Fatou Diop"),
+            change(
+                "sales",
+                sale,
+                customer_id=str(customer),
+                total=100000,
+                payment_method="mixed",
+                sold_at=NOW,
+            ),
+            change("sale_payments", sale_id=str(sale), method="cash", amount=50000),
+            change("sale_payments", sale_id=str(sale), method="wave", amount=30000),
+            change("debts", customer_id=str(customer), sale_id=str(sale), amount_initial=20000),
+        ],
+    )
+    r = await client.get(f"/receipts/{sale}/pdf", params={"shop_id": str(shop)})
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
 async def test_receipt_of_another_shop_is_not_found(
     client: httpx.AsyncClient, anon_client: httpx.AsyncClient
 ) -> None:

@@ -13,10 +13,11 @@ import { db } from "@/db/client";
 import { saveLocal, saveManyLocal, type LocalWrite } from "@/db/local";
 import { customers, debts, payments } from "@/db/schema";
 import { allocatePayment, computeDebtState, todayIso } from "@/domain/debts";
+import { splitParts, splitState, type SplitAmounts } from "@/domain/split";
 import { newId, nowIso } from "@/lib/ids";
 import { deviceId } from "@/store/session";
 
-import { buildSale, type CartLine } from "./sales";
+import { buildSale, cartTotal, recordSale, type CartLine } from "./sales";
 
 export type PaymentMethodPaid = "cash" | "wave" | "orange_money";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
@@ -96,6 +97,70 @@ export function recordCreditSale(input: {
   saveManyLocal([...sale.writes, debt], (tx) => {
     sale.updateStock(tx);
     recomputeDebtLocal(tx, debtId);
+  });
+  return { saleId: sale.saleId, debtId };
+}
+
+/**
+ * Vente payée en plusieurs moyens (ex. 50 000 en espèces + 30 000 par Wave + 20 000 à crédit).
+ * La vente, ses parts payées et la dette de la part à crédit sont enregistrées ensemble,
+ * ou pas du tout. Une seule part = vente classique, enregistrée comme avant.
+ */
+export function recordSplitSale(input: {
+  shopId: string;
+  total: number;
+  amounts: SplitAmounts;
+  lines?: CartLine[];
+  customerId?: string | null;
+  dueDate?: string | null;
+}): { saleId: string; debtId: string | null } {
+  const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
+  const total = lines.length ? cartTotal(lines) : input.total;
+  const state = splitState(total, input.amounts);
+  if (!state.complete) throw new Error("La somme des parts doit être égale au total");
+  if (state.needsCustomer && !input.customerId) throw new Error("Client obligatoire pour la part à crédit");
+  const parts = splitParts(input.amounts);
+
+  if (parts.length === 1) {
+    const only = parts[0]!;
+    if (only.method === "credit") {
+      return recordCreditSale({ shopId: input.shopId, customerId: input.customerId!, amount: total, dueDate: input.dueDate ?? null, lines });
+    }
+    const saleId = recordSale({ shopId: input.shopId, total, method: only.method, lines, customerId: input.customerId ?? null });
+    return { saleId, debtId: null };
+  }
+
+  const sale = buildSale({ shopId: input.shopId, total, method: "mixed", lines, customerId: input.customerId ?? null });
+  const device = deviceId();
+  const writes: LocalWrite[] = [
+    ...sale.writes,
+    ...parts
+      .filter((p) => p.method !== "credit")
+      .map<LocalWrite>((p) => ({
+        table: "sale_payments",
+        row: { id: newId(), shopId: input.shopId, saleId: sale.saleId, method: p.method, amount: p.amount, deviceId: device },
+      })),
+  ];
+  const debtId = state.credit > 0 ? newId() : null;
+  if (debtId) {
+    writes.push({
+      table: "debts",
+      row: {
+        id: debtId,
+        shopId: input.shopId,
+        customerId: input.customerId!,
+        saleId: sale.saleId,
+        amountInitial: state.credit,
+        amountRemaining: state.credit,
+        dueDate: input.dueDate ?? null,
+        status: "open",
+        deviceId: device,
+      },
+    });
+  }
+  saveManyLocal(writes, (tx) => {
+    sale.updateStock(tx);
+    if (debtId) recomputeDebtLocal(tx, debtId);
   });
   return { saleId: sale.saleId, debtId };
 }

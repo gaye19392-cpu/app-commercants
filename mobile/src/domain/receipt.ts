@@ -20,11 +20,14 @@ export type ReceiptModel = {
   total: number;
   paid: number;
   remaining: number;
-  method: "cash" | "wave" | "orange_money" | "credit";
+  method: "cash" | "wave" | "orange_money" | "credit" | "mixed";
+  /** Vente en plusieurs moyens : chaque part (la part à crédit comprise). */
+  parts?: { method: "cash" | "wave" | "orange_money" | "credit"; amount: number }[];
   customerName: string | null;
   cancelled: boolean;
 };
 
+const METHOD_NAME = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
 const METHOD_LABEL = { cash: "en espèces", wave: "par Wave", orange_money: "par Orange Money", credit: "à crédit" } as const;
 
 export function formatReceiptNumber(n: number): string {
@@ -44,7 +47,8 @@ export function receiptLines(model: Pick<ReceiptModel, "lines" | "total">): Rece
 
 export function paymentLine(model: ReceiptModel): string {
   if (model.cancelled) return "VENTE ANNULÉE";
-  if (model.remaining === 0) return `Payé ${METHOD_LABEL[model.method === "credit" ? "cash" : model.method]}`;
+  if (model.remaining === 0 && model.method === "mixed") return "Payé en plusieurs moyens";
+  if (model.remaining === 0) return `Payé ${METHOD_LABEL[model.method === "credit" || model.method === "mixed" ? "cash" : model.method]}`;
   return `Vente ${METHOD_LABEL.credit}`;
 }
 
@@ -58,6 +62,7 @@ export function receiptText(m: ReceiptModel): string {
     receiptDate(m.date),
     ...lines,
     `Total : ${formatAmount(m.total)}`,
+    ...(m.method === "mixed" ? (m.parts ?? []).map((p) => `${METHOD_NAME[p.method]} : ${formatAmount(p.amount)}`) : []),
     ...(m.remaining > 0 ? [`Déjà payé : ${formatAmount(m.paid)}`, `Reste à payer : ${formatAmount(m.remaining)}`] : []),
     paymentLine(m),
     "Merci pour votre confiance !",
@@ -65,8 +70,6 @@ export function receiptText(m: ReceiptModel): string {
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
-
-const METHOD_NAME = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
 
 /**
  * HTML imprimé en PDF (format ticket A6), même allure que l'écran : montant en grand,
@@ -124,7 +127,11 @@ export function receiptHtml(m: ReceiptModel): string {
   <table>${rows}</table>
   <div class="cut"></div>
   <table><tr class="strong"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
-  <div class="method"><div class="label">Payé avec</div><b>${esc(METHOD_NAME[m.method])}</b></div>
+  <div class="method"><div class="label">Payé avec</div>${
+    m.method === "mixed"
+      ? `<table>${(m.parts ?? []).map((p) => `<tr><td>${esc(METHOD_NAME[p.method])}</td><td class="r"><b>${esc(formatAmount(p.amount))}</b></td></tr>`).join("")}</table>`
+      : `<b>${esc(METHOD_NAME[m.method])}</b>`
+  }</div>
   <p class="thanks">Merci pour votre confiance !</p>
 </div></body></html>`;
 }

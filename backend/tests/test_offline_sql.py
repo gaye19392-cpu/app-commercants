@@ -77,3 +77,14 @@ def test_profile_cash_migration_file_is_up_to_date() -> None:
         command.upgrade(cfg, "0006:0007", sql=True)
     path = SQL_FILE.parent / "migration_0007_profil_caisse.sql"
     assert path.read_text(encoding="utf-8") == buffer.getvalue()
+
+
+def test_split_payment_migration_file_is_up_to_date() -> None:
+    os.environ.setdefault("DATABASE_URL", "postgresql://postgres@localhost:5432/offline")
+    os.environ.setdefault("SUPABASE_URL", "http://localhost:54321")
+    buffer = io.StringIO()
+    cfg = Config("alembic.ini", stdout=buffer)
+    with contextlib.redirect_stdout(buffer):
+        command.upgrade(cfg, "0007:0008", sql=True)
+    path = SQL_FILE.parent / "migration_0008_paiement_multiple.sql"
+    assert path.read_text(encoding="utf-8") == buffer.getvalue()

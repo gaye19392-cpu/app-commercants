@@ -46,6 +46,7 @@ class PaymentMethod(StrEnum):
     WAVE = "wave"
     ORANGE_MONEY = "orange_money"
     CREDIT = "credit"  # vente à crédit : crée une dette
+    MIXED = "mixed"  # plusieurs moyens : détail dans sale_payments (+ dette pour la part à crédit)
 
 
 class Wallet(StrEnum):

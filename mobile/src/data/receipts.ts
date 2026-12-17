@@ -5,7 +5,7 @@ import { useMemo } from "react";
 
 import { db } from "@/db/client";
 import { saveLocal } from "@/db/local";
-import { customers, debts, receipts, saleItems, sales, shops } from "@/db/schema";
+import { customers, debts, receipts, saleItems, salePayments, sales, shops } from "@/db/schema";
 import { formatReceiptNumber, type ReceiptModel } from "@/domain/receipt";
 import { newId } from "@/lib/ids";
 import { deviceId } from "@/store/session";
@@ -34,6 +34,7 @@ export function useReceipt(saleId: string): ReceiptModel | null {
   const shop = useLiveQuery(db.select().from(shops), []).data[0];
   const debt = useLiveQuery(db.select().from(debts).where(eq(debts.saleId, saleId)), [saleId]).data[0];
   const customer = useLiveQuery(db.select().from(customers).where(eq(customers.id, sale?.customerId ?? "")), [sale?.customerId]).data[0];
+  const parts = useLiveQuery(db.select().from(salePayments).where(eq(salePayments.saleId, saleId)), [saleId]).data;
   const reversal = useLiveQuery(db.select({ id: sales.id }).from(sales).where(and(eq(sales.reversesId, saleId))), [saleId]).data[0];
   return useMemo(() => {
     if (!sale || !shop || !receipt) return null;
@@ -52,10 +53,21 @@ export function useReceipt(saleId: string): ReceiptModel | null {
       paid: sale.total - remaining,
       remaining,
       method: sale.paymentMethod,
+      parts: sale.paymentMethod === "mixed" ? mixedParts(sale.total, parts) : undefined,
       customerName: customer?.name ?? null,
       cancelled: Boolean(reversal),
     };
-  }, [sale, shop, receipt, debt, customer, lines, reversal]);
+  }, [sale, shop, receipt, debt, customer, lines, reversal, parts]);
+}
+
+/** Parts d'une vente en plusieurs moyens, dans l'ordre espèces, Wave, Orange Money, puis crédit. */
+function mixedParts(total: number, rows: { method: "cash" | "wave" | "orange_money"; amount: number }[]) {
+  const order = ["cash", "wave", "orange_money"] as const;
+  const paid = order
+    .map((method) => ({ method, amount: rows.filter((r) => r.method === method).reduce((a, r) => a + r.amount, 0) }))
+    .filter((p) => p.amount > 0);
+  const credit = total - paid.reduce((a, p) => a + p.amount, 0);
+  return credit > 0 ? [...paid, { method: "credit" as const, amount: credit }] : paid;
 }
 
 export function customerPhoneOfSale(saleId: string): string | null {

@@ -510,3 +510,53 @@ async def test_expense_cash_method_is_kept_and_checked(client: httpx.AsyncClient
     assert [r["id"] for r in result["rejected"]] == [str(bad)]
     assert (await row(client, shop, "expenses", wave))["method"] == "wave"
     assert (await row(client, shop, "expenses", legacy))["method"] is None
+
+
+async def test_sale_paid_with_several_methods(client: httpx.AsyncClient) -> None:
+    """100 000 F : 50 000 en espèces, 30 000 par Wave, 20 000 à crédit (dette du client)."""
+    shop = await onboard(client)
+    customer, sale, debt = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Fatou Diop"),
+            change(
+                "sales",
+                sale,
+                customer_id=str(customer),
+                total=100000,
+                payment_method="mixed",
+                sold_at=NOW,
+            ),
+            change("sale_payments", sale_id=str(sale), method="cash", amount=50000),
+            change("sale_payments", sale_id=str(sale), method="wave", amount=30000),
+            change(
+                "debts", debt, customer_id=str(customer), sale_id=str(sale), amount_initial=20000
+            ),
+        ],
+    )
+    assert len(result["accepted"]) == 5 and result["rejected"] == []
+    rows = await pull_all(client, shop)
+    parts = sorted(r["data"]["amount"] for r in rows if r["table"] == "sale_payments")
+    assert parts == [30000, 50000]
+    assert (await row(client, shop, "debts", debt))["amount_remaining"] == 20000
+
+
+async def test_sale_payment_parts_are_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    sale = uuid.uuid4()
+    await push(
+        client, shop, [change("sales", sale, total=5000, payment_method="mixed", sold_at=NOW)]
+    )
+    result = await push(
+        client,
+        shop,
+        [
+            # « Crédit » n'est pas une part payée : c'est une dette.
+            change("sale_payments", sale_id=str(sale), method="credit", amount=1000),
+            change("sale_payments", sale_id=str(sale), method="cash", amount=0),
+        ],
+    )
+    assert {r["code"] for r in result["rejected"]} == {"invalid_data"}
+    assert len(result["rejected"]) == 2

@@ -65,7 +65,7 @@ def test_sales_are_immutable(conn: psycopg.Connection, shop: uuid.UUID) -> None:
         conn.execute("UPDATE sales SET total = 1 WHERE id = %s", (sale_id,))
 
 
-@pytest.mark.parametrize("table", ["sale_items", "expenses", "payments"])
+@pytest.mark.parametrize("table", ["sale_items", "sale_payments", "expenses", "payments"])
 def test_other_financial_tables_are_immutable(conn: psycopg.Connection, table: str) -> None:
     triggers = conn.execute(
         "SELECT tgname FROM pg_trigger WHERE tgrelid = %s::regclass AND NOT tgisinternal",

@@ -241,7 +241,8 @@
     "wave": "Wave",
     "orange_money": "Orange Money",
     "credit": "Bor",
-    "cash_lower": "xaalis ci loxo"
+    "cash_lower": "xaalis ci loxo",
+    "mixed": "Ay pexe yu bari"
   },
   "sale": {
     "title": "Njaay bu bees",
@@ -1013,5 +1014,21 @@
     "name_required": "Joxal bitik bi tur.",
     "logo_error": "Nataal bi dafa diis walla mënul a jàng. Jéemaatal ak beneen.",
     "speech": "Mbirum bitik bi. Yokkal sa logo, sa adrees ak say xibaar : dinañu feeñ ci reçu yi ak rapoor yi."
+  },
+  "split": {
+    "open": "Fey ak ay pexe yu bari",
+    "title": "Ay pexe yu bari",
+    "speech": "Bindal li pexe bu nekk di fey. Misaal benn wàll ci xaalis ci loxo, benn wàll ci Wave, li des ci bor.",
+    "speech_customer": "Tànnal kiliyaan bi di fey wàll bu bor bi.",
+    "total": "Lépp ci njaay mi",
+    "left": "Li des ngir séddale : {{amount}}",
+    "too_much": "Dafa ëpp : {{amount}}",
+    "all_set": "Lépp séddaloo na",
+    "rest_here": "Li des fii",
+    "clear": "Far",
+    "next": "Jàll",
+    "save": "Denc njaay mi",
+    "credit_part": "Wàll bu bor : {{amount}}",
+    "customer": "Kiliyaan"
   }
 }

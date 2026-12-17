@@ -1,5 +1,5 @@
-import { router } from "expo-router";
-import { ReceiptText, ShoppingBasket } from "lucide-react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Layers, ReceiptText, ShoppingBasket } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 
@@ -23,6 +23,7 @@ import { cancelSale, cartTotal, recordSale, type CartLine, type PaymentMethod } 
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
+import { useLastSale } from "@/store/lastSale";
 import { useSession } from "@/store/session";
 
 type Mode = "amount" | "product";
@@ -65,6 +66,28 @@ export default function NewSaleScreen() {
     }
     setMethod(m);
   };
+
+  // Retour de l'écran « Plusieurs moyens » : la vente est enregistrée, on vide le panier.
+  useFocusEffect(
+    useCallback(() => {
+      const id = useLastSale.getState().take();
+      if (!id) return;
+      setLastSale(id);
+      setMessage(t("sale.saved"));
+      setDigits("");
+      setCart({});
+    }, [t]),
+  );
+
+  const openSplit = () =>
+    router.push({
+      pathname: "/sale/split",
+      params: mode === "amount" ? { total: String(amount) } : { lines: JSON.stringify(lines) },
+    });
+  const canSplit = mode === "amount" ? amount > 0 : cartCount > 0;
+  const splitButton = (
+    <Button testID="sale-split" variant="ghost" size="md" icon={Layers} label={t("split.open")} disabled={!canSplit} onPress={openSplit} />
+  );
 
   const save = () => {
     const id = mode === "amount" ? recordSale({ shopId, total: amount, method }) : recordSale({ shopId, total: 0, method, lines });
@@ -137,6 +160,7 @@ export default function NewSaleScreen() {
         <>
           <AmountCard testID="sale-amount" label={label.primary} secondary={label.secondary} amount={amount} />
           <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
+          {splitButton}
           {banner}
           <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
         </>
@@ -144,6 +168,7 @@ export default function NewSaleScreen() {
         <>
           <SearchBar value={search} onChange={setSearch} placeholder={t("sale.search")} />
           <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
+          {splitButton}
           {banner}
           {products.length === 0 && !search ? (
             <EmptyState icon={ShoppingBasket} title={t("sale.no_products_title")} text={t("sale.no_products_text")} />

@@ -241,7 +241,8 @@
     "wave": "Wave",
     "orange_money": "Orange Money",
     "credit": "Crédit",
-    "cash_lower": "espèces"
+    "cash_lower": "espèces",
+    "mixed": "Plusieurs moyens"
   },
   "sale": {
     "title": "Nouvelle vente",
@@ -1013,5 +1014,21 @@
     "name_required": "Donnez un nom à votre boutique.",
     "logo_error": "Image trop lourde ou illisible. Essayez une autre image.",
     "speech": "Profil de la boutique. Ajoutez votre logo, votre adresse et vos informations : elles apparaissent sur les reçus et les rapports."
+  },
+  "split": {
+    "open": "Payer avec plusieurs moyens",
+    "title": "Plusieurs moyens",
+    "speech": "Tapez la part de chaque moyen de paiement. Par exemple une partie en espèces, une partie par Wave, le reste à crédit.",
+    "speech_customer": "Choisissez le client qui paiera la part à crédit.",
+    "total": "Total de la vente",
+    "left": "Reste à répartir : {{amount}}",
+    "too_much": "Trop : {{amount}} en plus",
+    "all_set": "Tout est réparti",
+    "rest_here": "Le reste ici",
+    "clear": "Effacer",
+    "next": "Continuer",
+    "save": "Enregistrer la vente",
+    "credit_part": "Part à crédit : {{amount}}",
+    "customer": "Client"
   }
 }

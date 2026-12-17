@@ -11,6 +11,7 @@ SyncedTable = Literal[
     "customers",
     "sales",
     "sale_items",
+    "sale_payments",
     "expenses",
     "debts",
     "payments",

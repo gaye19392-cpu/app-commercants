@@ -14,7 +14,7 @@ from typing import Literal
 from sqlalchemy import Table, and_, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Debt, Expense, Sale, SaleItem
+from app.models import Debt, Expense, Sale, SaleItem, SalePayment
 from app.services.debts import DAKAR
 
 Period = Literal["day", "week", "month"]
@@ -76,6 +76,21 @@ async def summary(
             .group_by(sales.c.payment_method)
         )
     }
+    # Ventes en plusieurs moyens : chaque part va dans son moyen, le reste est à crédit.
+    mixed_total = by_method.pop("mixed", 0)
+    if mixed_total:
+        parts = SalePayment.__table__
+        paid_parts = 0
+        for method, total in await session.execute(
+            select(parts.c.method, func.sum(parts.c.amount))
+            .join(sales, sales.c.id == parts.c.sale_id)
+            .where(in_period_sales, sales.c.payment_method == "mixed")
+            .group_by(parts.c.method)
+        ):
+            by_method[method] = by_method.get(method, 0) + int(total)
+            paid_parts += int(total)
+        if mixed_total > paid_parts:
+            by_method["credit"] = by_method.get("credit", 0) + mixed_total - paid_parts
     wallets = {
         wallet: int(total)
         for wallet, total in await session.execute(

@@ -1,9 +1,10 @@
 /** Logos connus des commerçants : moyens de paiement (espèces, Wave, Orange Money, crédit) et
  *  partage (WhatsApp, SMS). */
+import { Layers } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Image } from "react-native";
 
-import type { PaymentMethod } from "@/data/sales";
+import type { PaymentMethod, SaleMethod } from "@/data/sales";
 import { useTheme } from "@/theme";
 
 const LOGOS = {
@@ -39,8 +40,15 @@ export function BrandIcon({ brand, size = 24 }: { brand: Brand; size?: number })
 }
 
 /** Icône d'un moyen de paiement : espèces, Wave, Orange Money ou crédit. */
-export function PaymentIcon({ method, size = 24 }: { method: PaymentMethod; size?: number }): ReactNode {
+export function PaymentIcon({ method, size = 24 }: { method: SaleMethod; size?: number }): ReactNode {
+  if (method === "mixed") return <MixedIcon size={size} />;
   return <BrandIcon brand={method} size={size} />;
+}
+
+/** Vente payée en plusieurs moyens (espèces + Wave + crédit…). */
+function MixedIcon({ size }: { size: number }) {
+  const theme = useTheme();
+  return <Layers size={size * 0.8} color={theme.colors.primary} strokeWidth={2.2} />;
 }
 
 /** Moyens de paiement montrés par leur seul logo (le libellé reste lu par le lecteur d'écran). */

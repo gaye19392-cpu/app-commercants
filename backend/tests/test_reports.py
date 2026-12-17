@@ -69,6 +69,43 @@ async def test_profit_of_the_day_matches_the_mockup(client: httpx.AsyncClient) -
     assert body["sales_by_method"] == {"cash": 25000, "wave": 17000}
 
 
+async def test_sale_with_several_methods_is_split_by_method(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    customer, mixed, cancelled = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("customers", customer, name="Fatou Diop"),
+            change("sales", total=10000, payment_method="cash", sold_at=at(TODAY, 8)),
+            change(
+                "sales",
+                mixed,
+                customer_id=str(customer),
+                total=100000,
+                payment_method="mixed",
+                sold_at=at(TODAY, 9),
+            ),
+            change("sale_payments", sale_id=str(mixed), method="cash", amount=50000),
+            change("sale_payments", sale_id=str(mixed), method="wave", amount=30000),
+            change("debts", customer_id=str(customer), sale_id=str(mixed), amount_initial=20000),
+            # Vente en plusieurs moyens annulée : ne compte pas.
+            change("sales", cancelled, total=7000, payment_method="mixed", sold_at=at(TODAY, 10)),
+            change("sale_payments", sale_id=str(cancelled), method="wave", amount=7000),
+            change(
+                "sales",
+                total=7000,
+                payment_method="mixed",
+                sold_at=at(TODAY, 11),
+                reverses_id=str(cancelled),
+            ),
+        ],
+    )
+    body = (await client.get("/reports/summary", params={"shop_id": str(shop)})).json()
+    assert body["sales_total"] == 110000
+    assert body["sales_by_method"] == {"cash": 60000, "wave": 30000, "credit": 20000}
+
+
 async def test_cancelled_sale_does_not_count(client: httpx.AsyncClient) -> None:
     shop = await onboard(client)
     sale = uuid.uuid4()

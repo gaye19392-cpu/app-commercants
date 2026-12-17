@@ -15,6 +15,13 @@
       "when": 1796555776833,
       "tag": "0001_profil_caisse",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1797548578072,
+      "tag": "0002_paiement_multiple",
+      "breakpoints": true
     }
   ]
 }
