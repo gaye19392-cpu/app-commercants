@@ -23,8 +23,8 @@ type Props = {
 };
 
 const PALETTE: Record<Variant, { bg: keyof Colors | null; fg: keyof Colors; border?: keyof Colors }> = {
-  // Bouton principal : pilule noire, comme sur les applications de paiement récentes.
-  primary: { bg: "ink", fg: "onInk" },
+  // Bouton principal : pilule verte, la couleur de l'application.
+  primary: { bg: "primary", fg: "onPrimary" },
   brand: { bg: "primary", fg: "onPrimary" },
   secondary: { bg: "surface", fg: "text", border: "border" },
   soft: { bg: "primarySoft", fg: "primary" },

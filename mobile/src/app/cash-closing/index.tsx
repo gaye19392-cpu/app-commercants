@@ -202,9 +202,9 @@ function CountFlow({ shopId, recountId, onDone }: { shopId: string; recountId: s
       />
 
       {mode === "bills" ? (
-        <View style={[styles.billsTotal, { backgroundColor: theme.colors.ink }]}>
-          <AppText variant="bodyMd" color="onInk" style={{ flex: 1 }}>{t("closing.counted")}</AppText>
-          <AppText testID="bills-total" variant="bodyLg" color="onInk" style={styles.bold}>{formatAmount(counted)}</AppText>
+        <View style={[styles.billsTotal, { backgroundColor: theme.colors.primary }]}>
+          <AppText variant="bodyMd" color="onPrimary" style={{ flex: 1 }}>{t("closing.counted")}</AppText>
+          <AppText testID="bills-total" variant="bodyLg" color="onPrimary" style={styles.bold}>{formatAmount(counted)}</AppText>
         </View>
       ) : null}
       {mode === "bills" ? (

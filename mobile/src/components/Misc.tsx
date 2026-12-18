@@ -115,10 +115,10 @@ export function Segmented<T extends string>({
               styles.segment,
               // Au-delà de 3 choix, chaque onglet prend la largeur de son mot : « Semaine » n'est plus coupé.
               options.length > 3 && styles.segmentFit,
-              { borderRadius: theme.radius.full, backgroundColor: active ? theme.colors.ink : "transparent" },
+              { borderRadius: theme.radius.full, backgroundColor: active ? theme.colors.primary : "transparent" },
             ]}
           >
-            <AppText variant="bodySm" color={active ? "onInk" : "textSecondary"} numberOfLines={1} style={{ fontFamily: "Inter_600SemiBold" }}>
+            <AppText variant="bodySm" color={active ? "onPrimary" : "textSecondary"} numberOfLines={1} style={{ fontFamily: "Inter_600SemiBold" }}>
               {o.label}
             </AppText>
           </Pressable>
@@ -212,9 +212,9 @@ export function FilterPills<T extends string>({ value, options, onChange }: {
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             onPress={() => onChange(o.value)}
-            style={[styles.pill, { backgroundColor: active ? theme.colors.ink : theme.colors.surface }]}
+            style={[styles.pill, { backgroundColor: active ? theme.colors.primary : theme.colors.surface }]}
           >
-            <AppText variant="bodySm" color={active ? "onInk" : "text"} style={{ fontFamily: "Inter_600SemiBold" }}>
+            <AppText variant="bodySm" color={active ? "onPrimary" : "text"} style={{ fontFamily: "Inter_600SemiBold" }}>
               {o.count === undefined ? o.label : `${o.label} · ${o.count}`}
             </AppText>
           </Pressable>

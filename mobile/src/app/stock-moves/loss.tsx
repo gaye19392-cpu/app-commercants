@@ -142,16 +142,16 @@ function LossForm({ product, onChange }: { product: Product; onChange: () => voi
                 style={({ pressed }) => [
                   styles.reason,
                   {
-                    backgroundColor: active ? theme.colors.ink : theme.colors.surface,
+                    backgroundColor: active ? theme.colors.primary : theme.colors.surface,
                     opacity: pressed ? 0.85 : 1,
                     ...(active ? {} : theme.shadow("sm")),
                   },
                 ]}
               >
                 <View style={[styles.reasonIcon, { backgroundColor: active ? "rgba(255,255,255,0.14)" : theme.colors.surfaceMuted }]}>
-                  <Icon size={20} color={active ? theme.colors.onInk : theme.colors.text} />
+                  <Icon size={20} color={active ? theme.colors.onPrimary : theme.colors.text} />
                 </View>
-                <AppText variant="bodySm" color={active ? "onInk" : "text"} style={styles.semi} numberOfLines={2}>
+                <AppText variant="bodySm" color={active ? "onPrimary" : "text"} style={styles.semi} numberOfLines={2}>
                   {t(`stock_moves.reason_${r}`)}
                 </AppText>
               </Pressable>

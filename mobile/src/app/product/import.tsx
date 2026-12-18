@@ -122,12 +122,12 @@ function Intro({ shopId }: { shopId: string }) {
 
   return (
     <>
-      <View style={[styles.hero, { backgroundColor: theme.colors.ink }]}>
-        <View style={[styles.heroIcon, { backgroundColor: theme.colors.primary }]}>
+      <View style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
+        <View style={[styles.heroIcon, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
           <FileSpreadsheet size={26} color={theme.colors.onPrimary} />
         </View>
-        <AppText variant="h2" color="onInk">{t("product_import.hero_title")}</AppText>
-        <AppText variant="bodySm" color="onInk" style={{ opacity: 0.75 }}>{t("product_import.hero_text")}</AppText>
+        <AppText variant="h2" color="onPrimary">{t("product_import.hero_title")}</AppText>
+        <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.75 }}>{t("product_import.hero_text")}</AppText>
       </View>
 
       <Card>

@@ -173,9 +173,9 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
           accessibilityRole="button"
           accessibilityLabel={t("product.barcode_scan")}
           onPress={() => router.push({ pathname: "/scan", params: { mode: "assign" } })}
-          style={({ pressed }) => [styles.scanBtn, { backgroundColor: theme.colors.ink, opacity: pressed ? 0.8 : 1 }]}
+          style={({ pressed }) => [styles.scanBtn, { backgroundColor: theme.colors.primary, opacity: pressed ? 0.8 : 1 }]}
         >
-          <ScanBarcode size={22} color={theme.colors.onInk} />
+          <ScanBarcode size={22} color={theme.colors.onPrimary} />
         </Pressable>
       </View>
       {owner ? (
@@ -337,10 +337,10 @@ function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; labe
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.photoBtn, { backgroundColor: theme.colors.ink, opacity: pressed ? 0.8 : 1 }]}
+      style={({ pressed }) => [styles.photoBtn, { backgroundColor: theme.colors.primary, opacity: pressed ? 0.8 : 1 }]}
     >
-      <Icon size={18} color={theme.colors.onInk} />
-      <AppText variant="caption" color="onInk" style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
+      <Icon size={18} color={theme.colors.onPrimary} />
+      <AppText variant="caption" color="onPrimary" style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
     </Pressable>
   );
 }

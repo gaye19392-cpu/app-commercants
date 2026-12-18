@@ -107,19 +107,19 @@ function HomeContent() {
 
   const closing = closingDue ? (
     <Pressable accessibilityRole="button" onPress={() => router.push("/cash-closing")} testID="home-closing">
-      <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.ink }]}>
-        <View style={[styles.iconCircle, { backgroundColor: theme.colors.primary }]}>
+      <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.primary }]}>
+        <View style={[styles.iconCircle, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
           <Vault size={18} color={WHITE} />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="bodyMd" color="onInk" style={styles.semi}>
+          <AppText variant="bodyMd" color="onPrimary" style={styles.semi}>
             {t("closing.home_reminder")}
           </AppText>
-          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.75 }}>
+          <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.75 }}>
             {t("closing.home_reminder_hint")}
           </AppText>
         </View>
-        <ChevronRight size={18} color={theme.colors.onInk} />
+        <ChevronRight size={18} color={theme.colors.onPrimary} />
       </View>
     </Pressable>
   ) : null;

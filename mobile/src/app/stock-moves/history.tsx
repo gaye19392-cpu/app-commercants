@@ -56,11 +56,11 @@ export default function StockHistoryScreen() {
       </View>
 
       {/* Pertes du mois : total au prix d'achat, puis détail par motif. */}
-      <View testID="history-losses" style={[styles.hero, { backgroundColor: theme.colors.ink }]}>
-        <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>{t("stock_moves.hist_losses")}</AppText>
-        <AppText variant="amountLg" color="onInk" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(losses.value)}</AppText>
+      <View testID="history-losses" style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
+        <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.7 }}>{t("stock_moves.hist_losses")}</AppText>
+        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(losses.value)}</AppText>
         {losses.byReason.length === 0 ? (
-          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>{t("stock_moves.hist_losses_none")}</AppText>
+          <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.7 }}>{t("stock_moves.hist_losses_none")}</AppText>
         ) : (
           <View style={{ gap: 10, marginTop: 4 }}>
             {losses.byReason.map((r) => {
@@ -68,9 +68,9 @@ export default function StockHistoryScreen() {
               return (
                 <View key={r.reason} testID={`loss-reason-${r.reason}`} style={{ gap: 4 }}>
                   <View style={styles.reasonRow}>
-                    <Icon size={16} color={theme.colors.onInk} />
-                    <AppText variant="bodySm" color="onInk" style={{ flex: 1 }} numberOfLines={1}>{t(`stock_moves.reason_${r.reason}`)}</AppText>
-                    <AppText variant="bodySm" color="onInk" style={styles.semi}>
+                    <Icon size={16} color={theme.colors.onPrimary} />
+                    <AppText variant="bodySm" color="onPrimary" style={{ flex: 1 }} numberOfLines={1}>{t(`stock_moves.reason_${r.reason}`)}</AppText>
+                    <AppText variant="bodySm" color="onPrimary" style={styles.semi}>
                       {t("stock_moves.hist_reason_line", { qty: r.qty, amount: formatAmount(r.value) })}
                     </AppText>
                   </View>
@@ -80,7 +80,7 @@ export default function StockHistoryScreen() {
                 </View>
               );
             })}
-            <AppText variant="caption" color="onInk" style={{ opacity: 0.6 }}>{t("stock_moves.hist_losses_hint")}</AppText>
+            <AppText variant="caption" color="onPrimary" style={{ opacity: 0.6 }}>{t("stock_moves.hist_losses_hint")}</AppText>
           </View>
         )}
       </View>

@@ -114,12 +114,12 @@ export default function InventoryScreen() {
       }
     >
       {/* Avancement et écarts, mis à jour à chaque chiffre tapé. */}
-      <View testID="inventory-summary" style={[styles.hero, { backgroundColor: theme.colors.ink }]}>
+      <View testID="inventory-summary" style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
         <View style={styles.heroTop}>
-          <AppText variant="h2" color="onInk">{t("stock_moves.inv_progress", { counted: result.counted, total: products.length })}</AppText>
-          {result.exact ? <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>{t("stock_moves.inv_exact", { count: result.exact })}</AppText> : null}
+          <AppText variant="h2" color="onPrimary">{t("stock_moves.inv_progress", { counted: result.counted, total: products.length })}</AppText>
+          {result.exact ? <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.7 }}>{t("stock_moves.inv_exact", { count: result.exact })}</AppText> : null}
         </View>
-        <ProgressBar value={products.length ? result.counted / products.length : 0} />
+        <ProgressBar value={products.length ? result.counted / products.length : 0} color="onPrimary" />
         <View style={styles.heroPills}>
           {result.missingQty ? (
             <View style={[styles.pill, { backgroundColor: theme.colors.danger }]}>

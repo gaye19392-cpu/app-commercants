@@ -119,22 +119,22 @@ export default function MoreScreen() {
           gap: 14,
           padding: 16,
           borderRadius: theme.radius.lg,
-          backgroundColor: theme.colors.ink,
+          backgroundColor: theme.colors.primary,
           opacity: pressed ? 0.9 : 1,
         })}
       >
-        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }}>
+        <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "rgba(255,255,255,0.18)", alignItems: "center", justifyContent: "center" }}>
           <Crown size={22} color="#FFFFFF" />
         </View>
         <View style={{ flex: 1 }}>
-          <AppText variant="bodyLg" color="onInk" style={{ fontFamily: "Inter_700Bold" }}>
+          <AppText variant="bodyLg" color="onPrimary" style={{ fontFamily: "Inter_700Bold" }}>
             {t("more.subscription")}
           </AppText>
-          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>
+          <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.7 }}>
             {premium ? t("subscription.premium") : t("subscription.free")}
           </AppText>
         </View>
-        <ChevronRight size={20} color={theme.colors.onInk} />
+        <ChevronRight size={20} color={theme.colors.onPrimary} />
       </Pressable>
 
       <Group title={t("more.my_business")}>

@@ -166,9 +166,9 @@ export default function ScanScreen() {
         </View>
       ) : null}
       {result?.kind === "unknown" ? (
-        <View testID="scan-unknown" style={[styles.unknown, { backgroundColor: theme.colors.ink }]}>
-          <AppText variant="bodyMd" color="onInk" style={{ fontFamily: "Inter_600SemiBold" }}>{t("scan.unknown_title")}</AppText>
-          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.8 }}>{t("scan.unknown_text", { code: result.code })}</AppText>
+        <View testID="scan-unknown" style={[styles.unknown, { backgroundColor: theme.colors.primary }]}>
+          <AppText variant="bodyMd" color="onPrimary" style={{ fontFamily: "Inter_600SemiBold" }}>{t("scan.unknown_title")}</AppText>
+          <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.8 }}>{t("scan.unknown_text", { code: result.code })}</AppText>
           <View style={{ flexDirection: "row", gap: 8, marginTop: 6 }}>
             <View style={{ flex: 1.5 }}>
               <Button testID="scan-create" size="md" label={t("scan.create")} onPress={() => createProduct(result.code)} />
