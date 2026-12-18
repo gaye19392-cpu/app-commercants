@@ -1334,5 +1334,8 @@
     "open": "Scanner benn code-barres",
     "short": "Scanner",
     "manual_placeholder": "Numero yi ci suufu barre yi"
+  },
+  "onboarding": {
+    "step": "Pas {{n}} ci {{total}}"
   }
 }

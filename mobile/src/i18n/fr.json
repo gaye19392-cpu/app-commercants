@@ -1334,5 +1334,8 @@
     "open": "Scanner un code-barres",
     "short": "Scanner",
     "manual_placeholder": "Chiffres sous les barres"
+  },
+  "onboarding": {
+    "step": "Étape {{n}} sur {{total}}"
   }
 }

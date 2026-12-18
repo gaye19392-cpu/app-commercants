@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, View } from "react-native";
 
-import { AppText, Button, Screen } from "@/components";
+import { AppText, Button, OnboardingFrame } from "@/components";
 import { useTranslation } from "@/i18n";
 import { useSettings } from "@/store/settings";
 import { useTheme } from "@/theme";
@@ -27,12 +27,13 @@ export default function TutorialScreen() {
   const title = t(`tutorial.${page.key}_title`);
   const text = t(`tutorial.${page.key}_text`);
   return (
-    <Screen
+    <OnboardingFrame
+      step={5}
       title={t("tutorial.title")}
-      subtitle={
-        <Pressable accessibilityRole="button" onPress={finish} hitSlop={8}>
-          <AppText variant="caption" color="textSecondary">
-            {t("tutorial.skip")} →
+      action={
+        <Pressable accessibilityRole="button" onPress={finish} hitSlop={8} testID="tutorial-skip" style={{ paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, backgroundColor: "rgba(255,255,255,0.18)" }}>
+          <AppText variant="caption" style={{ color: "#FFFFFF", fontFamily: "Inter_600SemiBold" }}>
+            {t("common.skip")} →
           </AppText>
         </Pressable>
       }
@@ -66,6 +67,6 @@ export default function TutorialScreen() {
           />
         ))}
       </View>
-    </Screen>
+    </OnboardingFrame>
   );
 }

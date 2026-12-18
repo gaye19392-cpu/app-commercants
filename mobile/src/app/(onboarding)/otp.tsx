@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useState } from "react";
 import { Pressable, View } from "react-native";
 
-import { AppText, Button, CodeBoxes, ErrorText, NumPad, Screen } from "@/components";
+import { AppText, Button, CodeBoxes, ErrorText, NumPad, OnboardingFrame } from "@/components";
 import { authErrorDetail, authErrorKey } from "@/auth/errors";
 import { sendPhoneCode, verifyPhoneCode } from "@/auth/providers";
 import { useTranslation } from "@/i18n";
@@ -52,7 +52,8 @@ export default function OtpScreen() {
   const time = `0:${String(wait).padStart(2, "0")}`;
 
   return (
-    <Screen
+    <OnboardingFrame
+      step={2}
       title={t("otp.title")}
       back
       speech={`${t("otp.heading")}. ${t("otp.sent_to", { phone: display })}. ${t("otp.hint")}`}
@@ -99,6 +100,6 @@ export default function OtpScreen() {
           });
         }}
       />
-    </Screen>
+    </OnboardingFrame>
   );
 }

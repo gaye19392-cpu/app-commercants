@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useEffect, useState } from "react";
 import { View } from "react-native";
 
-import { AppText, ErrorText, ListRow, PinPad, Screen } from "@/components";
+import { AppText, ErrorText, ListRow, PinPad, OnboardingFrame } from "@/components";
 import { biometricsAvailable } from "@/auth/biometrics";
 import { PIN_LENGTH, setPin } from "@/auth/pin";
 import { useTranslation } from "@/i18n";
@@ -49,7 +49,8 @@ export default function PinScreen() {
 
   const confirming = first !== null;
   return (
-    <Screen
+    <OnboardingFrame
+      step={3}
       title={confirming ? t("pin.confirm_title") : t("pin.title")}
       speech={confirming ? t("pin.confirm_subtitle") : `${t("pin.create_heading")}. ${t("pin.create_subtitle")}`}
     >
@@ -73,6 +74,6 @@ export default function PinScreen() {
       {canBio ? (
         <ListRow label={t("pin.biometrics")} toggle={{ value: biometrics, onChange: setBiometrics }} />
       ) : null}
-    </Screen>
+    </OnboardingFrame>
   );
 }

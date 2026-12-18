@@ -2,7 +2,7 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, ErrorText, NumPad, Screen } from "@/components";
+import { AppText, Button, ErrorText, NumPad, OnboardingFrame } from "@/components";
 import { authErrorKey } from "@/auth/errors";
 import { sendPhoneCode } from "@/auth/providers";
 import { useTranslation } from "@/i18n";
@@ -33,7 +33,8 @@ export default function PhoneScreen() {
   };
 
   return (
-    <Screen
+    <OnboardingFrame
+      step={2}
       title={t("phone.title")}
       back
       speech={`${t("phone.heading")}. ${t("phone.subtitle")}`}
@@ -75,7 +76,7 @@ export default function PhoneScreen() {
           setDigits((d) => (key === "back" ? d.slice(0, -1) : (d + key).slice(0, 9)));
         }}
       />
-    </Screen>
+    </OnboardingFrame>
   );
 }
 

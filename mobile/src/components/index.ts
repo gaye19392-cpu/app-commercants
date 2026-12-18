@@ -33,3 +33,4 @@ export { ProductVisual, productInitials } from "./ProductVisual";
 export { MOVEMENT_ICON, MovementLine, REASON_ICON, signedQty } from "./StockMoves";
 export { Tap } from "./Tap";
 export { useCountUp } from "./CountUp";
+export { ONBOARDING_STEPS, OnboardingFrame } from "./OnboardingFrame";

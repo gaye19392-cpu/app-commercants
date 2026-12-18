@@ -1,8 +1,7 @@
 import { Check } from "lucide-react-native";
 import { useState } from "react";
-import { View } from "react-native";
 
-import { AppText, Button, ErrorText, Notice, Screen, SelectField, TextField } from "@/components";
+import { AppText, Button, ErrorText, Notice, OnboardingFrame, SelectField, TextField } from "@/components";
 import type { ActivityType } from "@/api";
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -42,19 +41,12 @@ export default function ShopScreen() {
   const activityLabel = bi("shop.activity");
   const zoneLabel = bi("shop.zone");
   return (
-    <Screen
+    <OnboardingFrame
+      step={6}
       title={t("shop.title")}
       speech={`${t("shop.heading")}. ${t("shop.name")}, ${t("shop.activity")}, ${t("shop.zone")}.`}
       footer={<Button testID="shop-create" label={t("shop.create")} onPress={() => void create()} loading={busy} />}
     >
-      <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-        <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_600SemiBold" }}>
-          {t("shop.last_step")}
-        </AppText>
-        <AppText variant="bodySm" color="primary">
-          3 / 3
-        </AppText>
-      </View>
       <AppText variant="h2">{t("shop.heading")}</AppText>
       <TextField
         testID="shop-name"
@@ -87,6 +79,6 @@ export default function ShopScreen() {
       />
       <Notice icon={Check}>{t("shop.editable")}</Notice>
       <ErrorText>{error}</ErrorText>
-    </Screen>
+    </OnboardingFrame>
   );
 }

@@ -3,7 +3,7 @@ import { CircleDollarSign, ClipboardList, Landmark, Package, Users, type LucideI
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, BigActionButton, Button, Screen } from "@/components";
+import { AppText, BigActionButton, Button, OnboardingFrame } from "@/components";
 import { useBilingual, useTranslation } from "@/i18n";
 import { useSession } from "@/store/session";
 import { useSettings, type MainDifficulty } from "@/store/settings";
@@ -23,7 +23,8 @@ export default function DifficultyScreen() {
   const [choice, setChoice] = useState<MainDifficulty | null>(useSettings.getState().mainDifficulty);
   const rows = [OPTIONS.slice(0, 2), OPTIONS.slice(2, 4), OPTIONS.slice(4)];
   return (
-    <Screen
+    <OnboardingFrame
+      step={4}
       title={t("difficulty.title")}
       speech={`${t("difficulty.heading")} ${OPTIONS.map((o) => t(`difficulty.${o.value}`)).join(", ")}.`}
       footer={
@@ -63,6 +64,6 @@ export default function DifficultyScreen() {
           {row.length === 1 ? <View style={{ flex: 1 }} /> : null}
         </View>
       ))}
-    </Screen>
+    </OnboardingFrame>
   );
 }

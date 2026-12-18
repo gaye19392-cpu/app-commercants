@@ -3,7 +3,7 @@ import { Image as ImageIcon, Keyboard, Mic } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, ChoiceCard, Screen } from "@/components";
+import { AppText, Button, ChoiceCard, OnboardingFrame } from "@/components";
 import { useBilingual, useTranslation } from "@/i18n";
 import { useSession } from "@/store/session";
 import { useSettings, type UsageMode } from "@/store/settings";
@@ -19,7 +19,8 @@ export default function UsageModeScreen() {
     { value: "text" as const, icon: Keyboard, key: "usageMode.text" },
   ];
   return (
-    <Screen
+    <OnboardingFrame
+      step={4}
       title={t("usageMode.title")}
       speech={`${t("usageMode.heading")} ${options.map((o) => t(o.key)).join(", ")}.`}
       footer={
@@ -54,6 +55,6 @@ export default function UsageModeScreen() {
           />
         );
       })}
-    </Screen>
+    </OnboardingFrame>
   );
 }

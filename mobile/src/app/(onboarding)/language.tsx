@@ -1,16 +1,14 @@
 import { router } from "expo-router";
-import { Landmark, MessageSquare } from "lucide-react-native";
+import { MessageSquare } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, ChoiceCard, Screen } from "@/components";
+import { AppText, Button, ChoiceCard, OnboardingFrame } from "@/components";
 import { applyLanguage, useTranslation } from "@/i18n";
 import { useSettings, type Language } from "@/store/settings";
-import { useTheme } from "@/theme";
 
 /** Écran 01 · Choix de la langue (Figma). */
 export default function LanguageScreen() {
-  const theme = useTheme();
   const { t } = useTranslation();
   const current = useSettings((s) => s.language);
   const setLanguage = useSettings((s) => s.setLanguage);
@@ -28,7 +26,8 @@ export default function LanguageScreen() {
   ];
 
   return (
-    <Screen
+    <OnboardingFrame
+      step={1}
       title={t("language.title")}
       speech={`${t("language.heading")}. ${options.map((o) => o.title).join(", ")}.`}
       footer={
@@ -42,18 +41,6 @@ export default function LanguageScreen() {
         />
       }
     >
-      <View
-        style={{
-          width: 52,
-          height: 52,
-          borderRadius: theme.radius.md,
-          backgroundColor: theme.colors.primary,
-          alignItems: "center",
-          justifyContent: "center",
-        }}
-      >
-        <Landmark size={26} color={theme.colors.onPrimary} />
-      </View>
       <View style={{ gap: 4 }}>
         <AppText variant="h2">{t("language.heading")}</AppText>
         <AppText color="textSecondary">{t("language.subtitle")}</AppText>
@@ -70,6 +57,6 @@ export default function LanguageScreen() {
           voiceText={o.title}
         />
       ))}
-    </Screen>
+    </OnboardingFrame>
   );
 }
