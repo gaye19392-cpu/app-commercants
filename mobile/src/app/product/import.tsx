@@ -14,7 +14,7 @@ import { useTheme } from "@/theme";
 
 type T = ReturnType<typeof useTranslation>["t"];
 
-const FIELDS: ImportField[] = ["name", "sellPrice", "buyPrice", "stock", "threshold", "unit", "category", "wholesalePrice", "wholesaleMinQty"];
+const FIELDS: ImportField[] = ["name", "sellPrice", "buyPrice", "stock", "threshold", "unit", "category", "wholesalePrice", "wholesaleMinQty", "barcode"];
 const REQUIRED = new Set<ImportField>(["name", "sellPrice"]);
 const SHOWN = 30;
 const ERRORS = ["unreadable", "old_xls", "no_header", "too_many"];

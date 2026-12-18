@@ -1,16 +1,18 @@
-import { router, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, Trash2, Users, X } from "lucide-react-native";
-import { useState } from "react";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Trash2, Users, X } from "lucide-react-native";
+import { useCallback, useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, Card, ErrorText, MovementLine, Notice, QuantityStepper, Screen, TextField } from "@/components";
-import { createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
+import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { pickProductPhoto, type PhotoSource } from "@/lib/photos";
 import { useProductMovements } from "@/data/stockMovements";
+import { eanChecksumOk, normalizeBarcode } from "@/domain/barcode";
 import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
+import { useScan } from "@/store/scan";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -18,13 +20,14 @@ const toInt = (v: string) => Number(v.replace(/\D/g, "") || 0);
 
 /** Écran 18 · Nouveau produit / modifier un produit. */
 export default function ProductScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // barcode : produit inconnu scanné ; addToSale : créé pendant une vente, ajouté au panier scanné.
+  const { id, barcode, addToSale } = useLocalSearchParams<{ id: string; barcode?: string; addToSale?: string }>();
   const existing = useProduct(id === "new" ? "" : id);
   if (id !== "new" && !existing) return <Screen title="" back>{null}</Screen>;
-  return <ProductForm key={existing?.id ?? "new"} product={existing} />;
+  return <ProductForm key={existing?.id ?? "new"} product={existing} initialBarcode={barcode} addToSale={addToSale === "1"} />;
 }
 
-function ProductForm({ product }: { product: Product | null }) {
+function ProductForm({ product, initialBarcode, addToSale }: { product: Product | null; initialBarcode?: string; addToSale?: boolean }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const shopId = useSession((s) => s.shop!.id);
@@ -38,6 +41,16 @@ function ProductForm({ product }: { product: Product | null }) {
   const [wholesaleOn, setWholesaleOn] = useState(product?.wholesalePrice != null);
   const [wholesale, setWholesale] = useState(product?.wholesalePrice != null ? String(product.wholesalePrice) : "");
   const [wholesaleQty, setWholesaleQty] = useState(product?.wholesaleMinQty ?? 10);
+  const [barcode, setBarcode] = useState(product?.barcode ?? initialBarcode ?? "");
+  // Retour de l'écran de scan : le code lu remplit le champ.
+  useFocusEffect(
+    useCallback(() => {
+      const code = useScan.getState().takeAssigned();
+      if (code) setBarcode(code);
+    }, []),
+  );
+  const code = normalizeBarcode(barcode);
+  const owner = code ? barcodeOwner(shopId, code, product?.id) : null;
   const [error, setError] = useState<string | null>(null);
   const margin = unitMargin(toInt(buy), toInt(sell));
 
@@ -54,6 +67,7 @@ function ProductForm({ product }: { product: Product | null }) {
       lowStockThreshold: threshold,
       wholesalePrice: wholesaleOn ? toInt(wholesale) : null,
       wholesaleMinQty: wholesaleOn ? wholesaleQty : null,
+      barcode: code,
       localPhotoUri: photo,
     };
     try {
@@ -61,7 +75,8 @@ function ProductForm({ product }: { product: Product | null }) {
         updateProduct(product.id, input);
         if (qty !== 0) restock(product.id, qty);
       } else {
-        createProduct(shopId, { ...input, stockQty: qty });
+        const newId = createProduct(shopId, { ...input, stockQty: qty });
+        if (addToSale) useScan.getState().addToSale(newId);
       }
       haptic.success();
       router.back();
@@ -139,6 +154,34 @@ function ProductForm({ product }: { product: Product | null }) {
         ) : (
           <Notice tone="accentSoft" color="accentText">{t("product.loss", { amount: formatAmount(-margin) })}</Notice>
         )
+      ) : null}
+
+      <View style={{ flexDirection: "row", gap: 8, alignItems: "flex-end" }}>
+        <View style={{ flex: 1 }}>
+          <TextField
+            testID="product-barcode"
+            label={t("product.barcode")}
+            value={barcode}
+            onChangeText={setBarcode}
+            placeholder={t("product.barcode_placeholder")}
+            keyboardType="number-pad"
+            maxLength={40}
+          />
+        </View>
+        <Pressable
+          testID="product-barcode-scan"
+          accessibilityRole="button"
+          accessibilityLabel={t("product.barcode_scan")}
+          onPress={() => router.push({ pathname: "/scan", params: { mode: "assign" } })}
+          style={({ pressed }) => [styles.scanBtn, { backgroundColor: theme.colors.ink, opacity: pressed ? 0.8 : 1 }]}
+        >
+          <ScanBarcode size={22} color={theme.colors.onInk} />
+        </Pressable>
+      </View>
+      {owner ? (
+        <Notice tone="accentSoft" color="accentText">{t("product.barcode_taken", { name: owner.name })}</Notice>
+      ) : code && !eanChecksumOk(code) ? (
+        <Notice tone="accentSoft" color="accentText">{t("product.barcode_check")}</Notice>
       ) : null}
 
       <WholesaleCard
@@ -303,6 +346,7 @@ function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; labe
 }
 
 const styles = StyleSheet.create({
+  scanBtn: { width: 52, height: 52, borderRadius: 16, alignItems: "center", justifyContent: "center", marginBottom: 2 },
   wholesaleIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   photo: { height: 220, borderRadius: 28, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   photoIcon: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center" },

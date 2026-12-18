@@ -65,9 +65,17 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
     [
       "expo-image-picker",
       {
-        cameraPermission: "Pour photographier vos produits.",
+        cameraPermission: "Pour photographier vos produits et scanner leurs codes-barres.",
         photosPermission: "Pour choisir la photo d'un produit.",
         microphonePermission: false,
+      },
+    ],
+    [
+      "expo-camera",
+      {
+        cameraPermission: "Pour scanner les codes-barres de vos produits.",
+        microphonePermission: false,
+        recordAudioAndroid: false,
       },
     ],
     [

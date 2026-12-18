@@ -3,12 +3,13 @@
  * Le stock baisse à chaque vente (data/sales.ts) ; le réassort envoie un `stock_delta`
  * que le serveur AJOUTE à son stock (jamais écrasé : deux téléphones peuvent vendre en même temps).
  */
-import { and, asc, eq, isNull, like, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 
 import { db } from "@/db/client";
 import { deleteLocal, saveLocal } from "@/db/local";
 import { products } from "@/db/schema";
+import { normalizeBarcode } from "@/domain/barcode";
 import { wholesaleError } from "@/domain/wholesale";
 import { newId } from "@/lib/ids";
 import { deletePhoto } from "@/lib/photos";
@@ -40,6 +41,8 @@ export type ProductInput = {
   /** Prix de gros et quantité minimum : les deux ou aucun (null). */
   wholesalePrice?: number | null;
   wholesaleMinQty?: number | null;
+  /** Code-barres (normalisé à l'enregistrement) ; null : aucun. */
+  barcode?: string | null;
   localPhotoUri?: string | null;
 };
 
@@ -53,6 +56,7 @@ function validate(input: ProductInput) {
 
 export function createProduct(shopId: string, input: ProductInput): string {
   validate(input);
+  const barcode = normalizeBarcode(input.barcode);
   const id = newId();
   saveLocal("products", {
     id,
@@ -65,6 +69,7 @@ export function createProduct(shopId: string, input: ProductInput): string {
     unit: input.unit ?? null,
     wholesalePrice: input.wholesalePrice ?? null,
     wholesaleMinQty: input.wholesaleMinQty ?? null,
+    barcode,
     localPhotoUri: input.localPhotoUri ?? null,
     deviceId: deviceId(),
   });
@@ -75,6 +80,7 @@ export function createProduct(shopId: string, input: ProductInput): string {
 export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "stockQty">>): void {
   const current = db.select().from(products).where(eq(products.id, id)).get();
   if (!current) return;
+  if (patch.barcode !== undefined) patch = { ...patch, barcode: normalizeBarcode(patch.barcode) };
   const next = { ...current, ...patch, name: (patch.name ?? current.name).trim() };
   validate({ ...next, stockQty: current.stockQty });
   if (patch.localPhotoUri !== undefined && patch.localPhotoUri !== current.localPhotoUri) deletePhoto(current.localPhotoUri);
@@ -102,6 +108,33 @@ export function restock(id: string, delta: number): void {
   recordMovements(shopId, [{ productId: id, kind: delta > 0 ? "restock" : "adjust", qtyDelta: delta }]);
 }
 
+/** Produit (non supprimé) qui porte ce code-barres ; le plus ancien si le code est en double. */
+export function findByBarcode(shopId: string, raw: string): Product | null {
+  const code = normalizeBarcode(raw);
+  if (!code) return null;
+  return (
+    db
+      .select()
+      .from(products)
+      .where(and(eq(products.shopId, shopId), eq(products.barcode, code), isNull(products.deletedAt)))
+      .orderBy(asc(products.createdAt))
+      .get() ?? null
+  );
+}
+
+/** Autre produit qui a déjà ce code (pour prévenir avant d'enregistrer). */
+export function barcodeOwner(shopId: string, raw: string, exceptId?: string): Product | null {
+  const code = normalizeBarcode(raw);
+  if (!code) return null;
+  return (
+    db
+      .select()
+      .from(products)
+      .where(and(eq(products.shopId, shopId), eq(products.barcode, code), isNull(products.deletedAt), exceptId ? ne(products.id, exceptId) : undefined))
+      .get() ?? null
+  );
+}
+
 export function deleteProduct(id: string): void {
   const current = db.select().from(products).where(eq(products.id, id)).get();
   deleteLocal("products", id);
@@ -113,7 +146,7 @@ export function useStock(shopId: string, search: string) {
     db
       .select()
       .from(products)
-      .where(and(eq(products.shopId, shopId), isNull(products.deletedAt), like(products.name, `%${search.trim()}%`)))
+      .where(and(eq(products.shopId, shopId), isNull(products.deletedAt), or(like(products.name, `%${search.trim()}%`), eq(products.barcode, normalizeBarcode(search) ?? "\u0000"))))
       .orderBy(
         // Épuisés et bientôt épuisés d'abord.
         sql`CASE WHEN ${products.stockQty} <= 0 THEN 0 WHEN ${products.lowStockThreshold} > 0 AND ${products.stockQty} <= ${products.lowStockThreshold} THEN 1 ELSE 2 END`,

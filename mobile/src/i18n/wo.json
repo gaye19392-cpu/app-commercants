@@ -480,7 +480,12 @@
     "wholesale_price": "Joxal njëgu gros bi.",
     "wholesale_incomplete": "Matal njëgu gros bi.",
     "wholesale_min_qty": "Njëgu gros dafa wara tàmbali ci 2 lu ko gën.",
-    "wholesale_not_lower": "Njëgu gros dafa wara yomb njëgu jaay bi."
+    "wholesale_not_lower": "Njëgu gros dafa wara yomb njëgu jaay bi.",
+    "barcode": "Code-barres (bu la neexee)",
+    "barcode_placeholder": "Scanner walla bind",
+    "barcode_scan": "Scanner code-barres bi",
+    "barcode_taken": "Code bii, « {{name}} » moo ko am ba pare.",
+    "barcode_check": "Seet code bi : am na benn numero bu mel ni dafa juum."
   },
   "receipt": {
     "title": "Kayitu njaay",
@@ -1220,7 +1225,9 @@
     "template_hint": "Benn rëdd ci produit bu nekk. Tur bi ak njëgu jaay bi rekk ñoo war.",
     "col_wholesalePrice": "Njëgu gros",
     "col_wholesaleMinQty": "Gros ci ñaata",
-    "reason_bad_wholesale": "Njëgu gros baaxul : njëg ak lim (2 walla lu ko ëpp) lañu soxla, te mu yomb njëgu jaay bi"
+    "reason_bad_wholesale": "Njëgu gros baaxul : njëg ak lim (2 walla lu ko ëpp) lañu soxla, te mu yomb njëgu jaay bi",
+    "col_barcode": "Code-barres",
+    "reason_bad_barcode": "Code-barres bi dafa gudd lool (32 araf lu ëpp)"
   },
   "stock_moves": {
     "actions_inventory": "Lim stock",
@@ -1293,5 +1300,31 @@
     "see_all": "Gis lépp",
     "prev_month": "Weer wi weesu",
     "next_month": "Weer wi topp"
+  },
+  "scan": {
+    "title_sale": "Scanner yi njaay",
+    "title_find": "Scanner benn produit",
+    "title_assign": "Scanner code-barres bi",
+    "speech": "Teg code-barres bi ci biir kaadar bu wert bi. Man nga bind numero yi itam.",
+    "aim": "Teg code-barres bi ci biir kaadar bi",
+    "permission": "May caméra bi ngir scanner code-barres yi.",
+    "allow": "May caméra bi",
+    "open_settings": "Ubbi réglages yi",
+    "torch_on": "Taal lamp bi",
+    "torch_off": "Fey lamp bi",
+    "added": "{{name}} : +1",
+    "unknown_title": "Produit bu ñu xamul",
+    "unknown_text": "Code {{code}} nekkul ci benn ci sa produit yi.",
+    "create": "Sos produit bi",
+    "continue": "Kontine",
+    "manual": "Walla bind code bi",
+    "list_title": "Li ñu scanner",
+    "list_empty": "Scanner benn njaay : dina feeñ fii.",
+    "add_to_cart_one": "Yokk {{count}} · {{total}}",
+    "add_to_cart_other": "Yokk {{count}} · {{total}}",
+    "back_to_sale": "Dellu ci njaay mi",
+    "open": "Scanner benn code-barres",
+    "short": "Scanner",
+    "manual_placeholder": "Numero yi ci suufu barre yi"
   }
 }

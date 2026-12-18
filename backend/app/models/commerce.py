@@ -52,7 +52,11 @@ class Product(SyncMixin, Base):
             "wholesale_price IS NULL OR (wholesale_price >= 0 AND wholesale_min_qty >= 2)",
             name="wholesale_valid",
         ),
+        CheckConstraint("barcode <> ''", name="barcode_not_empty"),
         Index("ix_products_shop_seq", "shop_id", "server_seq"),
+        # Recherche au scan. Pas d'unicité : deux téléphones hors ligne pourraient donner le
+        # même code à deux produits ; l'application prévient au lieu de refuser la synchro.
+        Index("ix_products_shop_barcode", "shop_id", "barcode"),
     )
 
     name: Mapped[str] = mapped_column(String(80), nullable=False)
@@ -69,6 +73,8 @@ class Product(SyncMixin, Base):
     # Prix unitaire appliqué dès wholesale_min_qty unités dans une vente (revendeurs).
     wholesale_price: Mapped[int | None] = mapped_column(BigInteger)
     wholesale_min_qty: Mapped[int | None] = mapped_column(Integer)
+    # Code-barres imprimé sur l'emballage (EAN-13, EAN-8, Code 128…) ou QR code.
+    barcode: Mapped[str | None] = mapped_column(String(32))
     photo_url: Mapped[str | None] = mapped_column(Text)  # chemin dans Supabase Storage
 
 

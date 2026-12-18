@@ -69,6 +69,7 @@ function Navigator() {
           <Stack.Screen name="stock-moves/inventory" />
           <Stack.Screen name="stock-moves/history" />
           <Stack.Screen name="product/[id]" />
+          <Stack.Screen name="scan" />
           <Stack.Screen name="receipt/[saleId]" />
           <Stack.Screen name="reports" />
           <Stack.Screen name="shop-profile" />

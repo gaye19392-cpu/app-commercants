@@ -43,6 +43,13 @@
       "when": 1797584082109,
       "tag": "0005_prix_de_gros",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1797585360114,
+      "tag": "0006_code_barres",
+      "breakpoints": true
     }
   ]
 }

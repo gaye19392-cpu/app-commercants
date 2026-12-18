@@ -480,7 +480,12 @@
     "wholesale_price": "Donnez le prix de gros.",
     "wholesale_incomplete": "Complétez le prix de gros.",
     "wholesale_min_qty": "Le prix de gros commence à 2 unités au moins.",
-    "wholesale_not_lower": "Le prix de gros doit être plus bas que le prix de vente."
+    "wholesale_not_lower": "Le prix de gros doit être plus bas que le prix de vente.",
+    "barcode": "Code-barres (facultatif)",
+    "barcode_placeholder": "Scannez ou tapez",
+    "barcode_scan": "Scanner le code-barres",
+    "barcode_taken": "Ce code est déjà celui de « {{name}} ».",
+    "barcode_check": "Vérifiez le code : un chiffre semble faux."
   },
   "receipt": {
     "title": "Reçu de vente",
@@ -1220,7 +1225,9 @@
     "template_hint": "Une ligne par produit. Seuls le nom et le prix de vente sont obligatoires.",
     "col_wholesalePrice": "Prix de gros",
     "col_wholesaleMinQty": "Gros à partir de",
-    "reason_bad_wholesale": "Prix de gros incorrect : il faut le prix et la quantité (2 ou plus), sous le prix de vente"
+    "reason_bad_wholesale": "Prix de gros incorrect : il faut le prix et la quantité (2 ou plus), sous le prix de vente",
+    "col_barcode": "Code-barres",
+    "reason_bad_barcode": "Code-barres trop long (32 caractères au plus)"
   },
   "stock_moves": {
     "actions_inventory": "Inventaire",
@@ -1293,5 +1300,31 @@
     "see_all": "Tout voir",
     "prev_month": "Mois précédent",
     "next_month": "Mois suivant"
+  },
+  "scan": {
+    "title_sale": "Scanner les articles",
+    "title_find": "Scanner un produit",
+    "title_assign": "Scanner le code-barres",
+    "speech": "Placez le code-barres dans le cadre vert. Vous pouvez aussi taper les chiffres.",
+    "aim": "Placez le code-barres dans le cadre",
+    "permission": "Autorisez la caméra pour scanner les codes-barres.",
+    "allow": "Autoriser la caméra",
+    "open_settings": "Ouvrir les réglages",
+    "torch_on": "Allumer la lampe",
+    "torch_off": "Éteindre la lampe",
+    "added": "{{name}} : +1",
+    "unknown_title": "Produit inconnu",
+    "unknown_text": "Le code {{code}} n'est sur aucun de vos produits.",
+    "create": "Créer le produit",
+    "continue": "Continuer",
+    "manual": "Ou tapez le code",
+    "list_title": "Articles scannés",
+    "list_empty": "Scannez un article : il s'ajoute ici.",
+    "add_to_cart_one": "Ajouter {{count}} article · {{total}}",
+    "add_to_cart_other": "Ajouter {{count}} articles · {{total}}",
+    "back_to_sale": "Retour à la vente",
+    "open": "Scanner un code-barres",
+    "short": "Scanner",
+    "manual_placeholder": "Chiffres sous les barres"
   }
 }

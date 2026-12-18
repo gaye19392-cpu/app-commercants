@@ -10,12 +10,15 @@
  *
  * Prix de gros : « Prix de gros » et « Gros à partir de » vont ensemble (une case vide reprend
  * la valeur actuelle du produit) ; le prix de gros doit rester sous le prix de vente.
+ *
+ * Code-barres : un produit est d'abord retrouvé par son code-barres, sinon par son nom.
  */
 import type { Cell, Sheet } from "@/lib/xlsx";
 
+import { normalizeBarcode } from "./barcode";
 import { WHOLESALE_MIN_QTY } from "./wholesale";
 
-export type ImportField = "name" | "sellPrice" | "buyPrice" | "stock" | "threshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty";
+export type ImportField = "name" | "sellPrice" | "buyPrice" | "stock" | "threshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty" | "barcode";
 export type ColumnMap = Partial<Record<ImportField, number>>;
 
 export type ExistingProduct = {
@@ -29,9 +32,10 @@ export type ExistingProduct = {
   category: string | null;
   wholesalePrice: number | null;
   wholesaleMinQty: number | null;
+  barcode: string | null;
 };
 
-export type ErrorReason = "no_name" | "no_price" | "bad_price" | "bad_number" | "bad_wholesale" | "too_long" | "duplicate" | "example";
+export type ErrorReason = "no_name" | "no_price" | "bad_price" | "bad_number" | "bad_wholesale" | "bad_barcode" | "too_long" | "duplicate" | "example";
 export type RowError = { line: number; name: string; reason: ErrorReason };
 
 export type NewProduct = {
@@ -45,15 +49,16 @@ export type NewProduct = {
   category: string | null;
   wholesalePrice: number | null;
   wholesaleMinQty: number | null;
+  barcode: string | null;
 };
 
-export type ChangeField = "sellPrice" | "buyPrice" | "stock" | "threshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty";
+export type ChangeField = "sellPrice" | "buyPrice" | "stock" | "threshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty" | "barcode";
 export type Change = { field: ChangeField; from: number | string | null; to: number | string | null };
 export type ProductUpdate = {
   line: number;
   id: string;
   name: string;
-  patch: Partial<Pick<ExistingProduct, "sellPrice" | "buyPrice" | "lowStockThreshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty">>;
+  patch: Partial<Pick<ExistingProduct, "sellPrice" | "buyPrice" | "lowStockThreshold" | "unit" | "category" | "wholesalePrice" | "wholesaleMinQty" | "barcode">>;
   stockDelta: number;
   changes: Change[];
 };
@@ -105,6 +110,7 @@ export function headerField(header: string): ImportField | null {
     const qty = ["partir", "quantit", "qte", "qty", "min", "seuil"].some((w) => h.includes(w)) || h.endsWith("des");
     return qty ? "wholesaleMinQty" : "wholesalePrice";
   }
+  if (h.includes("barre") || h.includes("ean") || h.includes("gencod") || h.startsWith("code") || h === "upc") return "barcode";
   if (h.startsWith("unit")) return "unit";
   if (h.includes("achat") || h.includes("cout") || h === "pa") return "buyPrice";
   if (h.includes("vente") || h === "pv") return "sellPrice";
@@ -158,6 +164,7 @@ type Parsed = {
   category?: string | null;
   wholesalePrice?: number;
   wholesaleMinQty?: number;
+  barcode?: string;
 };
 
 /** Lit une ligne. Les cases vides restent undefined : « ne pas toucher » pour un produit existant. */
@@ -188,6 +195,12 @@ function parseRow(row: string[], map: ColumnMap): Parsed | ErrorReason {
     wholesalePrice: round(wholesalePrice),
     wholesaleMinQty: round(wholesaleMinQty),
   };
+  const rawCode = cellAt(row, map.barcode);
+  if (rawCode) {
+    const code = normalizeBarcode(rawCode);
+    if (!code) return "bad_barcode";
+    out.barcode = code;
+  }
   if (map.unit !== undefined) out.unit = textOrNull(cellAt(row, map.unit), UNIT_MAX);
   if (map.category !== undefined) out.category = textOrNull(cellAt(row, map.category), CATEGORY_MAX);
   if (out.sellPrice === 0) return "bad_price";
@@ -203,7 +216,11 @@ export function planImport(grid: string[][], existing: ExistingProduct[]): Impor
   const rows = grid.slice(header.row + 1);
   if (rows.filter((r) => !isBlank(r)).length > MAX_ROWS) throw new Error("too_many");
   const byName = new Map<string, ExistingProduct>();
-  for (const p of existing) if (!byName.has(nameKey(p.name))) byName.set(nameKey(p.name), p);
+  const byCode = new Map<string, ExistingProduct>();
+  for (const p of existing) {
+    if (!byName.has(nameKey(p.name))) byName.set(nameKey(p.name), p);
+    if (p.barcode && !byCode.has(p.barcode)) byCode.set(p.barcode, p);
+  }
   const seen = new Set<string>();
   const plan: ImportPlan = {
     columns: (Object.keys(header.map) as ImportField[]).sort((a, b) => header.map[a]! - header.map[b]!),
@@ -222,13 +239,14 @@ export function planImport(grid: string[][], existing: ExistingProduct[]): Impor
       plan.errors.push({ line, name: rawName, reason: parsed });
       return;
     }
-    const key = nameKey(parsed.name);
-    if (seen.has(key)) {
+    // Le code-barres désigne le produit en priorité (le nom peut être écrit autrement).
+    const current = (parsed.barcode ? byCode.get(parsed.barcode) : undefined) ?? byName.get(nameKey(parsed.name));
+    const keys = [current ? `id:${current.id}` : `name:${nameKey(parsed.name)}`, ...(parsed.barcode ? [`code:${parsed.barcode}`] : [])];
+    if (keys.some((k) => seen.has(k))) {
       plan.errors.push({ line, name: parsed.name, reason: "duplicate" });
       return;
     }
-    seen.add(key);
-    const current = byName.get(key);
+    keys.forEach((k) => seen.add(k));
     // Prix de gros final (case vide : valeur actuelle) : complet et sous le prix de vente.
     const sell = parsed.sellPrice ?? current?.sellPrice;
     const wPrice = parsed.wholesalePrice ?? current?.wholesalePrice ?? null;
@@ -254,6 +272,7 @@ export function planImport(grid: string[][], existing: ExistingProduct[]): Impor
         category: parsed.category ?? null,
         wholesalePrice: wPrice,
         wholesaleMinQty: wQty,
+        barcode: parsed.barcode ?? null,
       });
       return;
     }
@@ -271,6 +290,7 @@ export function planImport(grid: string[][], existing: ExistingProduct[]): Impor
       ["category", "category", parsed.category, current.category],
       ["wholesalePrice", "wholesalePrice", parsed.wholesalePrice, current.wholesalePrice],
       ["wholesaleMinQty", "wholesaleMinQty", parsed.wholesaleMinQty, current.wholesaleMinQty],
+      ["barcode", "barcode", parsed.barcode, current.barcode],
       ["stock", null, parsed.stock, current.stockQty],
     ];
     for (const [field, key2, to, from] of pairs) {
@@ -287,7 +307,7 @@ export function planImport(grid: string[][], existing: ExistingProduct[]): Impor
   return plan;
 }
 
-export const TEMPLATE_HEADERS = ["Nom", "Prix de vente", "Prix d'achat", "Stock", "Seuil d'alerte", "Unité", "Catégorie", "Prix de gros", "Gros à partir de"];
+export const TEMPLATE_HEADERS = ["Nom", "Prix de vente", "Prix d'achat", "Stock", "Seuil d'alerte", "Unité", "Catégorie", "Prix de gros", "Gros à partir de", "Code-barres"];
 
 /**
  * Modèle à remplir : le stock actuel (pour tout modifier d'un coup dans Excel), ou deux
@@ -295,15 +315,15 @@ export const TEMPLATE_HEADERS = ["Nom", "Prix de vente", "Prix d'achat", "Stock"
  */
 export function templateSheet(products: ExistingProduct[], titles: { title: string; hint: string }): Sheet {
   const rows: Cell[][] = products.length
-    ? products.map((p) => [p.name, p.sellPrice, p.buyPrice, p.stockQty, p.lowStockThreshold, p.unit, p.category, p.wholesalePrice, p.wholesaleMinQty])
+    ? products.map((p) => [p.name, p.sellPrice, p.buyPrice, p.stockQty, p.lowStockThreshold, p.unit, p.category, p.wholesalePrice, p.wholesaleMinQty, p.barcode])
     : [
-        ["Exemple : Riz parfumé 1 kg", 900, 750, 25, 5, "kg", "Alimentation", 850, 10],
-        ["Exemple : Savon Madar", 300, 225, 40, 10, "pièce", "Hygiène", null, null],
+        ["Exemple : Riz parfumé 1 kg", 900, 750, 25, 5, "kg", "Alimentation", 850, 10, "6111245591234"],
+        ["Exemple : Savon Madar", 300, 225, 40, 10, "pièce", "Hygiène", null, null, null],
       ];
   return {
     name: "Produits",
     title: [titles.title, titles.hint],
-    columns: TEMPLATE_HEADERS.map((header, i) => ({ header, width: i === 0 ? 32 : 15, amount: i === 1 || i === 2 || i === 7 })),
+    columns: TEMPLATE_HEADERS.map((header, i) => ({ header, width: i === 0 ? 32 : i === 9 ? 18 : 15, amount: i === 1 || i === 2 || i === 7 })),
     rows,
   };
 }

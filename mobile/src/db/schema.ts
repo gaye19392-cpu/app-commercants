@@ -90,11 +90,13 @@ export const products = sqliteTable(
     /** Prix unitaire appliqué dès wholesaleMinQty unités dans une vente (les deux ou aucun). */
     wholesalePrice: integer("wholesale_price"),
     wholesaleMinQty: integer("wholesale_min_qty"),
+    /** Code-barres de l'emballage (EAN-13 normalisé, Code 128, QR…). */
+    barcode: text("barcode"),
     photoUrl: text("photo_url"),
     /** Photo prise hors ligne, pas encore envoyée au Storage. */
     localPhotoUri: text("local_photo_uri"),
   },
-  (t) => [index("ix_products_shop").on(t.shopId, t.deletedAt)],
+  (t) => [index("ix_products_shop").on(t.shopId, t.deletedAt), index("ix_products_barcode").on(t.shopId, t.barcode)],
 );
 
 export const customers = sqliteTable(

@@ -745,3 +745,31 @@ async def test_wholesale_price_is_synced_and_checked(client: httpx.AsyncClient) 
         [change("products", uuid.uuid4(), name="Sucre", sell_price=700, **b) for b in bad],
     )
     assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * len(bad)
+
+
+async def test_barcode_is_synced_and_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    rice = uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [change("products", rice, name="Riz", sell_price=900, barcode="6111245591234")],
+    )
+    assert (await row(client, shop, "products", rice))["barcode"] == "6111245591234"
+    # Le même code sur un second produit n'est pas refusé (téléphones hors ligne).
+    oil = uuid.uuid4()
+    same = await push(
+        client,
+        shop,
+        [change("products", oil, name="Huile", sell_price=1500, barcode="6111245591234")],
+    )
+    assert same["rejected"] == []
+    bad = await push(
+        client,
+        shop,
+        [
+            change("products", uuid.uuid4(), name="Vide", sell_price=500, barcode=""),
+            change("products", uuid.uuid4(), name="Long", sell_price=500, barcode="1" * 33),
+        ],
+    )
+    assert [r["code"] for r in bad["rejected"]] == ["invalid_data", "invalid_data"]

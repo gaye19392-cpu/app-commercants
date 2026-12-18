@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ClipboardCheck, FileSpreadsheet, History, LayoutGrid, List, Package, PackageMinus, Plus, type LucideIcon } from "lucide-react-native";
+import { ClipboardCheck, FileSpreadsheet, History, LayoutGrid, List, Package, PackageMinus, Plus, ScanBarcode, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
@@ -70,8 +70,9 @@ export default function StockScreen() {
         </View>
       </View>
 
-      {/* Raccourcis : compter le stock, noter une perte, voir l'historique. */}
+      {/* Raccourcis : scanner un produit, compter le stock, noter une perte, voir l'historique. */}
       <View style={styles.actions}>
+        <QuickAction testID="stock-scan" icon={ScanBarcode} label={t("scan.short")} onPress={() => router.push({ pathname: "/scan", params: { mode: "find" } })} />
         <QuickAction testID="stock-inventory" icon={ClipboardCheck} label={t("stock_moves.actions_inventory")} onPress={() => router.push("/stock-moves/inventory")} />
         <QuickAction testID="stock-loss" icon={PackageMinus} label={t("stock_moves.actions_loss")} onPress={() => router.push("/stock-moves/loss")} />
         <QuickAction testID="stock-history" icon={History} label={t("stock_moves.actions_history")} onPress={() => router.push("/stock-moves/history")} />

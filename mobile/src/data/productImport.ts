@@ -39,6 +39,7 @@ export function existingProducts(shopId: string): ExistingProduct[] {
       category: products.category,
       wholesalePrice: products.wholesalePrice,
       wholesaleMinQty: products.wholesaleMinQty,
+      barcode: products.barcode,
     })
     .from(products)
     .where(and(eq(products.shopId, shopId), isNull(products.deletedAt)))
@@ -78,6 +79,7 @@ export function applyImport(shopId: string, plan: ImportPlan): { created: number
       category: p.category,
       wholesalePrice: p.wholesalePrice,
       wholesaleMinQty: p.wholesaleMinQty,
+      barcode: p.barcode,
       deviceId: device,
     },
   }));

@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Check, Layers, ReceiptText, ShoppingBasket, Users } from "lucide-react-native";
+import { Check, Layers, ReceiptText, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -13,6 +13,7 @@ import {
   LOGO_ONLY,
   NumPad,
   ProductTile,
+  RoundIconButton,
   Screen,
   SearchBar,
   Segmented,
@@ -20,11 +21,13 @@ import {
 } from "@/components";
 import { useSellableProducts } from "@/data/reports";
 import { cancelSale, cartTotal, recordSale, type CartLine, type PaymentMethod } from "@/data/sales";
+import { normalizeBarcode } from "@/domain/barcode";
 import { hasWholesale, unitPriceFor, unitsToWholesale, wholesaleApplies } from "@/domain/wholesale";
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useLastSale } from "@/store/lastSale";
+import { useScan } from "@/store/scan";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -55,8 +58,23 @@ export default function NewSaleScreen() {
   const allProducts = useSellableProducts(shopId, "");
   const products = useMemo(() => {
     const q = search.trim().toLocaleLowerCase("fr");
-    return q ? allProducts.filter((p) => p.name.toLocaleLowerCase("fr").includes(q)) : allProducts;
+    const code = normalizeBarcode(search);
+    return q ? allProducts.filter((p) => p.name.toLocaleLowerCase("fr").includes(q) || (code !== null && p.barcode === code)) : allProducts;
   }, [allProducts, search]);
+
+  // Douchette Bluetooth (ou code tapé) : un code-barres connu dans la recherche ajoute
+  // une unité au panier et vide la recherche, prête pour l'article suivant.
+  const onSearch = (value: string) => {
+    const code = normalizeBarcode(value);
+    const match = code && code.length >= 6 ? allProducts.find((p) => p.barcode === code) : undefined;
+    if (!match) {
+      setSearch(value);
+      return;
+    }
+    haptic.success();
+    setCart((c) => ({ ...c, [match.id]: (c[match.id] ?? 0) + 1 }));
+    setSearch("");
+  };
   const anyWholesale = allProducts.some(hasWholesale);
   const amount = Number(digits || 0);
 
@@ -81,6 +99,16 @@ export default function NewSaleScreen() {
   // Retour de l'écran « Plusieurs moyens » : la vente est enregistrée, on vide le panier.
   useFocusEffect(
     useCallback(() => {
+      // Retour de l'écran de scan : les articles scannés rejoignent le panier.
+      const scanned = useScan.getState().takeSale();
+      if (Object.keys(scanned).length) {
+        setMode("product");
+        setCart((c) => {
+          const next = { ...c };
+          for (const [productId, qty] of Object.entries(scanned)) next[productId] = (next[productId] ?? 0) + qty;
+          return next;
+        });
+      }
       const id = useLastSale.getState().take();
       if (!id) return;
       setLastSale(id);
@@ -179,7 +207,19 @@ export default function NewSaleScreen() {
         </>
       ) : (
         <>
-          <SearchBar value={search} onChange={setSearch} placeholder={t("sale.search")} />
+          <SearchBar
+            value={search}
+            onChange={onSearch}
+            placeholder={t("sale.search")}
+            trailing={
+              <RoundIconButton
+                testID="sale-scan"
+                icon={ScanBarcode}
+                label={t("scan.open")}
+                onPress={() => router.push({ pathname: "/scan", params: { mode: "sale" } })}
+              />
+            }
+          />
           <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
           {anyWholesale ? <WholesaleToggle on={wholesaleSale} onChange={setWholesaleSale} /> : null}
           {splitButton}

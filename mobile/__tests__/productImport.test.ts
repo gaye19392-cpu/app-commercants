@@ -20,7 +20,7 @@ jest.mock("expo-file-system", () => ({ File: jest.fn(), Paths: {} }));
 const SHOP = "00000000-0000-4000-8000-000000000001";
 beforeEach(() => clearTables((jest.requireMock("@/db/client") as { sqlite: { exec: (s: string) => void } }).sqlite));
 
-const riz: ExistingProduct = { id: "p1", name: "Riz parfumé", sellPrice: 900, buyPrice: 750, stockQty: 10, lowStockThreshold: 5, unit: "kg", category: null, wholesalePrice: null, wholesaleMinQty: null };
+const riz: ExistingProduct = { id: "p1", name: "Riz parfumé", sellPrice: 900, buyPrice: 750, stockQty: 10, lowStockThreshold: 5, unit: "kg", category: null, wholesalePrice: null, wholesaleMinQty: null, barcode: null };
 
 describe("lecture des fichiers", () => {
   it("relit un classeur créé par l'application (texte, nombres, colonnes vides)", () => {
@@ -82,7 +82,7 @@ describe("règles d'import", () => {
     ];
     const plan = planImport(grid, [riz]);
     expect(plan.columns).toEqual(["name", "sellPrice", "buyPrice", "stock", "unit"]);
-    expect(plan.creates).toEqual([{ line: 3, name: "Savon", sellPrice: 300, buyPrice: 200, stockQty: 0, lowStockThreshold: 3, unit: "pièce", category: null, wholesalePrice: null, wholesaleMinQty: null }]);
+    expect(plan.creates).toEqual([{ line: 3, name: "Savon", sellPrice: 300, buyPrice: 200, stockQty: 0, lowStockThreshold: 3, unit: "pièce", category: null, wholesalePrice: null, wholesaleMinQty: null, barcode: null }]);
     expect(plan.updates).toEqual([
       {
         line: 2, id: "p1", name: "Riz parfumé", patch: { sellPrice: 1000 }, stockDelta: 15,
@@ -100,7 +100,7 @@ describe("règles d'import", () => {
 
   it("le modèle contient le stock actuel, ou des exemples ignorés à l'import", () => {
     const titles = { title: "Mes produits", hint: "Une ligne par produit" };
-    expect(templateSheet([riz], titles).rows).toEqual([["Riz parfumé", 900, 750, 10, 5, "kg", null, null, null]]);
+    expect(templateSheet([riz], titles).rows).toEqual([["Riz parfumé", 900, 750, 10, 5, "kg", null, null, null, null]]);
     const empty = readXlsx(buildXlsx([templateSheet([], titles)]));
     const plan = planImport(empty, []);
     expect(plan.creates).toEqual([]);
@@ -173,7 +173,7 @@ describe("prix de gros dans le fichier", () => {
 
   it("le modèle contient les colonnes de gros", () => {
     const sheet = templateSheet([], { title: "T", hint: "H" });
-    expect(sheet.columns.map((c) => c.header).slice(-2)).toEqual(["Prix de gros", "Gros à partir de"]);
+    expect(sheet.columns.map((c) => c.header).slice(-3)).toEqual(["Prix de gros", "Gros à partir de", "Code-barres"]);
     expect(planImport(readXlsx(buildXlsx([sheet])), []).creates).toEqual([]); // lignes « Exemple » ignorées
   });
 
@@ -184,5 +184,30 @@ describe("prix de gros dans le fichier", () => {
     const last = db.select().from(outbox).all().at(-1)!;
     expect(last.fields).toEqual(["wholesale_price", "wholesale_min_qty"]);
     expect(db.select().from(products).get()).toMatchObject({ wholesalePrice: 800, wholesaleMinQty: 10 });
+  });
+});
+
+describe("code-barres dans le fichier", () => {
+  it("reconnaît la colonne, retrouve un produit par son code même si le nom diffère", () => {
+    expect(["Code-barres", "EAN", "Code", "Gencod", "Code produit"].map(headerField)).toEqual(["barcode", "barcode", "barcode", "barcode", "barcode"]);
+    const rizCode = { ...riz, barcode: "6111245591234" };
+    const plan = planImport(
+      [
+        ["Nom", "Prix", "Code-barres"],
+        ["RIZ PARFUME 1KG", "950", "6111245591234"], // même code : c'est le riz
+        ["Sucre", "700", "036000291452"], // UPC-A lu par Excel : enregistré en EAN-13
+        ["Lait", "500", "6111245591234"], // code déjà pris par une ligne du fichier
+      ],
+      [rizCode],
+    );
+    expect(plan.updates).toHaveLength(1);
+    expect(plan.updates[0]).toMatchObject({ id: "p1", patch: { sellPrice: 950 } });
+    expect(plan.creates[0]).toMatchObject({ name: "Sucre", barcode: "0036000291452" });
+    expect(plan.errors.map((e) => [e.name, e.reason])).toEqual([["Lait", "duplicate"]]);
+  });
+
+  it("refuse un code trop long", () => {
+    const plan = planImport([["Nom", "Prix", "EAN"], ["Riz", "900", "1".repeat(40)]], []);
+    expect(plan.errors[0]!.reason).toBe("bad_barcode");
   });
 });
