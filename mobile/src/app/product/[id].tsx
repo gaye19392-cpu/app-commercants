@@ -1,15 +1,31 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Trash2, Users, X } from "lucide-react-native";
+import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Trash2, Truck, Users, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Image, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, ErrorText, MovementLine, Notice, QuantityStepper, Screen, Tap, TextField } from "@/components";
+import {
+  AppText,
+  Button,
+  Card,
+  ChipGroup,
+  ErrorText,
+  MovementLine,
+  Notice,
+  PaidNowPicker,
+  paidNowAmount,
+  QuantityStepper,
+  Screen,
+  Tap,
+  TextField,
+  type PaidNow,
+} from "@/components";
 import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { pickProductPhoto, type PhotoSource } from "@/lib/photos";
 import { useProductMovements } from "@/data/stockMovements";
+import { recordRestockPurchase, takePickedSupplier, useSupplierBook, type PaidMethod } from "@/data/suppliers";
 import { eanChecksumOk, normalizeBarcode } from "@/domain/barcode";
 import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
 import { useScan } from "@/store/scan";
@@ -51,6 +67,21 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   );
   const code = normalizeBarcode(barcode);
   const owner = code ? barcodeOwner(shopId, code, product?.id) : null;
+  // Réassort acheté chez un fournisseur : montant proposé = quantité × prix d'achat.
+  const [supplierId, setSupplierId] = useState<string | null>(null);
+  const [amountEdit, setAmountEdit] = useState<string | null>(null);
+  const [paid, setPaid] = useState<PaidNow>("none");
+  const [partDigits, setPartDigits] = useState("");
+  const [method, setMethod] = useState<PaidMethod>("cash");
+  useFocusEffect(
+    useCallback(() => {
+      const created = takePickedSupplier();
+      if (created) setSupplierId(created);
+    }, [setSupplierId]),
+  );
+  const buying = supplierId !== null && qty > 0;
+  const purchaseAmount = amountEdit !== null ? toInt(amountEdit) : qty * toInt(buy);
+  const paidNow = paidNowAmount(paid, purchaseAmount, partDigits);
   const [error, setError] = useState<string | null>(null);
   const margin = unitMargin(toInt(buy), toInt(sell));
 
@@ -70,12 +101,18 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       barcode: code,
       localPhotoUri: photo,
     };
+    if (buying && purchaseAmount <= 0) return setError(t("suppliers.amount_required"));
+    if (buying && paid === "part" && (paidNow <= 0 || paidNow >= purchaseAmount)) return setError(t("suppliers.part_invalid"));
+    const purchase = (productId: string, stockAlreadySet: boolean) =>
+      recordRestockPurchase({ shopId, productId, qty, supplierId: supplierId!, amount: purchaseAmount, paidNow, method, stockAlreadySet });
     try {
       if (product) {
         updateProduct(product.id, input);
-        if (qty !== 0) restock(product.id, qty);
+        if (buying) purchase(product.id, false);
+        else if (qty !== 0) restock(product.id, qty);
       } else {
         const newId = createProduct(shopId, { ...input, stockQty: qty });
+        if (buying) purchase(newId, true);
         if (addToSale) useScan.getState().addToSale(newId);
       }
       haptic.success();
@@ -108,6 +145,9 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       speech={t("product.speech")}
       footer={
         // Barre du bas façon « Total price · Add to cart » : prix de vente à gauche, bouton à droite.
+        // L'erreur s'affiche juste au-dessus, là où le doigt vient de toucher.
+        <View style={{ gap: 6 }}>
+        {error ? <ErrorText>{error}</ErrorText> : null}
         <View style={[styles.footer, { backgroundColor: theme.colors.surface, ...theme.shadow("md") }]}>
           <View style={{ flex: 1, paddingLeft: 8 }}>
             <AppText variant="caption" color="textSecondary">{t("stock.sell_price")}</AppText>
@@ -118,6 +158,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
           <View style={{ flex: 1.3 }}>
             <Button testID="product-save" label={t("product.save")} onPress={save} />
           </View>
+        </View>
         </View>
       }
     >
@@ -213,6 +254,26 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         </View>
       </Card>
 
+      {qty > 0 ? (
+        <RestockSupplier
+          shopId={shopId}
+          supplierId={supplierId}
+          onSupplier={(id) => {
+            setSupplierId(id);
+            setError(null);
+          }}
+          amount={purchaseAmount}
+          amountEdit={amountEdit}
+          onAmountEdit={setAmountEdit}
+          paid={paid}
+          onPaid={setPaid}
+          partDigits={partDigits}
+          onPartDigits={setPartDigits}
+          method={method}
+          onMethod={setMethod}
+        />
+      ) : null}
+
       <Card>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("product.threshold")}</AppText>
         <AppText variant="bodySm" color="textSecondary">{t("product.threshold_hint")}</AppText>
@@ -221,9 +282,72 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
 
       {product ? <ProductHistory product={product} /> : null}
 
-      <ErrorText>{error}</ErrorText>
       {product ? <Button variant="ghost" size="md" icon={Trash2} label={t("product.delete")} onPress={remove} /> : null}
     </Screen>
+  );
+}
+
+/** Réassort acheté chez un fournisseur (facultatif) : qui, combien, payé maintenant ou à crédit. */
+function RestockSupplier(props: {
+  shopId: string;
+  supplierId: string | null;
+  onSupplier: (id: string | null) => void;
+  amount: number;
+  amountEdit: string | null;
+  onAmountEdit: (v: string | null) => void;
+  paid: PaidNow;
+  onPaid: (p: PaidNow) => void;
+  partDigits: string;
+  onPartDigits: (v: string) => void;
+  method: PaidMethod;
+  onMethod: (m: PaidMethod) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const { lines } = useSupplierBook(props.shopId);
+  const options = [{ value: "none", label: t("suppliers.none") }, ...lines.map((l) => ({ value: l.id, label: l.name }))];
+  return (
+    <Card testID="product-supplier">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={[styles.wholesaleIcon, { backgroundColor: theme.colors.accentSoft }]}>
+          <Truck size={20} color={theme.colors.text} />
+        </View>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", flex: 1 }}>{t("suppliers.bought_from")}</AppText>
+      </View>
+      {lines.length ? (
+        <ChipGroup<string> wrap value={props.supplierId ?? "none"} options={options} onChange={(v) => props.onSupplier(v === "none" ? null : v)} />
+      ) : null}
+      <Button
+        testID="product-supplier-new"
+        variant="ghost"
+        size="md"
+        icon={Plus}
+        label={t("suppliers.new_short")}
+        onPress={() => router.push({ pathname: "/supplier/new", params: { pick: "1" } })}
+      />
+      {props.supplierId ? (
+        <View style={{ gap: 12 }}>
+          <TextField
+            testID="product-supplier-amount"
+            label={t("suppliers.purchase_amount")}
+            secondary={props.amountEdit === null ? t("suppliers.restock_amount_hint") : undefined}
+            value={props.amount > 0 ? formatAmount(props.amount, false) : ""}
+            onChangeText={(v) => props.onAmountEdit(v.replace(/\D/g, "").slice(0, 9))}
+            keyboardType="number-pad"
+            placeholder="0"
+          />
+          <PaidNowPicker
+            amount={props.amount}
+            paid={props.paid}
+            onPaid={props.onPaid}
+            partDigits={props.partDigits}
+            onPartDigits={props.onPartDigits}
+            method={props.method}
+            onMethod={props.onMethod}
+          />
+        </View>
+      ) : null}
+    </Card>
   );
 }
 

@@ -3,7 +3,7 @@ import { Trash2 } from "lucide-react-native";
 import { useState } from "react";
 
 import { AppText, Button, ErrorText, Screen, TextField } from "@/components";
-import { createSupplier, loadSupplierCard, removeSupplier, updateSupplier } from "@/data/suppliers";
+import { createSupplier, loadSupplierCard, removeSupplier, setPickedSupplier, updateSupplier } from "@/data/suppliers";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatLocalPhone, isValidSenegalMobile } from "@/lib/format";
@@ -13,7 +13,8 @@ import { useSession } from "@/store/session";
 export default function SupplierFormScreen() {
   const { t } = useTranslation();
   const shopId = useSession((s) => s.shop!.id);
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  // pick : ouvert depuis un autre écran (réassort) ; on y revient avec le fournisseur choisi.
+  const { id, pick } = useLocalSearchParams<{ id?: string; pick?: string }>();
   const [existing] = useState(() => (id ? loadSupplierCard(shopId, id) : null));
   const s = existing?.supplier ?? null;
   const [name, setName] = useState(s?.name ?? "");
@@ -32,7 +33,12 @@ export default function SupplierFormScreen() {
       router.back();
     } else {
       const newId = createSupplier({ shopId, ...fields });
-      router.replace({ pathname: "/supplier/[id]", params: { id: newId } });
+      if (pick === "1") {
+        setPickedSupplier(newId);
+        router.back();
+      } else {
+        router.replace({ pathname: "/supplier/[id]", params: { id: newId } });
+      }
     }
   };
 

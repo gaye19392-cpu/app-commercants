@@ -1416,6 +1416,12 @@
     "cash_hint": "Fey bi ci kees bi lay génne : mu bokk ci jënd marsandiis ci say limu.",
     "back_to_supplier": "Dellu ci jaaykat bi",
     "debts_link": "Li ma ameel sama jaaykat yi",
-    "purchase_short": "Jënd"
+    "purchase_short": "Jënd",
+    "bought_from": "Jënd nga ko ci ab jaaykat ?",
+    "none": "Kenn",
+    "new_short": "Jaaykat bu bees",
+    "restock_amount_hint": "Lim × njëgu jënd",
+    "amount_required": "Bindal njëgu li nga jënd.",
+    "part_invalid": "Li nga fey war na gëna tuuti njëgu jënd bi."
   }
 }

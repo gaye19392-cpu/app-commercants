@@ -9,7 +9,7 @@ import { useMemo } from "react";
 
 import { db } from "@/db/client";
 import { deleteLocal, saveLocal, saveManyLocal, type LocalWrite } from "@/db/local";
-import { expenses, supplierPurchases, suppliers } from "@/db/schema";
+import { expenses, products, supplierPurchases, suppliers } from "@/db/schema";
 import {
   paymentNote,
   supplierBalances,
@@ -23,6 +23,7 @@ import { newId, nowIso } from "@/lib/ids";
 import { deviceId } from "@/store/session";
 
 import { cancelExpense } from "./sales";
+import { prepareMovements } from "./stockMovements";
 
 export type PaidMethod = "cash" | "wave" | "orange_money";
 
@@ -90,18 +91,17 @@ function supplierName(id: string): string {
   return s.name;
 }
 
-/**
- * Achat reçu. `paidNow` : la part payée tout de suite (0 = tout à crédit), enregistrée comme
- * un paiement en même temps (une seule transaction).
- */
-export function recordPurchase(input: {
+type PurchaseInput = {
   shopId: string;
   supplierId: string;
   amount: number;
   paidNow: number;
   method: PaidMethod;
   note?: string | null;
-}): { purchaseId: string; paymentId: string | null } {
+};
+
+/** Lignes d'un achat (et de la part payée tout de suite), sans les écrire. */
+function purchaseWrites(input: PurchaseInput): { writes: LocalWrite[]; purchaseId: string; paymentId: string | null } {
   if (!valid(input.amount)) throw new Error("Montant invalide");
   if (!Number.isInteger(input.paidNow) || input.paidNow < 0 || input.paidNow > input.amount) throw new Error("Montant payé invalide");
   const name = supplierName(input.supplierId);
@@ -124,8 +124,58 @@ export function recordPurchase(input: {
   if (paymentId) {
     writes.push(paymentRow({ id: paymentId, shopId: input.shopId, supplierId: input.supplierId, supplierName: name, amount: input.paidNow, method: input.method, note: input.note }));
   }
+  return { writes, purchaseId, paymentId };
+}
+
+/**
+ * Achat reçu. `paidNow` : la part payée tout de suite (0 = tout à crédit), enregistrée comme
+ * un paiement en même temps (une seule transaction).
+ */
+export function recordPurchase(input: PurchaseInput): { purchaseId: string; paymentId: string | null } {
+  const { writes, purchaseId, paymentId } = purchaseWrites(input);
   saveManyLocal(writes);
   return { purchaseId, paymentId };
+}
+
+/** Note d'un achat fait au réassort : « 10 × Riz parfumé 5 kg ». */
+export function restockNote(qty: number, productName: string): string {
+  return `${qty} × ${productName}`.slice(0, 200);
+}
+
+/**
+ * Réassort acheté chez un fournisseur : le stock monte (mouvement « réassort » noté avec le
+ * nom du fournisseur), l'achat et la part payée sont enregistrés, le tout en UNE transaction.
+ * `stockAlreadySet` : nouveau produit créé avec son stock de départ (pas de mouvement).
+ */
+export function recordRestockPurchase(
+  input: Omit<PurchaseInput, "note"> & { productId: string; qty: number; stockAlreadySet?: boolean },
+): { purchaseId: string; paymentId: string | null } {
+  if (!Number.isInteger(input.qty) || input.qty <= 0) throw new Error("invalid_qty");
+  const product = db.select({ name: products.name }).from(products).where(eq(products.id, input.productId)).get();
+  if (!product) throw new Error("unknown_product");
+  const purchase = purchaseWrites({ ...input, note: restockNote(input.qty, product.name) });
+  const writes = [...purchase.writes];
+  let applyStock: Parameters<typeof saveManyLocal>[1];
+  if (!input.stockAlreadySet) {
+    const moves = prepareMovements(input.shopId, [
+      { productId: input.productId, kind: "restock", qtyDelta: input.qty, note: supplierName(input.supplierId) },
+    ]);
+    writes.unshift(...moves.writes);
+    applyStock = moves.applyStock;
+  }
+  saveManyLocal(writes, applyStock);
+  return { purchaseId: purchase.purchaseId, paymentId: purchase.paymentId };
+}
+
+/** Fournisseur tout juste créé depuis un autre écran (réassort) : choisi au retour. */
+let picked: string | null = null;
+export function setPickedSupplier(id: string): void {
+  picked = id;
+}
+export function takePickedSupplier(): string | null {
+  const id = picked;
+  picked = null;
+  return id;
 }
 
 /** Paiement à un fournisseur (dépense « marchandise » du commerce). */

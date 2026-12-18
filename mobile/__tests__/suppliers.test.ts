@@ -1,13 +1,16 @@
 /** Fournisseurs : règles (dû, avance, annulations) et enregistrement sur une vraie base. */
 import { db } from "@/db/client";
-import { expenses, outbox, supplierPurchases, suppliers } from "@/db/schema";
+import { expenses, outbox, products, stockMovements, supplierPurchases, suppliers } from "@/db/schema";
 import { loadReport } from "@/data/accounting";
+import { createProduct } from "@/data/products";
 import {
   cancelSupplierEntry,
   createSupplier,
   loadSupplierBook,
   loadSupplierCard,
   recordPurchase,
+  recordRestockPurchase,
+  restockNote,
   recordSupplierPayment,
   removeSupplier,
   updateSupplier,
@@ -136,5 +139,43 @@ describe("enregistrement", () => {
     expect(removeSupplier(id)).toBe(true);
     expect(loadSupplierBook(SHOP).lines).toEqual([]);
     expect(loadSupplierCard(SHOP, id).supplier).toBeNull();
+  });
+});
+
+describe("réassort acheté chez un fournisseur", () => {
+  const rice = () =>
+    createProduct(SHOP, { name: "Riz parfumé 5 kg", buyPrice: 2000, sellPrice: 2500, stockQty: 4, lowStockThreshold: 3 });
+
+  it("le stock monte, l'achat et la part payée sont enregistrés ensemble", () => {
+    const supplier = createSupplier({ shopId: SHOP, name: "Sandaga", phone: null });
+    const product = rice();
+    recordRestockPurchase({ shopId: SHOP, productId: product, qty: 10, supplierId: supplier, amount: 20000, paidNow: 5000, method: "wave" });
+    expect(db.select().from(products).get()!.stockQty).toBe(14);
+    expect(db.select().from(stockMovements).get()).toMatchObject({ kind: "restock", qtyDelta: 10, qtyBefore: 4, note: "Sandaga", unitCost: 2000 });
+    expect(db.select().from(supplierPurchases).get()).toMatchObject({ amount: 20000, note: "10 × Riz parfumé 5 kg" });
+    expect(db.select().from(expenses).get()).toMatchObject({ amount: 5000, method: "wave", supplierId: supplier, category: "goods" });
+    expect(loadSupplierCard(SHOP, supplier).owed).toBe(15000);
+    expect(db.select().from(outbox).all().map((o) => o.tableName).slice(-3)).toEqual(["stock_movements", "supplier_purchases", "expenses"]);
+  });
+
+  it("nouveau produit : son stock de départ est déjà compté, seul l'achat est ajouté", () => {
+    const supplier = createSupplier({ shopId: SHOP, name: "Sandaga", phone: null });
+    const product = rice();
+    recordRestockPurchase({ shopId: SHOP, productId: product, qty: 4, supplierId: supplier, amount: 8000, paidNow: 0, method: "cash", stockAlreadySet: true });
+    expect(db.select().from(products).get()!.stockQty).toBe(4);
+    expect(db.select().from(stockMovements).all()).toEqual([]);
+    expect(db.select().from(expenses).all()).toEqual([]);
+    expect(loadSupplierCard(SHOP, supplier).owed).toBe(8000);
+  });
+
+  it("rien n'est écrit si l'achat est invalide (tout ou rien)", () => {
+    const supplier = createSupplier({ shopId: SHOP, name: "Sandaga", phone: null });
+    const product = rice();
+    expect(() => recordRestockPurchase({ shopId: SHOP, productId: product, qty: 5, supplierId: supplier, amount: 0, paidNow: 0, method: "cash" })).toThrow();
+    expect(() => recordRestockPurchase({ shopId: SHOP, productId: product, qty: 0, supplierId: supplier, amount: 100, paidNow: 0, method: "cash" })).toThrow();
+    expect(db.select().from(products).get()!.stockQty).toBe(4);
+    expect(db.select().from(stockMovements).all()).toEqual([]);
+    expect(db.select().from(supplierPurchases).all()).toEqual([]);
+    expect(restockNote(3, "x".repeat(300))).toHaveLength(200);
   });
 });

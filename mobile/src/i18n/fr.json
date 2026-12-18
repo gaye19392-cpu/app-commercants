@@ -1416,6 +1416,12 @@
     "cash_hint": "Le paiement sort de la caisse : il compte comme achat de marchandise dans vos chiffres.",
     "back_to_supplier": "Retour à la fiche",
     "debts_link": "Ce que je dois aux fournisseurs",
-    "purchase_short": "Achat"
+    "purchase_short": "Achat",
+    "bought_from": "Acheté chez un fournisseur ?",
+    "none": "Aucun",
+    "new_short": "Nouveau fournisseur",
+    "restock_amount_hint": "Calculé : quantité × prix d'achat",
+    "amount_required": "Indiquez le montant de l'achat.",
+    "part_invalid": "Le montant payé doit être plus petit que l'achat."
   }
 }
