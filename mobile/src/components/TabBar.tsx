@@ -34,6 +34,8 @@ const FAB = 58;
 const FAB_Y = 10;
 const NOTCH_HALF = 58;
 const NOTCH_DEPTH = 48;
+/** Marge au-dessus de la barre : de quoi contenir tout le haut du bouton. */
+const WRAP_TOP = FAB / 2 - FAB_Y + 4;
 
 /**
  * Contour de la barre : un rectangle aux coins arrondis, creusé en haut au milieu d'un bol
@@ -103,7 +105,9 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
     );
   };
 
-  const half = Math.ceil(state.routes.length / 2);
+  // Seulement les 4 onglets prévus : un ancien écran resté en cache ne vient pas décaler la barre.
+  const routes = state.routes.filter((r) => r.name in ICONS);
+  const half = Math.ceil(routes.length / 2);
   return (
     <View style={[styles.wrap, { backgroundColor: theme.colors.background, paddingBottom: Math.max(insets.bottom, 10) }]}>
       <FadeEdge color={theme.colors.background} height={14} />
@@ -117,42 +121,45 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
           </Svg>
         ) : null}
         <View style={styles.row}>
-          {state.routes.slice(0, half).map(tab)}
+          {routes.slice(0, half).map(tab)}
           <View style={{ width: NOTCH_HALF * 2 }} />
-          {state.routes.slice(half).map(tab)}
+          {routes.slice(half).map(tab)}
         </View>
-        <Pressable
-          testID="tab-new-sale"
-          accessibilityRole="button"
-          accessibilityLabel={t("home.new_sale")}
-          onPress={() => {
-            haptic.tap();
-            router.push("/sale/new");
-          }}
-          style={({ pressed }) => [
-            styles.fab,
-            {
-              backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary,
-              transform: [{ scale: pressed ? 0.94 : 1 }],
-              boxShadow: dark ? undefined : "0px 8px 18px rgba(27, 127, 76, 0.35)",
-            },
-          ]}
-        >
-          <Plus size={28} color={theme.colors.onPrimary} strokeWidth={2.6} />
-        </Pressable>
       </View>
+      {/* Le bouton est posé sur le conteneur (qui l'englobe en entier), pas sur la barre :
+          sur téléphone, un bouton qui dépasse de son parent ne reçoit pas les touches. */}
+      <Pressable
+        testID="tab-new-sale"
+        accessibilityRole="button"
+        accessibilityLabel={t("home.new_sale")}
+        hitSlop={6}
+        onPress={() => {
+          haptic.tap();
+          router.push("/sale/new");
+        }}
+        style={({ pressed }) => [
+          styles.fab,
+          {
+            backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary,
+            transform: [{ scale: pressed ? 0.94 : 1 }],
+            boxShadow: dark ? undefined : "0px 8px 18px rgba(27, 127, 76, 0.35)",
+          },
+        ]}
+      >
+        <Plus size={28} color={theme.colors.onPrimary} strokeWidth={2.6} />
+      </Pressable>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { paddingHorizontal: 16, paddingTop: FAB / 2 - FAB_Y + 4 },
+  wrap: { paddingHorizontal: 16, paddingTop: WRAP_TOP },
   bar: { height: BAR_H, borderRadius: RADIUS },
   row: { flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 6 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingTop: 4, minHeight: 52 },
   fab: {
     position: "absolute",
-    top: FAB_Y - FAB / 2,
+    top: WRAP_TOP + FAB_Y - FAB / 2,
     left: "50%",
     marginLeft: -FAB / 2,
     width: FAB,
