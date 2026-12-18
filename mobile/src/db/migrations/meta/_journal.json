@@ -57,6 +57,13 @@
       "when": 1797611804831,
       "tag": "0007_fournisseurs",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1797634127674,
+      "tag": "0008_plusieurs_boutiques",
+      "breakpoints": true
     }
   ]
 }

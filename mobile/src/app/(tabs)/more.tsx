@@ -3,6 +3,7 @@ import {
   Award,
   Bell,
   BookOpen,
+  Building2,
   ChevronRight,
   Crown,
   Download,
@@ -36,6 +37,7 @@ import { config } from "@/lib/config";
 import { exportMyData } from "@/lib/exportData";
 import { enablePush, type PushResult } from "@/lib/notifications";
 import { isPremium } from "@/domain/subscription";
+import { useShops } from "@/data/shops";
 import { useSession } from "@/store/session";
 import { useSettings, type ColorSchemePref, type Language, type UsageMode } from "@/store/settings";
 import { useSubscription } from "@/store/subscription";
@@ -51,6 +53,7 @@ export default function MoreScreen() {
   const { t } = useTranslation();
   const profile = useSession((s) => s.profile);
   const shop = useSession((s) => s.shop);
+  const shopCount = useShops().length;
   const settings = useSettings();
   const lastSyncAt = useSyncState((s) => s.lastSyncAt);
   const syncing = useSyncState((s) => s.phase === "syncing");
@@ -139,6 +142,13 @@ export default function MoreScreen() {
       </Tap>
 
       <Group title={t("more.my_business")}>
+        <ListRow
+          testID="row-shops"
+          icon={Building2}
+          label={t("shops.title")}
+          value={shopCount > 1 ? t("shops.count", { count: shopCount }) : undefined}
+          onPress={() => router.push("/shops")}
+        />
         <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
         <ListRow testID="row-health" icon={HeartPulse} label={t("health.open")} onPress={() => router.push("/health")} />

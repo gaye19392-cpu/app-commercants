@@ -47,6 +47,7 @@ function writeOne(tx: Tx, w: LocalWrite): void {
     .values({
       tableName: w.table,
       rowId: w.row.id,
+      shopId: w.row.shopId,
       op: "upsert",
       payload: toServerColumns(w.table, values),
       baseVersion: w.baseVersion ?? null,
@@ -80,11 +81,12 @@ export function saveLocal(
 export function deleteLocal(table: SyncedTableName, id: string): void {
   const t = SYNCED_TABLES[table];
   db.transaction((tx) => {
+    const shopId = tx.select({ shopId: t.shopId }).from(t).where(eq(t.id, id)).get()?.shopId ?? null;
     tx.update(t)
       .set({ deletedAt: nowIso() } as never)
       .where(eq(t.id, id))
       .run();
-    tx.insert(outbox).values({ tableName: table, rowId: id, op: "delete", payload: {} }).run();
+    tx.insert(outbox).values({ tableName: table, rowId: id, shopId, op: "delete", payload: {} }).run();
   });
 }
 
@@ -93,7 +95,9 @@ export function deleteLocal(table: SyncedTableName, id: string): void {
  * `stock_delta`, le serveur l'ajoute à SON stock au lieu de l'écraser).
  */
 export function queueRawChange(table: SyncedTableName, rowId: string, payload: Record<string, unknown>, fields: string[]): void {
-  db.insert(outbox).values({ tableName: table, rowId, op: "upsert", payload, fields }).run();
+  const t = SYNCED_TABLES[table];
+  const shopId = (payload.shop_id as string | undefined) ?? db.select({ shopId: t.shopId }).from(t).where(eq(t.id, rowId)).get()?.shopId ?? null;
+  db.insert(outbox).values({ tableName: table, rowId, shopId, op: "upsert", payload, fields }).run();
 }
 
 export function getState(key: string): string | null {

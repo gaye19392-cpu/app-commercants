@@ -1423,5 +1423,32 @@
     "restock_amount_hint": "Calculé : quantité × prix d'achat",
     "amount_required": "Indiquez le montant de l'achat.",
     "part_invalid": "Le montant payé doit être plus petit que l'achat."
+  },
+  "shops": {
+    "title": "Mes boutiques",
+    "speech": "Mes boutiques. Ventes du jour, toutes boutiques : {{total}}. Touchez une boutique pour l'ouvrir.",
+    "total": "Ventes du jour, toutes boutiques",
+    "total_count_one": "{{count}} vente dans {{shops}} boutiques",
+    "total_count_other": "{{count}} ventes dans {{shops}} boutiques",
+    "sales_today_one": "{{count}} vente aujourd'hui",
+    "sales_today_other": "{{count}} ventes aujourd'hui",
+    "no_sale_today": "Pas encore de vente aujourd'hui",
+    "open_now": "Ouverte",
+    "open_it": "toucher pour l'ouvrir",
+    "switch": "changer de boutique",
+    "count_one": "{{count}} boutique",
+    "count_other": "{{count}} boutiques",
+    "add": "Ajouter une boutique",
+    "see_premium": "Ajouter une boutique · Premium",
+    "premium_title": "Une 2e boutique ? C'est avec Premium",
+    "premium_text": "Gérez plusieurs boutiques sur le même compte, chacune avec son stock, ses ventes et ses dettes. Essai gratuit possible.",
+    "one_hint": "Vous avez un 2e point de vente ? Ajoutez-le : chaque boutique garde son stock, ses ventes et ses dettes.",
+    "new_title": "Nouvelle boutique",
+    "name_placeholder": "Boutique Pikine",
+    "new_hint": "Elle aura son propre stock, ses ventes, ses clients et ses fournisseurs. Vous passez de l'une à l'autre en touchant le nom en haut de l'accueil.",
+    "need_internet_hint": "Il faut internet pour ajouter une boutique.",
+    "create": "Créer et ouvrir la boutique",
+    "premium_required": "Plusieurs boutiques, c'est avec Premium. Ouvrez « Mon abonnement ».",
+    "need_internet": "Pas de connexion. Réessayez quand vous avez internet."
   }
 }

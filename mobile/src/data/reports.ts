@@ -11,14 +11,14 @@ import { db } from "@/db/client";
 import { customers, expenses, products, saleItems, sales } from "@/db/schema";
 import { fillSeries, last7Days, periodRange, yesterdayRange, type Period } from "@/domain/periods";
 
-const notReversed = (table: typeof sales | typeof expenses) =>
+export const notReversed = (table: typeof sales | typeof expenses) =>
   and(
     isNull(table.reversesId),
     sql`${table.id} NOT IN (SELECT reverses_id FROM ${table} WHERE reverses_id IS NOT NULL)`,
   );
 
 /** Clé qui change chaque minute : les bornes « aujourd'hui » suivent le passage à minuit. */
-function useDayKey() {
+export function useDayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 

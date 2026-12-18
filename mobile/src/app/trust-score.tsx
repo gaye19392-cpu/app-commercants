@@ -15,11 +15,12 @@ import { useSession } from "@/store/session";
 import { syncNow } from "@/sync/controller";
 import { useTheme } from "@/theme";
 
-const CACHE_KEY = "trust_score_last";
+/** Dernier score calculé, gardé par boutique. */
+const cacheKey = (shopId: string) => `trust_score_last:${shopId}`;
 
-function cached(): TrustScore | null {
+function cached(shopId: string): TrustScore | null {
   try {
-    const raw = kvStorage.getItem(CACHE_KEY) as string | null;
+    const raw = kvStorage.getItem(cacheKey(shopId)) as string | null;
     return raw ? (JSON.parse(raw) as TrustScore) : null;
   } catch {
     return null;
@@ -32,13 +33,13 @@ export default function TrustScoreScreen() {
   const { t } = useTranslation();
   const shop = useSession((s) => s.shop!);
   const demo = useSession((s) => s.demo);
-  const [score, setScore] = useState<TrustScore | null>(() => (demo ? DEMO_TRUST_SCORE : cached()));
+  const [score, setScore] = useState<TrustScore | null>(() => (demo ? DEMO_TRUST_SCORE : cached(shop.id)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const keep = (s: TrustScore) => {
     setScore(s);
-    void kvStorage.setItem(CACHE_KEY, JSON.stringify(s));
+    void kvStorage.setItem(cacheKey(shop.id), JSON.stringify(s));
   };
 
   const compute = async () => {

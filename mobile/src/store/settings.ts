@@ -30,6 +30,8 @@ type SettingsState = {
   deviceId: string | null;
   /** Montant du jour masqué sur l'accueil (bouton œil), pour ne pas l'afficher devant les clients. */
   hideAmounts: boolean;
+  /** Boutique ouverte quand le compte en a plusieurs. */
+  activeShopId: string | null;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -39,6 +41,7 @@ type SettingsState = {
   setOnboardingStep: (step: OnboardingStep) => void;
   setDeviceId: (id: string) => void;
   setHideAmounts: (value: boolean) => void;
+  setActiveShopId: (id: string | null) => void;
   reset: () => void;
 };
 
@@ -52,6 +55,7 @@ const initial = {
   onboardingStep: "language" as OnboardingStep,
   deviceId: null,
   hideAmounts: false,
+  activeShopId: null as string | null,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -67,6 +71,7 @@ export const useSettings = create<SettingsState>()(
       setOnboardingStep: (onboardingStep) => set({ onboardingStep }),
       setDeviceId: (deviceId) => set({ deviceId }),
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
+      setActiveShopId: (activeShopId) => set({ activeShopId }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
     }),
@@ -84,6 +89,7 @@ export const useSettings = create<SettingsState>()(
         onboardingStep: s.onboardingStep,
         deviceId: s.deviceId,
         hideAmounts: s.hideAmounts,
+        activeShopId: s.activeShopId,
       }),
     },
   ),

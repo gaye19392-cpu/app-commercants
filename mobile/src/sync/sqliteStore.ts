@@ -1,5 +1,5 @@
 /** Implémentation SQLite (Drizzle) de SyncStore. */
-import { asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, like, or, sql } from "drizzle-orm";
 
 import type { PulledRow } from "@/api/types";
 import { db } from "@/db/client";
@@ -56,23 +56,51 @@ export const sqliteSyncStore: SyncStore = {
     db.update(profile).set({ usageMode: s.usageMode, mainDifficulty: s.mainDifficulty }).run();
   },
   dirtyShop() {
-    if (getState("shop_dirty") !== "1") return null;
-    const s = db.select().from(shops).where(eq(shops.serverSynced, true)).get();
-    if (!s) return null;
-    return { id: s.id, patch: shopProfilePatch(s) };
+    // Clé « shop_dirty:<id> » ; l'ancienne clé « shop_dirty » visait l'unique boutique.
+    const keys = db
+      .select({ key: syncState.key })
+      .from(syncState)
+      .where(or(eq(syncState.key, "shop_dirty"), like(syncState.key, "shop_dirty:%")))
+      .all()
+      .map((r) => r.key);
+    for (const key of keys) {
+      const id = key === "shop_dirty" ? null : key.slice("shop_dirty:".length);
+      const s = db
+        .select()
+        .from(shops)
+        .where(id ? and(eq(shops.id, id), eq(shops.serverSynced, true)) : eq(shops.serverSynced, true))
+        .get();
+      if (s) return { id: s.id, patch: shopProfilePatch(s) };
+      if (key === "shop_dirty") db.delete(syncState).where(eq(syncState.key, key)).run();
+    }
+    return null;
   },
-  clearDirtyShop() {
-    db.delete(syncState).where(eq(syncState.key, "shop_dirty")).run();
+  clearDirtyShop(shopId) {
+    db.delete(syncState).where(inArray(syncState.key, ["shop_dirty", `shop_dirty:${shopId}`])).run();
   },
-  takeBatch(max, newBatchId) {
+  outboxShops() {
+    return db
+      .selectDistinct({ shopId: outbox.shopId })
+      .from(outbox)
+      .where(isNotNull(outbox.shopId))
+      .all()
+      .map((r) => r.shopId!);
+  },
+  takeBatch(shopId, max, newBatchId, withUnassigned) {
+    const mine = withUnassigned ? or(eq(outbox.shopId, shopId), isNull(outbox.shopId)) : eq(outbox.shopId, shopId);
     return db.transaction((tx) => {
-      const inflight = tx.select({ b: outbox.batchId }).from(outbox).where(isNotNull(outbox.batchId)).limit(1).get();
+      const inflight = tx
+        .select({ b: outbox.batchId })
+        .from(outbox)
+        .where(and(isNotNull(outbox.batchId), mine))
+        .limit(1)
+        .get();
       let batchId = inflight?.b ?? null;
       if (!batchId) {
         const ids = tx
           .select({ id: outbox.id })
           .from(outbox)
-          .where(isNull(outbox.batchId))
+          .where(and(isNull(outbox.batchId), mine))
           .orderBy(asc(outbox.id))
           .limit(max)
           .all()

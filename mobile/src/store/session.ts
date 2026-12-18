@@ -4,7 +4,7 @@
  * Le profil et la boutique sont gardés dans SQLite : l'application s'ouvre hors ligne
  * (avec le PIN) dès qu'une première connexion a réussi.
  */
-import { eq } from "drizzle-orm";
+import { asc, eq, sql } from "drizzle-orm";
 import { Platform } from "react-native";
 import { create } from "zustand";
 
@@ -19,6 +19,8 @@ import { config } from "@/lib/config";
 import { newId } from "@/lib/ids";
 import { shopProfilePatch } from "@/sync/shopProfile";
 
+import { useLastSale } from "./lastSale";
+import { useScan } from "./scan";
 import { useSettings, type MainDifficulty, type UsageMode } from "./settings";
 
 export type LocalProfile = typeof profile.$inferSelect;
@@ -27,6 +29,8 @@ export type ShopProfile = Pick<
   LocalShop,
   "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo"
 >;
+
+export type NewShop = { name: string; activityType: LocalShop["activityType"]; zone: string | null };
 
 type SessionState = {
   /** Mode démonstration : données locales d'exemple, jamais synchronisées. */
@@ -39,7 +43,14 @@ type SessionState = {
   publicInfo: { url: string | null; hasLocation: boolean } | null;
   init: () => Promise<void>;
   completeSignIn: () => Promise<void>;
-  createShop: (input: { name: string; activityType: LocalShop["activityType"]; zone: string | null }) => Promise<void>;
+  createShop: (input: NewShop) => Promise<void>;
+  /**
+   * Boutique de plus sur le même compte (formule premium). Créée d'abord sur le serveur,
+   * qui vérifie la formule : il faut internet. Elle devient la boutique ouverte.
+   */
+  addShop: (input: NewShop) => Promise<string>;
+  /** Ouvre une autre boutique du compte : tous les écrans montrent ses données. */
+  switchShop: (shopId: string) => void;
   updatePreferences: (patch: { usageMode?: UsageMode; mainDifficulty?: MainDifficulty }) => void;
   /** Réglages publics de la boutique (visibilité, position) : nécessite internet. */
   updateShop: (patch: ShopUpdate) => Promise<ShopOut>;
@@ -52,9 +63,16 @@ type SessionState = {
   signOut: () => Promise<void>;
 };
 
+/** Boutiques du téléphone, dans l'ordre où elles ont été ajoutées. */
+export function localShops(): LocalShop[] {
+  return db.select().from(shops).orderBy(asc(sql`rowid`)).all();
+}
+
 function loadLocal() {
   const p = db.select().from(profile).get() ?? null;
-  const s = db.select().from(shops).get() ?? null;
+  const all = localShops();
+  const activeId = useSettings.getState().activeShopId;
+  const s = all.find((shop) => shop.id === activeId) ?? all[0] ?? null;
   return { profile: p, shop: s };
 }
 
@@ -149,7 +167,9 @@ export const useSession = create<SessionState>()((set, get) => ({
     }
     saveProfile(boot.user, authUserId);
     for (const shop of boot.shops) saveShop(shop, boot.user.id);
-    if (boot.shops[0]) set({ publicInfo: info(boot.shops[0]) });
+    const activeId = useSettings.getState().activeShopId;
+    const opened = boot.shops.find((s) => s.id === activeId) ?? boot.shops[0];
+    if (opened) set({ publicInfo: info(opened) });
     void api
       .registerDevice({ id: deviceId(), platform: Platform.OS === "ios" ? "ios" : "android", app_version: config.appVersion })
       .catch(() => undefined);
@@ -174,6 +194,7 @@ export const useSession = create<SessionState>()((set, get) => ({
     db.insert(shops)
       .values({ id, ownerId: owner.id, name, activityType, zone, phone: owner.phone, serverSynced: false })
       .run();
+    useSettings.getState().setActiveShopId(id);
     set({ shop: db.select().from(shops).where(eq(shops.id, id)).get() ?? null });
     // Envoi immédiat si possible ; sinon la synchronisation s'en chargera (même UUID).
     try {
@@ -182,6 +203,31 @@ export const useSession = create<SessionState>()((set, get) => ({
     } catch (e) {
       if (!(e instanceof ApiError) || !e.retryable) throw e;
     }
+  },
+
+  async addShop({ name, activityType, zone }) {
+    const { profile: owner, demo } = get();
+    if (!owner) throw new Error("Profil absent");
+    const id = newId();
+    if (demo) {
+      db.insert(shops)
+        .values({ id, ownerId: owner.id, name, activityType, zone, phone: owner.phone, serverSynced: true })
+        .run();
+    } else {
+      saveShop(await api.createShop({ id, name, activity_type: activityType, zone }), owner.id);
+    }
+    get().switchShop(id);
+    return id;
+  },
+
+  switchShop(shopId) {
+    const next = db.select().from(shops).where(eq(shops.id, shopId)).get();
+    if (!next || next.id === get().shop?.id) return;
+    useSettings.getState().setActiveShopId(next.id);
+    // Rien de l'ancienne boutique ne doit suivre : panier scanné, vente en cours.
+    useScan.setState({ saleCart: {}, assigned: null });
+    useLastSale.setState({ sale: null });
+    set({ shop: next, publicInfo: null });
   },
 
   updatePreferences(patch) {
@@ -207,11 +253,11 @@ export const useSession = create<SessionState>()((set, get) => ({
     db.update(shops).set(patch).where(eq(shops.id, shop.id)).run();
     set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null });
     if (demo) return;
-    setState("shop_dirty", "1");
+    setState(`shop_dirty:${shop.id}`, "1");
     if (!shop.serverSynced || !owner) return; // la boutique part d'abord au serveur (synchronisation)
     try {
       const updated = await api.updateShop(shop.id, shopProfilePatch({ ...shop, ...patch }));
-      deleteState("shop_dirty");
+      deleteState(`shop_dirty:${shop.id}`);
       saveShop(updated, owner.id);
       set({ shop: db.select().from(shops).where(eq(shops.id, shop.id)).get() ?? null, publicInfo: info(updated) });
     } catch (e) {

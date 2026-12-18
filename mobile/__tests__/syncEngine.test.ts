@@ -4,7 +4,7 @@ import { PUSH_BATCH, runSync, type OutboxItem, type SyncApi, type SyncStore } fr
 /** SyncStore en mémoire qui reproduit le comportement de la version SQLite. */
 function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirtyProfile?: boolean; dirtyShop?: boolean } = {}) {
   let nextId = 1;
-  const outbox: (OutboxItem & { batchId: string | null })[] = Array.from({ length: outboxSize }, () => ({
+  const outbox: (OutboxItem & { batchId: string | null; shopId?: string | null })[] = Array.from({ length: outboxSize }, () => ({
     id: nextId++,
     tableName: "sales",
     rowId: `row-${nextId}`,
@@ -20,6 +20,7 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
     dirty: opts.dirtyProfile ?? false,
     dirtyShop: opts.dirtyShop ?? false,
     cursor: 0,
+    cursors: {} as Record<string, number>,
     applied: [] as PulledRow[],
     rejected: [] as PushOut["rejected"],
   };
@@ -30,11 +31,13 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
     clearDirtyProfile: () => void (state.dirty = false),
     dirtyShop: () => (state.dirtyShop ? { id: "shop-1", patch: { address: "Sandaga" } } : null),
     clearDirtyShop: () => void (state.dirtyShop = false),
-    takeBatch(max, newBatchId) {
-      const inflight = state.outbox.find((o) => o.batchId);
+    outboxShops: () => [...new Set(state.outbox.map((o) => o.shopId).filter((id): id is string => Boolean(id)))],
+    takeBatch(shopId, max, newBatchId, withUnassigned) {
+      const mine = (o: { shopId?: string | null }) => o.shopId === shopId || (withUnassigned && !o.shopId);
+      const inflight = state.outbox.find((o) => o.batchId && mine(o));
       let batchId = inflight?.batchId ?? null;
       if (!batchId) {
-        const free = state.outbox.filter((o) => !o.batchId).slice(0, max);
+        const free = state.outbox.filter((o) => !o.batchId && mine(o)).slice(0, max);
         if (free.length === 0) return null;
         batchId = newBatchId();
         for (const o of free) o.batchId = batchId;
@@ -43,8 +46,8 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
     },
     completeBatch: (batchId) => void (state.outbox = state.outbox.filter((o) => o.batchId !== batchId)),
     logRejected: (r) => void state.rejected.push(...r),
-    getCursor: () => state.cursor,
-    setCursor: (_shop, c) => void (state.cursor = c),
+    getCursor: (shop) => state.cursors[shop] ?? state.cursor,
+    setCursor: (shop, c) => void ((state.cursors[shop] = c), (state.cursor = c)),
     applyPulled: (rows) => (state.applied.push(...rows), rows.length),
     pendingCount: () => state.outbox.length,
   };
@@ -53,11 +56,13 @@ function memoryStore(outboxSize: number, opts: { pendingShop?: ShopCreate; dirty
 
 function fakeApi(pages: { changes: PulledRow[]; next_cursor: number; has_more: boolean }[] = []) {
   const calls: string[] = [];
-  const pushed: { batch_id: string; changes: SyncChange[] }[] = [];
+  const pushed: { batch_id: string; shop_id: string; changes: SyncChange[] }[] = [];
+  const refused = new Set<string>();
   let failNextPush = false;
   let shopError: unknown = null;
-  const api: SyncApi & { failNextPush: () => void; failShop: (e: unknown) => void } = {
+  const api: SyncApi & { failNextPush: () => void; failShop: (e: unknown) => void; refuse: (shop: string) => void } = {
     failNextPush: () => void (failNextPush = true),
+    refuse: (shop) => void refused.add(shop),
     failShop: (e) => void (shopError = e),
     createShop: async () => void calls.push("createShop"),
     updateMe: async () => void calls.push("updateMe"),
@@ -67,6 +72,7 @@ function fakeApi(pages: { changes: PulledRow[]; next_cursor: number; has_more: b
     },
     async push(payload) {
       calls.push("push");
+      if (refused.has(payload.shop_id)) throw Object.assign(new Error("introuvable"), { status: 404 });
       if (failNextPush) {
         failNextPush = false;
         throw new Error("coupure réseau");
@@ -81,8 +87,9 @@ function fakeApi(pages: { changes: PulledRow[]; next_cursor: number; has_more: b
         replayed: false,
       };
     },
-    async pull(_shop, cursor) {
+    async pull(shop, cursor) {
       calls.push(`pull:${cursor}`);
+      if (refused.has(shop)) throw Object.assign(new Error("introuvable"), { status: 404 });
       return pages.shift() ?? { changes: [], next_cursor: cursor, has_more: false };
     },
   };
@@ -179,5 +186,48 @@ describe("runSync", () => {
       { table: "products", op: "upsert", id: "p1", data: { sell_price: 2700 }, base_version: 3, fields: ["sell_price"] },
       { table: "customers", op: "delete", id: "c1", data: {} },
     ]);
+  });
+
+  describe("plusieurs boutiques", () => {
+    const item = (id: number, shopId: string | null) => ({
+      id, tableName: "sales", rowId: `r${id}`, op: "upsert" as const, payload: {}, baseVersion: null, fields: null, batchId: null, shopId,
+    });
+
+    it("chaque changement part avec le shop_id de sa boutique, la boutique ouverte d'abord", async () => {
+      const { store, state } = memoryStore(0);
+      state.outbox.push(item(1, "B"), item(2, "A"), item(3, "B"), item(4, null));
+      const { api, pushed } = fakeApi();
+      await runSync({ store, api, shopId: "A", deviceId: "d", newBatchId });
+      expect(pushed.map((p) => [p.shop_id, p.changes.map((c) => c.id)])).toEqual([
+        ["A", ["r2", "r4"]], // les anciens changements sans boutique vont à la boutique ouverte
+        ["B", ["r1", "r3"]],
+      ]);
+      expect(state.outbox).toHaveLength(0);
+    });
+
+    it("reçoit la boutique ouverte puis les autres, chacune avec son curseur", async () => {
+      const { store, state } = memoryStore(0);
+      state.cursors = { A: 5, B: 9 };
+      const { api, calls } = fakeApi();
+      await runSync({ store, api, shopId: "A", otherShopIds: ["A", "B"], deviceId: "d", newBatchId });
+      expect(calls).toEqual(["pull:5", "pull:9"]);
+    });
+
+    it("une autre boutique refusée ne bloque pas la boutique ouverte, ses changements restent", async () => {
+      const { store, state } = memoryStore(0);
+      state.outbox.push(item(1, "A"), item(2, "B"));
+      const { api, pushed } = fakeApi();
+      api.refuse("B");
+      await runSync({ store, api, shopId: "A", otherShopIds: ["B"], deviceId: "d", newBatchId });
+      expect(pushed.map((p) => p.shop_id)).toEqual(["A"]);
+      expect(state.outbox.map((o) => o.rowId)).toEqual(["r2"]);
+    });
+
+    it("la boutique ouverte refusée reste une erreur", async () => {
+      const { store } = memoryStore(1);
+      const { api } = fakeApi();
+      api.refuse("A");
+      await expect(runSync({ store, api, shopId: "A", deviceId: "d", newBatchId })).rejects.toThrow("introuvable");
+    });
   });
 });

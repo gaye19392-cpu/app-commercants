@@ -1423,5 +1423,32 @@
     "restock_amount_hint": "Lim × njëgu jënd",
     "amount_required": "Bindal njëgu li nga jënd.",
     "part_invalid": "Li nga fey war na gëna tuuti njëgu jënd bi."
+  },
+  "shops": {
+    "title": "Samay boutik yi",
+    "speech": "Samay boutik yi. Jaay yu tey, boutik yépp : {{total}}. Laal benn boutik ngir ubbi ko.",
+    "total": "Jaay yu tey, boutik yépp",
+    "total_count_one": "{{count}} jaay ci {{shops}} boutik",
+    "total_count_other": "{{count}} jaay ci {{shops}} boutik",
+    "sales_today_one": "{{count}} jaay tey",
+    "sales_today_other": "{{count}} jaay tey",
+    "no_sale_today": "Amagul jaay tey",
+    "open_now": "Ubbeeku na",
+    "open_it": "laal ko ngir ubbi ko",
+    "switch": "soppi boutik",
+    "count_one": "{{count}} boutik",
+    "count_other": "{{count}} boutik",
+    "add": "Yokk benn boutik",
+    "see_premium": "Yokk benn boutik · Premium",
+    "premium_title": "Ñaareelu boutik ? Ci Premium la",
+    "premium_text": "Toppatoo ay boutik ci benn compte, bu ci nekk am na stock bi, jaay yi ak bor yi. Mën ngaa jéem ba mu dul fey.",
+    "one_hint": "Am nga ñaareelu barab bu ngay jaaye ? Yokk ko : boutik bu nekk dina denc stock bi, jaay yi ak bor yi.",
+    "new_title": "Boutik bu bees",
+    "name_placeholder": "Boutik Pikine",
+    "new_hint": "Dina am stock bu boppam, jaay yi, kiliyaan yi ak fournisseur yi. Ngay jóge ci benn dem ci beneen bu nga laalee tur bi ci kaw akey bi.",
+    "need_internet_hint": "Soxla nga internet ngir yokk benn boutik.",
+    "create": "Sos te ubbi boutik bi",
+    "premium_required": "Ay boutik, ci Premium la. Ubbil « Sama abonnement ».",
+    "need_internet": "Amul connexion. Jéemaatal bu nga amee internet."
   }
 }

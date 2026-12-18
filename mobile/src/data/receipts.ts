@@ -31,7 +31,8 @@ export function useReceipt(saleId: string): ReceiptModel | null {
   const sale = useLiveQuery(db.select().from(sales).where(eq(sales.id, saleId)), [saleId]).data[0];
   const lines = useLiveQuery(db.select().from(saleItems).where(eq(saleItems.saleId, saleId)), [saleId]).data;
   const receipt = useLiveQuery(db.select().from(receipts).where(eq(receipts.saleId, saleId)), [saleId]).data[0];
-  const shop = useLiveQuery(db.select().from(shops), []).data[0];
+  // La boutique de la vente (le compte peut en avoir plusieurs).
+  const shop = useLiveQuery(db.select().from(shops).where(eq(shops.id, sale?.shopId ?? "")), [sale?.shopId]).data[0];
   const debt = useLiveQuery(db.select().from(debts).where(eq(debts.saleId, saleId)), [saleId]).data[0];
   const customer = useLiveQuery(db.select().from(customers).where(eq(customers.id, sale?.customerId ?? "")), [sale?.customerId]).data[0];
   const parts = useLiveQuery(db.select().from(salePayments).where(eq(salePayments.saleId, saleId)), [saleId]).data;

@@ -1,5 +1,6 @@
 import { router, type Href } from "expo-router";
 import {
+  ChevronDown,
   ChevronRight,
   CircleAlert,
   ClipboardList,
@@ -25,6 +26,7 @@ import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
+import { useShops } from "@/data/shops";
 import type { RecentSale } from "@/data/reports";
 import { todayClosing } from "@/domain/cashClosing";
 import { initials, profitChange } from "@/domain/periods";
@@ -56,6 +58,7 @@ function HomeContent() {
   const { t } = useTranslation();
   const shop = useSession((s) => s.shop)!;
   const profile = useSession((s) => s.profile);
+  const shopCount = useShops().length;
   const difficulty = useSettings((s) => s.mainDifficulty);
   const today = useSummary(shop.id, "day");
   const yesterday = useYesterdayProfit(shop.id);
@@ -162,6 +165,8 @@ function HomeContent() {
   ];
 
   const greeting = profile?.fullName?.split(" ")[0];
+  // Plusieurs boutiques : le nom en haut ouvre la liste pour passer de l'une à l'autre.
+  const severalShops = shopCount > 1;
   return (
     <Screen
       title={shop.name}
@@ -169,8 +174,8 @@ function HomeContent() {
       header={
         <Tap
           accessibilityRole="button"
-          accessibilityLabel={shop.name}
-          onPress={() => router.push("/shop-profile")}
+          accessibilityLabel={severalShops ? `${shop.name}, ${t("shops.switch")}` : shop.name}
+          onPress={() => router.push(severalShops ? "/shops" : "/shop-profile")}
           style={[styles.row, { flex: 1, gap: 12 }]}
           testID="home-header"
         >
@@ -187,9 +192,12 @@ function HomeContent() {
             <AppText variant="bodySm" color="textSecondary" numberOfLines={1}>
               {greeting ? `${t("home.hello")} ${greeting} 👋` : `${t("home.hello")} 👋`}
             </AppText>
-            <AppText variant="h2" accessibilityRole="header" numberOfLines={1}>
-              {shop.name}
-            </AppText>
+            <View style={[styles.row, { gap: 4 }]}>
+              <AppText variant="h2" accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1 }}>
+                {shop.name}
+              </AppText>
+              {severalShops ? <ChevronDown size={22} color={theme.colors.textSecondary} strokeWidth={2.4} /> : null}
+            </View>
           </View>
         </Tap>
       }

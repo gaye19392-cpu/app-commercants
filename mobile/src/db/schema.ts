@@ -363,6 +363,8 @@ export const outbox = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     tableName: text("table_name").notNull(),
     rowId: text("row_id").notNull(),
+    /** Boutique du changement : chaque boutique est envoyée avec son propre shop_id. */
+    shopId: text("shop_id"),
     op: text("op", { enum: ["upsert", "delete"] }).notNull(),
     /** Ligne complète au moment du changement (JSON, noms de colonnes serveur). */
     payload: text("payload", { mode: "json" }).$type<Record<string, unknown>>().notNull(),
@@ -376,7 +378,7 @@ export const outbox = sqliteTable(
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
   },
-  (t) => [index("ix_outbox_batch").on(t.batchId), index("ix_outbox_created").on(t.createdAt)],
+  (t) => [index("ix_outbox_batch").on(t.batchId), index("ix_outbox_created").on(t.createdAt), index("ix_outbox_shop").on(t.shopId)],
 );
 
 /** État de la synchronisation (clé / valeur) : curseur de pull, dernière synchro, Wi-Fi seul… */

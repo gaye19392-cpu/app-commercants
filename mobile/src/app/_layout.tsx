@@ -70,6 +70,8 @@ function Navigator() {
           <Stack.Screen name="supplier/new" />
           <Stack.Screen name="supplier/purchase" />
           <Stack.Screen name="supplier/pay" />
+          <Stack.Screen name="shops/index" />
+          <Stack.Screen name="shops/new" />
           <Stack.Screen name="product/import" />
           <Stack.Screen name="stock-moves/loss" />
           <Stack.Screen name="stock-moves/inventory" />

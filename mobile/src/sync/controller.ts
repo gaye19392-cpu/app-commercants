@@ -7,7 +7,11 @@ import NetInfo, { type NetInfoState } from "@react-native-community/netinfo";
 import { addDatabaseChangeListener } from "expo-sqlite";
 import { AppState } from "react-native";
 
+import { eq } from "drizzle-orm";
+
 import { api, ApiError } from "@/api";
+import { db } from "@/db/client";
+import { shops } from "@/db/schema";
 import { newId, nowIso } from "@/lib/ids";
 import { useSession, deviceId } from "@/store/session";
 import { useSettings } from "@/store/settings";
@@ -46,7 +50,9 @@ export async function syncNow(): Promise<void> {
   running = (async () => {
     state.set({ phase: "syncing", online: true, lastError: null });
     try {
-      await runSync({ store: sqliteSyncStore, api, shopId: shop.id, deviceId: deviceId(), newBatchId: newId });
+      // Les autres boutiques du compte sont aussi tenues à jour (vue « Mes boutiques »).
+      const otherShopIds = db.select({ id: shops.id }).from(shops).where(eq(shops.serverSynced, true)).all().map((r) => r.id);
+      await runSync({ store: sqliteSyncStore, api, shopId: shop.id, otherShopIds, deviceId: deviceId(), newBatchId: newId });
       state.set({ phase: "idle", lastSyncAt: nowIso() });
     } catch (e) {
       const offline = e instanceof ApiError && e.status === 0;
