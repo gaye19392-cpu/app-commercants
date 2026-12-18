@@ -112,14 +112,18 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
         </View>
       </View>
       {/* Le bouton est posé sur le conteneur (qui l'englobe en entier), pas sur la barre :
-          sur téléphone, un bouton qui dépasse de son parent ne reçoit pas les touches. */}
-      <NewSaleButton
-        label={t("home.new_sale")}
-        onPress={() => {
-          haptic.tap();
-          router.push("/sale/new");
-        }}
-      />
+          sur téléphone, un bouton qui dépasse de son parent ne reçoit pas les touches.
+          Il est centré dans une rangée pleine largeur : sur téléphone, « left: 50% » ne compte
+          pas les marges de la barre et décalait le bouton vers la gauche. */}
+      <View pointerEvents="box-none" style={styles.fabRow}>
+        <NewSaleButton
+          label={t("home.new_sale")}
+          onPress={() => {
+            haptic.tap();
+            router.push("/sale/new");
+          }}
+        />
+      </View>
     </View>
   );
 }
@@ -212,11 +216,8 @@ const styles = StyleSheet.create({
   bar: { height: BAR_H, borderRadius: RADIUS },
   row: { flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 6 },
   tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 6, minHeight: 52 },
+  fabRow: { position: "absolute", left: 0, right: 0, top: WRAP_TOP + FAB_Y - FAB / 2, alignItems: "center" },
   fab: {
-    position: "absolute",
-    top: WRAP_TOP + FAB_Y - FAB / 2,
-    left: "50%",
-    marginLeft: -FAB / 2,
     width: FAB,
     height: FAB,
     borderRadius: FAB / 2,
