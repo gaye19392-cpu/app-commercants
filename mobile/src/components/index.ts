@@ -34,3 +34,4 @@ export { MOVEMENT_ICON, MovementLine, REASON_ICON, signedQty } from "./StockMove
 export { Tap } from "./Tap";
 export { useCountUp } from "./CountUp";
 export { ONBOARDING_STEPS, OnboardingFrame } from "./OnboardingFrame";
+export { SaleSuccess } from "./SaleSuccess";

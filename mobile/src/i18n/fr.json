@@ -277,7 +277,10 @@
     "wholesale_badge": "Prix de gros",
     "wholesale_hint": "Gros : {{price}} dès {{qty}}",
     "wholesale_missing_one": "Encore {{count}} pour le prix de gros",
-    "wholesale_missing_other": "Encore {{count}} pour le prix de gros"
+    "wholesale_missing_other": "Encore {{count}} pour le prix de gros",
+    "cancel_sale": "Annuler cette vente",
+    "items_one": "{{count}} article",
+    "items_other": "{{count}} articles"
   },
   "expense": {
     "title": "Nouvelle dépense",

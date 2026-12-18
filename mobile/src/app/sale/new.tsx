@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Check, Layers, ReceiptText, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
+import { Check, Layers, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -12,6 +12,7 @@ import {
   PaymentPicker,
   ProductTile,
   RoundIconButton,
+  SaleSuccess,
   Screen,
   SearchBar,
   Segmented,
@@ -31,6 +32,9 @@ import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
 type Mode = "amount" | "product";
+
+/** Heure de la vente, « 10:42 ». */
+const clock = () => new Date().toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
 const METHODS: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];
 
 /** Écrans 10 et 11 · Nouvelle vente : montant libre (2 touches) ou par produit. */
@@ -47,6 +51,8 @@ export default function NewSaleScreen() {
   const [wholesaleSale, setWholesaleSale] = useState(false);
   const [lastSale, setLastSale] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  // Feuille « Vente enregistrée » : montant et détail (moyen de paiement · heure).
+  const [success, setSuccess] = useState<{ total: number; detail: string } | null>(null);
   // Tous les produits pour le panier (une recherche ne retire pas les articles déjà choisis) ;
   // la recherche ne filtre que la grille.
   const allProducts = useSellableProducts(shopId, "");
@@ -103,10 +109,10 @@ export default function NewSaleScreen() {
           return next;
         });
       }
-      const id = useLastSale.getState().take();
-      if (!id) return;
-      setLastSale(id);
-      setMessage(t("sale.saved"));
+      const saved = useLastSale.getState().take();
+      if (!saved) return;
+      setLastSale(saved.saleId);
+      setSuccess({ total: saved.total, detail: `${t("split.title")} · ${clock()}` });
       setDigits("");
       setCart({});
       setWholesaleSale(false);
@@ -127,18 +133,31 @@ export default function NewSaleScreen() {
     const id = mode === "amount" ? recordSale({ shopId, total: amount, method }) : recordSale({ shopId, total: 0, method, lines });
     haptic.success();
     setLastSale(id);
-    setMessage(t("sale.saved"));
+    const total = mode === "amount" ? amount : cartTotal(lines);
+    const what = mode === "product" ? `${t("sale.items", { count: cartCount })} · ` : "";
+    setSuccess({ total, detail: `${what}${t(`payment.${method}`)} · ${clock()}` });
     setDigits("");
     setCart({});
     setWholesaleSale(false);
   };
 
   const undo = () => {
+    setSuccess(null);
     if (lastSale && cancelSale(lastSale)) {
       haptic.tap();
       setMessage(t("sale.cancelled"));
     }
     setLastSale(null);
+  };
+
+  const closeSuccess = () => {
+    setSuccess(null);
+    setLastSale(null);
+  };
+  const openReceipt = () => {
+    const id = lastSale;
+    closeSuccess();
+    if (id) router.push({ pathname: "/receipt/[saleId]", params: { saleId: id } });
   };
 
   const hide = useCallback(() => {
@@ -147,21 +166,8 @@ export default function NewSaleScreen() {
   }, []);
 
   const label = bi("sale.amount_label");
-  const banner = message ? (
-    <View style={{ gap: 8 }}>
-      <UndoBanner message={message} undoLabel={lastSale ? t("common.cancel") : ""} onUndo={undo} onHide={hide} />
-      {lastSale ? (
-        <Button
-          testID="sale-receipt"
-          variant="ghost"
-          size="md"
-          icon={ReceiptText}
-          label={t("receipt.view")}
-          onPress={() => router.push({ pathname: "/receipt/[saleId]", params: { saleId: lastSale } })}
-        />
-      ) : null}
-    </View>
-  ) : null;
+  // Après « Annuler la vente » : simple confirmation (plus rien à annuler).
+  const banner = message ? <UndoBanner message={message} undoLabel="" onUndo={undo} onHide={hide} /> : null;
 
   return (
     <Screen
@@ -258,6 +264,16 @@ export default function NewSaleScreen() {
           )}
         </>
       )}
+      <SaleSuccess
+        sale={success}
+        title={t("sale.saved")}
+        newSaleLabel={t("sale.title")}
+        receiptLabel={t("receipt.view")}
+        undoLabel={t("sale.cancel_sale")}
+        onNewSale={closeSuccess}
+        onReceipt={openReceipt}
+        onUndo={undo}
+      />
     </Screen>
   );
 }

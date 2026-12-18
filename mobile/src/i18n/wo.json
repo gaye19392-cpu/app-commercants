@@ -277,7 +277,10 @@
     "wholesale_badge": "Njëgu gros",
     "wholesale_hint": "Gros : {{price}} ci {{qty}}",
     "wholesale_missing_one": "Des na {{count}} ngir njëgu gros",
-    "wholesale_missing_other": "Des na {{count}} ngir njëgu gros"
+    "wholesale_missing_other": "Des na {{count}} ngir njëgu gros",
+    "cancel_sale": "Neenal njaay bii",
+    "items_one": "{{count}} artikal",
+    "items_other": "{{count}} artikal"
   },
   "expense": {
     "title": "Dépense bu bees",

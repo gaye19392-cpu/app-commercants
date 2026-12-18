@@ -1,15 +1,16 @@
 /** Vente enregistrée depuis un autre écran (paiement en plusieurs moyens) : l'écran
- *  « Nouvelle vente » la reprend pour vider le panier et proposer « Annuler » et le reçu. */
+ *  « Nouvelle vente » la reprend pour vider le panier et afficher « Vente enregistrée ». */
 import { create } from "zustand";
 
-type LastSale = { saleId: string | null; set: (saleId: string) => void; take: () => string | null };
+export type SavedSale = { saleId: string; total: number };
+type LastSale = { sale: SavedSale | null; set: (saleId: string, total: number) => void; take: () => SavedSale | null };
 
 export const useLastSale = create<LastSale>((set, get) => ({
-  saleId: null,
-  set: (saleId) => set({ saleId }),
+  sale: null,
+  set: (saleId, total) => set({ sale: { saleId, total } }),
   take: () => {
-    const id = get().saleId;
-    if (id) set({ saleId: null });
-    return id;
+    const sale = get().sale;
+    if (sale) set({ sale: null });
+    return sale;
   },
 }));

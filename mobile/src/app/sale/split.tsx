@@ -72,7 +72,7 @@ export default function SplitPaymentScreen() {
       dueDate: state.needsCustomer && days !== null ? addDays(todayIso(), days) : null,
     });
     haptic.success();
-    useLastSale.getState().set(saleId);
+    useLastSale.getState().set(saleId, total);
     router.back();
   };
 
