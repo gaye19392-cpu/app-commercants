@@ -47,7 +47,14 @@
     "error_play_services": "Les services Google ne sont pas disponibles sur ce téléphone.",
     "error_config": "La connexion avec ce service n'est pas encore configurée.",
     "demo": "Essayer sans compte (démonstration)",
-    "error_provider_disabled": "Cette connexion n'est pas encore activée. Utilisez votre numéro de téléphone."
+    "error_provider_disabled": "Cette connexion n'est pas encore activée. Utilisez votre numéro de téléphone.",
+    "brand": "Mon Commerce",
+    "preview_sales": "Ventes du jour",
+    "preview_debt": "Dette encaissée",
+    "preview_saved": "Tout est sauvegardé",
+    "benefit_offline": "Marche même sans internet",
+    "benefit_voice": "En français ou en wolof, avec la voix",
+    "benefit_private": "Vos chiffres restent privés"
   },
   "phone": {
     "title": "Votre numéro",
