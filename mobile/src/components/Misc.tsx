@@ -1,11 +1,12 @@
 import type { LucideIcon } from "lucide-react-native";
-import { ChevronRight, Search } from "lucide-react-native";
-import type { ReactNode } from "react";
-import { ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import { ChevronRight, Search, Sparkles } from "lucide-react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Easing, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { useReduceMotion } from "./Motion";
 import { Tap } from "./Tap";
 
 /** Encadré d'information (ex. « ✓ Vous pourrez modifier ces informations »). */
@@ -129,7 +130,10 @@ export function Segmented<T extends string>({
   );
 }
 
-/** État vide : illustration (icône), titre, texte d'aide, action. */
+/**
+ * Écran vide qui encourage : une petite scène (carte blanche avec l'icône, qui flotte doucement,
+ * entourée de pastilles), une phrase claire et, si besoin, un bouton pour commencer.
+ */
 export function EmptyState({ icon: Icon, title, text, action }: {
   icon: LucideIcon;
   title: string;
@@ -137,14 +141,46 @@ export function EmptyState({ icon: Icon, title, text, action }: {
   action?: ReactNode;
 }) {
   const theme = useTheme();
+  const reduce = useReduceMotion();
+  const [enter] = useState(() => new Animated.Value(reduce ? 1 : 0));
+  const [bob] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    if (reduce) {
+      enter.setValue(1);
+      return;
+    }
+    Animated.spring(enter, { toValue: 1, speed: 10, bounciness: 8, useNativeDriver: true }).start();
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(bob, { toValue: 1, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+        Animated.timing(bob, { toValue: 0, duration: 1900, easing: Easing.inOut(Easing.sin), useNativeDriver: true }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [enter, bob, reduce]);
+  const translateY = bob.interpolate({ inputRange: [0, 1], outputRange: [0, -7] });
+  const scale = enter.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] });
   return (
-    <View style={{ gap: 16 }}>
-      <View style={[styles.emptyArt, { backgroundColor: theme.colors["primarySoft"], borderRadius: theme.radius.xl }]}>
-        <Icon size={56} color={theme.colors.primary} strokeWidth={1.75} />
+    <View style={styles.empty} testID="empty-state">
+      <Animated.View style={[styles.emptyStage, { opacity: enter, transform: [{ scale }] }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <View style={[styles.emptyBlob, { backgroundColor: theme.colors.primarySoft }]} />
+        <View style={[styles.emptyDot, { width: 14, height: 14, top: 18, left: 46, backgroundColor: theme.colors.primary, opacity: 0.25 }]} />
+        <View style={[styles.emptyDot, { width: 9, height: 9, top: 34, right: 40, backgroundColor: "#F29A1F" }]} />
+        <View style={[styles.emptyDot, { width: 10, height: 10, bottom: 26, left: 30, backgroundColor: theme.colors.accent, opacity: 0.15 }]} />
+        <View style={[styles.emptyDot, { width: 6, height: 6, bottom: 40, right: 28, backgroundColor: theme.colors.primary }]} />
+        <Animated.View style={[styles.emptyCard, { backgroundColor: theme.colors.surface, transform: [{ translateY }, { rotate: "-6deg" }] }]}>
+          <Icon size={46} color={theme.colors.primary} strokeWidth={1.75} />
+          <View style={[styles.emptyBadge, { backgroundColor: theme.colors.primary, borderColor: theme.colors.surface }]}>
+            <Sparkles size={13} color={theme.colors.onPrimary} />
+          </View>
+        </Animated.View>
+      </Animated.View>
+      <View style={{ gap: 6, alignItems: "center" }}>
+        <AppText variant="h2" style={{ textAlign: "center" }}>{title}</AppText>
+        <AppText color="textSecondary" style={{ textAlign: "center", maxWidth: 320 }}>{text}</AppText>
       </View>
-      <AppText variant="h2">{title}</AppText>
-      <AppText color="textSecondary">{text}</AppText>
-      {action}
+      {action ? <View style={{ alignSelf: "stretch" }}>{action}</View> : null}
     </View>
   );
 }
@@ -235,5 +271,10 @@ const styles = StyleSheet.create({
   segmented: { flexDirection: "row", padding: 4, gap: 4 },
   segment: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
   segmentFit: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: "auto", paddingHorizontal: 8 },
-  emptyArt: { height: 140, alignItems: "center", justifyContent: "center" },
+  empty: { alignItems: "center", gap: 14, paddingTop: 8 },
+  emptyStage: { width: 210, height: 170, alignItems: "center", justifyContent: "center" },
+  emptyBlob: { position: "absolute", width: 170, height: 150, borderRadius: 75, transform: [{ rotate: "12deg" }, { scaleX: 1.12 }] },
+  emptyDot: { position: "absolute", borderRadius: 999 },
+  emptyCard: { width: 96, height: 96, borderRadius: 26, alignItems: "center", justifyContent: "center", boxShadow: "0px 10px 24px rgba(15,22,19,0.12)" },
+  emptyBadge: { position: "absolute", top: -8, right: -8, width: 28, height: 28, borderRadius: 14, alignItems: "center", justifyContent: "center", borderWidth: 3 },
 });

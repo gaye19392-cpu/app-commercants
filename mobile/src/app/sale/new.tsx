@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Check, Layers, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
+import { Check, Layers, Plus, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -225,7 +225,20 @@ export default function NewSaleScreen() {
           {splitButton}
           {banner}
           {allProducts.length === 0 && !search ? (
-            <EmptyState icon={ShoppingBasket} title={t("sale.no_products_title")} text={t("sale.no_products_text")} />
+            <EmptyState
+              icon={ShoppingBasket}
+              title={t("sale.no_products_title")}
+              text={t("sale.no_products_text")}
+              action={
+                <Button
+                  testID="sale-add-product"
+                  variant="secondary"
+                  icon={Plus}
+                  label={t("stock.new")}
+                  onPress={() => router.push({ pathname: "/product/[id]", params: { id: "new" } })}
+                />
+              }
+            />
           ) : (
             <>
               <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("sale.products")}</AppText>

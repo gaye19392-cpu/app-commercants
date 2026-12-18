@@ -110,7 +110,12 @@ function Burst() {
     [],
   );
   useEffect(() => {
-    if (reduce) return;
+    if (reduce) {
+      pop.setValue(1);
+      wave.setValue(1);
+      burst.setValue(1);
+      return;
+    }
     Animated.sequence([
       Animated.delay(140),
       Animated.parallel([
