@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { LayoutGrid, List, Package, Plus } from "lucide-react-native";
+import { FileSpreadsheet, LayoutGrid, List, Package, Plus } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
@@ -41,6 +41,7 @@ export default function StockScreen() {
     return (
       <Screen title={t("stock.title")} speech={t("stock.empty_text")} footer={footer}>
         <EmptyState icon={Package} title={t("stock.empty_title")} text={t("stock.empty_text")} />
+        <Button testID="stock-import" variant="secondary" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} />
       </Screen>
     );
   }
@@ -74,12 +75,15 @@ export default function StockScreen() {
         onChange={setSearch}
         placeholder={t("stock.search")}
         trailing={
-          <RoundIconButton
-            testID="stock-view"
-            icon={grid ? List : LayoutGrid}
-            label={grid ? t("stock.view_list") : t("stock.view_grid")}
-            onPress={() => setGrid((g) => !g)}
-          />
+          <View style={{ flexDirection: "row", gap: 8 }}>
+            <RoundIconButton testID="stock-import" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} />
+            <RoundIconButton
+              testID="stock-view"
+              icon={grid ? List : LayoutGrid}
+              label={grid ? t("stock.view_list") : t("stock.view_grid")}
+              onPress={() => setGrid((g) => !g)}
+            />
+          </View>
         }
       />
       <FilterPills<Filter>
