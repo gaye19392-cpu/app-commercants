@@ -12,6 +12,7 @@ import { useTheme, type Colors } from "@/theme";
 import { AppText } from "./AppText";
 import { PaymentIcon } from "./BrandIcon";
 import { ProductVisual } from "./ProductVisual";
+import { Tap } from "./Tap";
 
 /** Carte du montant saisi (« Montant de la vente · 2 500 F »). */
 export function AmountCard({ label, secondary, amount, align = "center", testID }: {
@@ -60,7 +61,7 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={o.value}
             testID={`chip-${o.value}`}
             accessibilityRole="radio"
@@ -82,7 +83,7 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
                 {o.label}
               </AppText>
             )}
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -162,7 +163,7 @@ export function SplitLink({ label, enabled, onPress, icon: Icon }: { label: stri
   const theme = useTheme();
   const color = enabled ? "primary" : "textSecondary";
   return (
-    <Pressable
+    <Tap
       testID="sale-split"
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
@@ -173,7 +174,7 @@ export function SplitLink({ label, enabled, onPress, icon: Icon }: { label: stri
     >
       <Icon size={17} color={theme.colors[color]} strokeWidth={2.2} />
       <AppText variant="bodySm" color={color} style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -199,9 +200,9 @@ export function UndoBanner({ message, undoLabel, onUndo, onHide, durationMs = 80
       <Check size={16} color={theme.colors.primary} />
       <AppText variant="bodyMd" color="primary" style={{ flex: 1 }}>{message}</AppText>
       {undoLabel ? (
-        <Pressable testID="undo" accessibilityRole="button" hitSlop={10} onPress={onUndo} style={{ minHeight: 44, justifyContent: "center" }}>
+        <Tap testID="undo" accessibilityRole="button" hitSlop={10} onPress={onUndo} style={{ minHeight: 44, justifyContent: "center" }}>
           <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_700Bold" }}>{undoLabel}</AppText>
-        </Pressable>
+        </Tap>
       ) : null}
     </View>
   );
@@ -215,7 +216,7 @@ export function QuantityStepper({ value, onChange, label }: {
 }) {
   const theme = useTheme();
   const button = (Icon: LucideIcon, delta: number, a11y: string, disabled: boolean) => (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={`${a11y} ${label}`}
       disabled={disabled}
@@ -227,7 +228,7 @@ export function QuantityStepper({ value, onChange, label }: {
       style={{ width: 40, height: 40, alignItems: "center", justifyContent: "center", opacity: disabled ? 0.35 : 1 }}
     >
       <Icon size={18} color={theme.colors.primary} />
-    </Pressable>
+    </Tap>
   );
   return (
     <View style={[styles.stepper, { backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.md }]}>
@@ -309,7 +310,7 @@ export function CategoryGrid<T extends string>({ value, options, onChange }: {
         const active = o.value === value;
         const Icon = o.icon;
         return (
-          <Pressable
+          <Tap
             key={o.value}
             testID={`category-${o.value}`}
             accessibilityRole="radio"
@@ -329,7 +330,7 @@ export function CategoryGrid<T extends string>({ value, options, onChange }: {
               <Icon size={17} color={theme.colors.primary} />
             </View>
             <AppText variant="bodyMd" numberOfLines={1} style={{ flexShrink: 1 }}>{o.label}</AppText>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>

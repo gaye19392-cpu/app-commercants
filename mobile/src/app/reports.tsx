@@ -14,9 +14,9 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, Segmented, Screen, TextField } from "@/components";
+import { AppText, Button, Card, Screen, Segmented, Tap, TextField } from "@/components";
 import { loadReport, type ReportData } from "@/data/accounting";
 import { customRange, maskDate, parseFrDate, rangeLabel, reportRange, type ReportKind } from "@/domain/accounting";
 import { REPORT_TYPES, type ReportType } from "@/domain/reportDocs";
@@ -56,7 +56,7 @@ function DocRow({ type, title, detail, busy, last, onPrint, onShare }: {
   const { t } = useTranslation();
   const Icon = ICONS[type];
   const action = (A: LucideIcon, label: string, onPress: () => void, id: string) => (
-    <Pressable
+    <Tap
       testID={`report-${type}-${id}`}
       accessibilityRole="button"
       accessibilityLabel={`${label} : ${title}`}
@@ -66,7 +66,7 @@ function DocRow({ type, title, detail, busy, last, onPrint, onShare }: {
       style={({ pressed }) => [styles.action, { backgroundColor: theme.colors.primarySoft, borderRadius: theme.radius.md, opacity: pressed ? 0.7 : 1 }]}
     >
       <A size={20} color={theme.colors.primary} />
-    </Pressable>
+    </Tap>
   );
   return (
     <View style={[styles.doc, { borderBottomColor: theme.colors.border, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]}>
@@ -204,13 +204,13 @@ export default function ReportsScreen() {
         </View>
       ) : (
         <View style={styles.nav}>
-          <Pressable testID="report-prev" accessibilityRole="button" accessibilityLabel={t("reports.previous")} hitSlop={8} onPress={() => setOffset((o) => o - 1)} style={styles.navBtn}>
+          <Tap testID="report-prev" accessibilityRole="button" accessibilityLabel={t("reports.previous")} hitSlop={8} onPress={() => setOffset((o) => o - 1)} style={styles.navBtn}>
             <ChevronLeft size={24} color={theme.colors.primary} />
-          </Pressable>
+          </Tap>
           <AppText testID="report-period" variant="bodyLg" align="center" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
             {label}
           </AppText>
-          <Pressable
+          <Tap
             testID="report-next"
             accessibilityRole="button"
             accessibilityLabel={t("reports.next")}
@@ -221,7 +221,7 @@ export default function ReportsScreen() {
             style={[styles.navBtn, { opacity: offset >= 0 ? 0.25 : 1 }]}
           >
             <ChevronRight size={24} color={theme.colors.primary} />
-          </Pressable>
+          </Tap>
         </View>
       )}
 

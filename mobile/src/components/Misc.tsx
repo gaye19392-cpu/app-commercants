@@ -1,11 +1,12 @@
 import type { LucideIcon } from "lucide-react-native";
 import { ChevronRight, Search } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import { ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 /** Encadré d'information (ex. « ✓ Vous pourrez modifier ces informations »). */
 export function Notice({ children, tone = "primarySoft", color = "primary", icon: Icon }: {
@@ -78,7 +79,7 @@ export function ListRow({
     return <View style={[styles.row, { borderBottomColor: theme.colors.border, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth }]} testID={testID}>{content}</View>;
   }
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={value ? `${label}, ${value}` : label}
@@ -86,7 +87,7 @@ export function ListRow({
       style={({ pressed }) => [styles.row, { borderBottomColor: theme.colors.border, borderBottomWidth: last ? 0 : StyleSheet.hairlineWidth, opacity: pressed ? 0.7 : 1 }]}
     >
       {content}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -106,7 +107,7 @@ export function Segmented<T extends string>({
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={o.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
@@ -121,7 +122,7 @@ export function Segmented<T extends string>({
             <AppText variant="bodySm" color={active ? "onPrimary" : "textSecondary"} numberOfLines={1} style={{ fontFamily: "Inter_600SemiBold" }}>
               {o.label}
             </AppText>
-          </Pressable>
+          </Tap>
         );
       })}
     </View>
@@ -182,7 +183,7 @@ export function SearchBar({ value, onChange, placeholder, trailing, testID }: {
 export function RoundIconButton({ icon: Icon, label, onPress, testID }: { icon: LucideIcon; label: string; onPress: () => void; testID?: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -190,7 +191,7 @@ export function RoundIconButton({ icon: Icon, label, onPress, testID }: { icon: 
       style={({ pressed }) => [styles.roundBtn, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.7 : 1, ...theme.shadow("sm") }]}
     >
       <Icon size={20} color={theme.colors.text} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -206,7 +207,7 @@ export function FilterPills<T extends string>({ value, options, onChange }: {
       {options.map((o) => {
         const active = o.value === value;
         return (
-          <Pressable
+          <Tap
             key={o.value}
             testID={`filter-${o.value}`}
             accessibilityRole="tab"
@@ -217,7 +218,7 @@ export function FilterPills<T extends string>({ value, options, onChange }: {
             <AppText variant="bodySm" color={active ? "onPrimary" : "text"} style={{ fontFamily: "Inter_600SemiBold" }}>
               {o.count === undefined ? o.label : `${o.label} · ${o.count}`}
             </AppText>
-          </Pressable>
+          </Tap>
         );
       })}
     </ScrollView>

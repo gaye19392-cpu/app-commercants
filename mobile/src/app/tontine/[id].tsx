@@ -1,9 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
 import { ChevronLeft, ChevronRight, CircleCheck, Clock, MessageCircle, Share2 } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, View } from "react-native";
 
-import { AppText, Avatar, Button, Card, ProgressBar, Screen } from "@/components";
+import { AppText, Avatar, Button, Card, ProgressBar, Screen, Tap } from "@/components";
 import { setContribution, useTontine } from "@/data/tontines";
 import { todayIso } from "@/domain/debts";
 import { currentRound, lateContributions, recapText, roundSummary } from "@/domain/tontine";
@@ -49,16 +49,16 @@ export default function TontineScreen() {
       footer={<Button testID="tontine-share" icon={Share2} label={t("tontine.share")} onPress={() => void share()} />}
     >
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("tontine.previous")} disabled={round <= 1} onPress={() => setSelected(round - 1)} hitSlop={10} style={{ opacity: round <= 1 ? 0.3 : 1, padding: 8 }}>
+        <Tap accessibilityRole="button" accessibilityLabel={t("tontine.previous")} disabled={round <= 1} onPress={() => setSelected(round - 1)} hitSlop={10} style={{ opacity: round <= 1 ? 0.3 : 1, padding: 8 }}>
           <ChevronLeft size={24} color={theme.colors.primary} />
-        </Pressable>
+        </Tap>
         <View style={{ alignItems: "center" }}>
           <AppText variant="h2">{t("tontine.round", { round, total })}</AppText>
           <AppText variant="bodySm" color="textSecondary">{t("tontine.due", { date: formatDay(s.dueDate) })}</AppText>
         </View>
-        <Pressable accessibilityRole="button" accessibilityLabel={t("tontine.next")} disabled={round >= total} onPress={() => setSelected(round + 1)} hitSlop={10} style={{ opacity: round >= total ? 0.3 : 1, padding: 8 }}>
+        <Tap accessibilityRole="button" accessibilityLabel={t("tontine.next")} disabled={round >= total} onPress={() => setSelected(round + 1)} hitSlop={10} style={{ opacity: round >= total ? 0.3 : 1, padding: 8 }}>
           <ChevronRight size={24} color={theme.colors.primary} />
-        </Pressable>
+        </Tap>
       </View>
 
       <Card tone="primary" testID="tontine-pot">
@@ -78,7 +78,7 @@ export default function TontineScreen() {
         const isPaid = status === "paid";
         return (
           <View key={member.id} style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <Pressable
+            <Tap
               testID={`contribution-${member.name}`}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: isPaid }}
@@ -99,11 +99,11 @@ export default function TontineScreen() {
                 </AppText>
               </View>
               {isPaid ? <CircleCheck size={24} color={theme.colors.primary} /> : <Clock size={22} color={status === "late" ? theme.colors.danger : theme.colors.textSecondary} />}
-            </Pressable>
+            </Tap>
             {!isPaid && member.phone ? (
-              <Pressable accessibilityRole="button" accessibilityLabel={`${t("tontine.remind")} ${member.name}`} onPress={() => void remind(member.name, member.phone, round, s.dueDate)} hitSlop={6} style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primarySoft }}>
+              <Tap accessibilityRole="button" accessibilityLabel={`${t("tontine.remind")} ${member.name}`} onPress={() => void remind(member.name, member.phone, round, s.dueDate)} hitSlop={6} style={{ width: 48, height: 48, borderRadius: 24, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.primarySoft }}>
                 <MessageCircle size={20} color={theme.colors.primary} />
-              </Pressable>
+              </Tap>
             ) : null}
           </View>
         );

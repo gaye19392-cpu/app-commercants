@@ -1,10 +1,11 @@
 import { Delete } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 export type NumPadKey = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "000" | "back";
 
@@ -34,7 +35,7 @@ export function NumPad({
           {row.map((key) => {
             if (key === "000" && !showTripleZero) return <View key={key} style={styles.key} />;
             return (
-              <Pressable
+              <Tap
                 key={key}
                 testID={`numpad-${key}`}
                 accessibilityRole="button"
@@ -59,7 +60,7 @@ export function NumPad({
                     {key}
                   </AppText>
                 )}
-              </Pressable>
+              </Tap>
             );
           })}
         </View>

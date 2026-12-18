@@ -1,10 +1,11 @@
 import type { LucideIcon } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 export type ActionTone = "green" | "orange" | "blue" | "red";
 
@@ -31,7 +32,7 @@ export function BigActionButton({ label, secondary, icon: Icon, tone = "green", 
   const t = TONES[tone];
   const isChoice = selected !== undefined;
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole={isChoice ? "radio" : "button"}
       accessibilityState={isChoice ? { selected } : undefined}
@@ -64,7 +65,7 @@ export function BigActionButton({ label, secondary, icon: Icon, tone = "green", 
           </AppText>
         ) : null}
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 

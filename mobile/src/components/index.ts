@@ -31,3 +31,5 @@ export { closingStatusColors, closingStatusLabel, ClosingStatusCard } from "./Ca
 export { HEALTH_ACTION, HEALTH_ICON, HealthCard, healthMessage, healthStatusColors, HealthStatusPill } from "./Health";
 export { ProductVisual, productInitials } from "./ProductVisual";
 export { MOVEMENT_ICON, MovementLine, REASON_ICON, signedQty } from "./StockMoves";
+export { Tap } from "./Tap";
+export { useCountUp } from "./CountUp";

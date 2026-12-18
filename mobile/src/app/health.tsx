@@ -1,8 +1,8 @@
 import { router } from "expo-router";
 import { ChevronRight, Info } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { AppText, healthMessage, HEALTH_ACTION, HEALTH_ICON, healthStatusColors, HealthStatusPill, Notice, Screen, ScoreRing } from "@/components";
+import { AppText, HEALTH_ACTION, HEALTH_ICON, healthMessage, healthStatusColors, HealthStatusPill, Notice, ScoreRing, Screen, Tap } from "@/components";
 import { useShopHealth } from "@/data/health";
 import { useTranslation } from "@/i18n";
 import { useSession } from "@/store/session";
@@ -40,7 +40,7 @@ export default function HealthScreen() {
           const Icon = HEALTH_ICON[i.key];
           const { tone, color } = healthStatusColors(i.status);
           return (
-            <Pressable
+            <Tap
               key={i.key}
               testID={`health-${i.key}`}
               accessibilityRole="button"
@@ -62,7 +62,7 @@ export default function HealthScreen() {
                   <ChevronRight size={14} color={theme.colors.primary} />
                 </View>
               </View>
-            </Pressable>
+            </Tap>
           );
         })}
       </View>

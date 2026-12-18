@@ -17,10 +17,10 @@ import {
   type LucideIcon,
 } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { AppText, HealthCard, ListingMini, PaymentIcon, Screen } from "@/components";
+import { AppText, HealthCard, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
 import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
@@ -92,7 +92,7 @@ function HomeContent() {
 
   const stock =
     lowStock > 0 ? (
-      <Pressable accessibilityRole="button" onPress={() => router.navigate("/stock")} testID="home-low-stock">
+      <Tap accessibilityRole="button" onPress={() => router.navigate("/stock")} testID="home-low-stock">
         <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
           <View style={[styles.iconCircle, { backgroundColor: theme.colors.accentSoft }]}>
             <CircleAlert size={18} color={theme.colors.accentText} />
@@ -102,11 +102,11 @@ function HomeContent() {
           </AppText>
           <ChevronRight size={18} color={theme.colors.textSecondary} />
         </View>
-      </Pressable>
+      </Tap>
     ) : null;
 
   const closing = closingDue ? (
-    <Pressable accessibilityRole="button" onPress={() => router.push("/cash-closing")} testID="home-closing">
+    <Tap accessibilityRole="button" onPress={() => router.push("/cash-closing")} testID="home-closing">
       <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.primary }]}>
         <View style={[styles.iconCircle, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
           <Vault size={18} color={WHITE} />
@@ -121,7 +121,7 @@ function HomeContent() {
         </View>
         <ChevronRight size={18} color={theme.colors.onPrimary} />
       </View>
-    </Pressable>
+    </Tap>
   ) : null;
 
   // Annonces des autres : bande horizontale, cachée s'il n'y en a pas ou sans réseau.
@@ -167,7 +167,7 @@ function HomeContent() {
       title={shop.name}
       speech={t("home.speech", { amount: formatAmount(today.profit), debts: formatAmount(debts.total) })}
       header={
-        <Pressable
+        <Tap
           accessibilityRole="button"
           accessibilityLabel={shop.name}
           onPress={() => router.push("/shop-profile")}
@@ -191,7 +191,7 @@ function HomeContent() {
               {shop.name}
             </AppText>
           </View>
-        </Pressable>
+        </Tap>
       }
     >
       {order.map((key) => (sections[key] ? <View key={key}>{sections[key]}</View> : null))}
@@ -208,6 +208,7 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
   const earned = bi("home.earned_today");
   const change = profitChange(profit, yesterday);
   const go = (href: Href) => () => router.push(href);
+  const shownProfit = useCountUp(profit);
 
   return (
     <View style={styles.card} testID="card-profit">
@@ -235,7 +236,7 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
             </AppText>
           ) : null}
         </View>
-        <Pressable
+        <Tap
           accessibilityRole="button"
           accessibilityLabel={hidden ? t("home.show_amount") : t("home.hide_amount")}
           hitSlop={10}
@@ -244,11 +245,11 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
           testID="toggle-amount"
         >
           {hidden ? <EyeOff size={18} color={WHITE} /> : <Eye size={18} color={WHITE} />}
-        </Pressable>
+        </Tap>
       </View>
 
       <AppText variant="amountXl" style={{ color: WHITE, marginTop: 6 }} testID="profit-amount" numberOfLines={1} adjustsFontSizeToFit>
-        {hidden ? "•••••• F" : formatAmount(profit)}
+        {hidden ? "•••••• F" : formatAmount(shownProfit)}
       </AppText>
 
       <View style={[styles.row, { gap: 8, flexWrap: "wrap", marginTop: 6 }]}>
@@ -294,7 +295,7 @@ function RoundAction({
   testID: string;
 }) {
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={label.secondary ? `${label.primary}, ${label.secondary}` : label.primary}
       onPress={onPress}
@@ -312,7 +313,7 @@ function RoundAction({
           {label.secondary}
         </AppText>
       ) : null}
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -328,7 +329,7 @@ function StatTile({ icon: Icon, tone, soft, label, value, onPress, testID }: {
 }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={`${label} : ${value}`}
@@ -344,7 +345,7 @@ function StatTile({ icon: Icon, tone, soft, label, value, onPress, testID }: {
       <AppText variant="caption" color="textSecondary" numberOfLines={1}>
         {label}
       </AppText>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -352,7 +353,7 @@ function SectionHeader({ title, subtitle, icon: Icon, onSeeAll }: { title: strin
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${t("home.see_all")}`}
       onPress={onSeeAll}
@@ -373,7 +374,7 @@ function SectionHeader({ title, subtitle, icon: Icon, onSeeAll }: { title: strin
         {t("home.see_all")}
       </AppText>
       <ChevronRight size={16} color={theme.colors.textSecondary} />
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -412,7 +413,7 @@ function Debtors({
             {customers.slice(0, 10).map((c, i) => {
               const color = colors[i % colors.length]!;
               return (
-                <Pressable
+                <Tap
                   key={c.customerId}
                   accessibilityRole="button"
                   accessibilityLabel={`${c.name}, ${formatAmount(c.remaining)}${c.late ? `, ${t("home.late")}` : ""}`}
@@ -432,17 +433,17 @@ function Debtors({
                   <AppText variant="caption" color={c.late ? "danger" : "textSecondary"} numberOfLines={1} align="center">
                     {formatAmount(c.remaining)}
                   </AppText>
-                </Pressable>
+                </Tap>
               );
             })}
           </ScrollView>
         )}
         {late > 0 ? (
-          <Pressable accessibilityRole="button" onPress={() => router.navigate("/debts")}>
+          <Tap accessibilityRole="button" onPress={() => router.navigate("/debts")}>
             <AppText variant="bodySm" color="danger" style={styles.semi}>
               {t("home.late_clients", { count: late })} ›
             </AppText>
-          </Pressable>
+          </Tap>
         ) : null}
       </View>
     </View>
@@ -467,7 +468,7 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
           </View>
         ) : (
           sales.map((s) => (
-            <Pressable
+            <Tap
               key={s.id}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: "/receipt/[saleId]", params: { saleId: s.id } })}
@@ -492,7 +493,7 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
               <AppText variant="bodyMd" color={s.method === "credit" ? "accentText" : "primary"} style={{ fontFamily: "Inter_700Bold" }}>
                 {`+${formatAmount(s.total)}`}
               </AppText>
-            </Pressable>
+            </Tap>
           ))
         )}
       </View>

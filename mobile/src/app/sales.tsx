@@ -3,7 +3,7 @@ import { FileText, Plus, TrendingDown, TrendingUp, Vault, Volume2 } from "lucide
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, Card, Screen, Segmented, WeekBars } from "@/components";
+import { AppText, Button, Card, Screen, Segmented, useCountUp, WeekBars } from "@/components";
 import { useLast7Days, useSummary, useTopProducts } from "@/data/reports";
 import type { Period } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
@@ -20,6 +20,7 @@ export default function StatsScreen() {
   const shopId = useSession((s) => s.shop!.id);
   const [period, setPeriod] = useState<Period>("day");
   const summary = useSummary(shopId, period);
+  const shownProfit = useCountUp(summary.profit);
   const week = useLast7Days(shopId);
   const best = useTopProducts(shopId, period);
 
@@ -55,7 +56,7 @@ export default function StatsScreen() {
         </View>
         {title.secondary ? <AppText variant="bodySm" color="textSecondary">{title.secondary}</AppText> : null}
         <AppText variant="amountXl" color={positive ? "primary" : "accentText"} testID="stats-profit-amount">
-          {formatAmount(summary.profit)}
+          {formatAmount(shownProfit)}
         </AppText>
         <AppText variant="bodySm" color="textSecondary">
           {t(`stats.period_${period}`, { sales: formatAmount(summary.sales) })}

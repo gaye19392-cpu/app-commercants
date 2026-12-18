@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { ClipboardCheck, FileSpreadsheet, History, LayoutGrid, List, Package, PackageMinus, Plus, ScanBarcode, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { AppText, Button, EmptyState, FilterPills, ProductVisual, ProgressBar, RoundIconButton, Screen, SearchBar } from "@/components";
+import { AppText, Button, EmptyState, FilterPills, ProductVisual, ProgressBar, RoundIconButton, Screen, SearchBar, Tap, useCountUp } from "@/components";
 import { stockLevel, unitMargin, useStock, type Product, type StockLevel } from "@/data/products";
 import { hasWholesale } from "@/domain/wholesale";
 import { useTranslation } from "@/i18n";
@@ -34,6 +34,7 @@ export default function StockScreen() {
   const lowCount = items.filter((i) => i.level === "low").length;
   const outCount = items.filter((i) => i.level === "out").length;
   const value = products.reduce((s, p) => s + Math.max(p.stockQty, 0) * p.buyPrice, 0);
+  const shownValue = useCountUp(value);
   const shown = filter === "all" ? items : items.filter((i) => i.level === filter);
   const open = (id: string) => router.push({ pathname: "/product/[id]", params: { id } });
   const footer = <Button testID="stock-new" icon={Plus} label={t("stock.new")} onPress={() => open("new")} />;
@@ -52,7 +53,7 @@ export default function StockScreen() {
       {/* Valeur du stock : carte verte (comme l'accueil et les dettes), avec les alertes en pastilles. */}
       <View testID="stock-summary" style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
         <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.8 }}>{t("stock.value")}</AppText>
-        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(value)}</AppText>
+        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(shownValue)}</AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }} testID={lowCount + outCount > 0 ? "stock-alert" : undefined}>
           <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
             <AppText variant="caption" color="onPrimary">{t("stock.products", { count: products.length })}</AppText>
@@ -127,7 +128,7 @@ export default function StockScreen() {
 function QuickAction({ icon: Icon, label, onPress, testID }: { icon: LucideIcon; label: string; onPress: () => void; testID: string }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -138,7 +139,7 @@ function QuickAction({ icon: Icon, label, onPress, testID }: { icon: LucideIcon;
         <Icon size={20} color={theme.colors.primary} />
       </View>
       <AppText variant="caption" style={styles.bold} numberOfLines={1}>{label}</AppText>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -173,7 +174,7 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
   const max = Math.max(p.lowStockThreshold * 4, p.stockQty, 1);
   const margin = unitMargin(p.buyPrice, p.sellPrice);
   return (
-    <Pressable
+    <Tap
       testID={`product-${p.name}`}
       accessibilityRole="button"
       accessibilityLabel={a11y(t, item)}
@@ -196,7 +197,7 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
           {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
         </AppText>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -218,7 +219,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
   const { product: p, level } = item;
   const margin = unitMargin(p.buyPrice, p.sellPrice);
   return (
-    <Pressable
+    <Tap
       testID={`product-${p.name}`}
       accessibilityRole="button"
       accessibilityLabel={a11y(t, item)}
@@ -242,7 +243,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
         <AppText variant="bodyMd" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
         <WholesaleLine product={p} />
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 

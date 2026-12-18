@@ -10,7 +10,7 @@ import {
   Vault,
   type LucideIcon,
 } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import type { Health, HealthKey, HealthStatus, Indicator } from "@/domain/health";
 import { useTranslation } from "@/i18n";
@@ -19,6 +19,7 @@ import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
 import { ScoreRing } from "./ScoreRing";
+import { Tap } from "./Tap";
 
 type T = ReturnType<typeof useTranslation>["t"];
 
@@ -84,7 +85,7 @@ export function HealthCard({ health }: { health: Health }) {
   const level = health.level ? t(`health.level_${health.level}`) : "";
   const tip = health.tip ? healthMessage(t, health.tip) : t("health.card_all_good");
   return (
-    <Pressable
+    <Tap
       testID="home-health"
       accessibilityRole="button"
       accessibilityLabel={`${t("health.title")}, ${health.score ?? ""} / 100, ${level}. ${tip}`}
@@ -110,7 +111,7 @@ export function HealthCard({ health }: { health: Health }) {
         )}
       </View>
       <ChevronRight size={18} color={theme.colors.textSecondary} />
-    </Pressable>
+    </Tap>
   );
 }
 

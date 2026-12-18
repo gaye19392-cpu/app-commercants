@@ -27,9 +27,9 @@ import {
   Wifi,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
-import { Alert, Image, Linking, Pressable, View } from "react-native";
+import { Alert, Image, Linking, View } from "react-native";
 
-import { AppText, Button, Card, ListRow, OptionSheet, Screen } from "@/components";
+import { AppText, Button, Card, ListRow, OptionSheet, Screen, Tap } from "@/components";
 import { applyLanguage, useTranslation } from "@/i18n";
 import { config } from "@/lib/config";
 import { exportMyData } from "@/lib/exportData";
@@ -108,7 +108,7 @@ export default function MoreScreen() {
       </Card>
 
       {/* Abonnement : carte sombre mise en avant, comme « Passer au Pro » des maquettes. */}
-      <Pressable
+      <Tap
         testID="row-subscription"
         accessibilityRole="button"
         accessibilityLabel={`${t("more.subscription")}, ${premium ? t("subscription.premium") : t("subscription.free")}`}
@@ -135,7 +135,7 @@ export default function MoreScreen() {
           </AppText>
         </View>
         <ChevronRight size={20} color={theme.colors.onPrimary} />
-      </Pressable>
+      </Tap>
 
       <Group title={t("more.my_business")}>
         <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />

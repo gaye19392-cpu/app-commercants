@@ -1,16 +1,18 @@
 import { router } from "expo-router";
 import { ChevronLeft } from "lucide-react-native";
-import type { ReactNode } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Easing, KeyboardAvoidingView, Platform, ScrollView, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import { useTranslation } from "@/i18n";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
+import { useReduceMotion } from "./Motion";
 import { FadeEdge } from "./FadeEdge";
 import { SyncStatus } from "./SyncStatus";
 import { VoiceButton } from "./VoiceButton";
+import { Tap } from "./Tap";
 
 type Props = {
   title: string;
@@ -42,7 +44,7 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <View style={[styles.header, { paddingHorizontal: theme.size["screenGutter"] }]}>
           {back && router.canGoBack() ? (
-            <Pressable
+            <Tap
               accessibilityRole="button"
               accessibilityLabel={t("common.back")}
               hitSlop={12}
@@ -53,7 +55,7 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
               ]}
             >
               <ChevronLeft size={24} color={theme.colors.text} />
-            </Pressable>
+            </Tap>
           ) : null}
           {header ?? (
             <View style={styles.titles}>
@@ -70,7 +72,11 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
           contentContainerStyle={scroll ? [styles.content, { paddingHorizontal: theme.size["screenGutter"] }] : undefined}
           keyboardShouldPersistTaps="handled"
         >
-          {scroll ? children : <View style={[styles.flex, styles.content, { paddingHorizontal: theme.size["screenGutter"] }]}>{children}</View>}
+          {scroll ? (
+            <Appear style={styles.stack}>{children}</Appear>
+          ) : (
+            <Appear style={[styles.flex, styles.content, { paddingHorizontal: theme.size["screenGutter"] }]}>{children}</Appear>
+          )}
         </Body>
         {footer ? (
           <SafeAreaView edges={["bottom"]} style={{ paddingHorizontal: theme.size["screenGutter"], paddingBottom: 12, gap: 8 }}>
@@ -84,7 +90,19 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
   );
 }
 
+/** Le contenu de l'écran apparaît en fondu en montant de quelques points (sauf « moins d'animations »). */
+function Appear({ children, style }: { children: ReactNode; style: StyleProp<ViewStyle> }) {
+  const reduce = useReduceMotion();
+  const [progress] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(progress, { toValue: 1, duration: reduce ? 0 : 280, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [progress, reduce]);
+  const translateY = progress.interpolate({ inputRange: [0, 1], outputRange: [10, 0] });
+  return <Animated.View style={[style, { opacity: progress, transform: [{ translateY }] }]}>{children}</Animated.View>;
+}
+
 const styles = StyleSheet.create({
+  stack: { gap: 16 },
   safe: { flex: 1 },
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 8 },

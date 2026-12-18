@@ -3,7 +3,7 @@ import { CircleCheckBig, Plus, Users } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, Card, ChipGroup, DebtRow, EmptyState, Screen } from "@/components";
+import { AppText, Button, Card, ChipGroup, DebtRow, EmptyState, Screen, useCountUp } from "@/components";
 import { refreshLateLocal } from "@/data/debts";
 import { useDebtBook } from "@/data/debtsQueries";
 import type { DebtStatus } from "@/domain/debts";
@@ -21,6 +21,7 @@ export default function DebtsScreen() {
   const { t } = useTranslation();
   const shopId = useSession((s) => s.shop!.id);
   const { customers, totals } = useDebtBook(shopId);
+  const shownTotal = useCountUp(totals.total);
   const [filter, setFilter] = useState<Filter>("all");
 
   // À chaque ouverture : les échéances dépassées passent « en retard », même sans réseau.
@@ -55,7 +56,7 @@ export default function DebtsScreen() {
     >
       <Card tone="primary" testID="debts-total">
         <AppText variant="bodyMd" color="onPrimary">{t("debts.total")}</AppText>
-        <AppText variant="amountXl" color="onPrimary">{formatAmount(totals.total)}</AppText>
+        <AppText variant="amountXl" color="onPrimary">{formatAmount(shownTotal)}</AppText>
         <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
           {bucket(totals.late, t("debts.late"))}
           {bucket(totals.thisWeek, t("debts.this_week"))}

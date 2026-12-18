@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { BellRing, ChevronRight, Crown, HandCoins, MessageSquareText, Plus, ShoppingBag, Undo2, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, StyleSheet, View } from "react-native";
+import { Linking, StyleSheet, View } from "react-native";
 
-import { AppText, Avatar, BrandIcon, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
+import { AppText, Avatar, BrandIcon, Button, Card, ListRow, Notice, ProgressBar, Screen, Tap } from "@/components";
 import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
 import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
 import { reminderText, whatsappLink } from "@/domain/debts";
@@ -134,7 +134,7 @@ export default function CustomerScreen() {
           const look = HISTORY_LOOK[h.kind];
           const Icon = look.icon;
           return (
-            <Pressable
+            <Tap
               key={h.id}
               disabled={!h.saleId}
               accessibilityRole={h.saleId ? "button" : "text"}
@@ -162,7 +162,7 @@ export default function CustomerScreen() {
                 </AppText>
               </View>
               {h.saleId ? <ChevronRight size={18} color={theme.colors.textSecondary} /> : null}
-            </Pressable>
+            </Tap>
           );
         })}
       </Card>

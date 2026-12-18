@@ -1,11 +1,12 @@
 import { Phone } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
 import { haptic } from "@/lib/feedback";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 /** Google et téléphone. Apple utilise le bouton officiel du système
  *  (AppleAuthenticationButton), exigé par Apple. */
@@ -40,7 +41,7 @@ export function SocialLoginButton({
     phone: { bg: theme.colors.primary, fg: theme.colors["onPrimary"], border: theme.colors.primary },
   }[provider];
   return (
-    <Pressable
+    <Tap
       testID={`login-${provider}`}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -68,7 +69,7 @@ export function SocialLoginButton({
       <AppText variant="bodyMd" style={{ color: look.fg, fontFamily: "Inter_600SemiBold" }}>
         {label}
       </AppText>
-    </Pressable>
+    </Tap>
   );
 }
 

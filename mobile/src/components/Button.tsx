@@ -1,11 +1,12 @@
 import type { LucideIcon } from "lucide-react-native";
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 type Variant = "primary" | "brand" | "secondary" | "soft" | "accent" | "danger" | "ghost";
 
@@ -48,7 +49,7 @@ export function Button({
   const p = PALETTE[variant];
   const inactive = disabled || loading;
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -67,7 +68,6 @@ export function Button({
           borderColor: p.border ? theme.colors[p.border] : "transparent",
           borderWidth: p.border ? 1 : 0,
           opacity: inactive ? 0.5 : pressed ? 0.85 : 1,
-          transform: [{ scale: pressed ? 0.98 : 1 }],
         },
       ]}
     >
@@ -81,7 +81,7 @@ export function Button({
           </AppText>
         </View>
       )}
-    </Pressable>
+    </Tap>
   );
 }
 

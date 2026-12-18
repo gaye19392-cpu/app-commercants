@@ -1,6 +1,6 @@
 /** Marketplace : image d'annonce (photo ou pictogramme de la catégorie) et vignette. */
 import { Package, Shirt, Smartphone, Sofa, Sparkles, Utensils, type LucideIcon } from "lucide-react-native";
-import { Image, Pressable, View } from "react-native";
+import { Image, View } from "react-native";
 
 import type { ListingCard, MarketCategory } from "@/api";
 import { photoUri } from "@/data/market";
@@ -9,6 +9,7 @@ import { formatAmount } from "@/lib/format";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 export const CATEGORY_ICON: Record<MarketCategory, LucideIcon> = {
   fashion: Shirt,
@@ -36,7 +37,7 @@ export function ListingTile({ item, onPress }: { item: ListingCard; onPress: () 
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tap
       testID={`listing-${item.title}`}
       accessibilityRole="button"
       accessibilityLabel={`${item.title}, ${formatAmount(item.price)}`}
@@ -51,7 +52,7 @@ export function ListingTile({ item, onPress }: { item: ListingCard; onPress: () 
           {t(`market.condition_${item.condition}`)} · {item.city}
         </AppText>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -59,7 +60,7 @@ export function ListingTile({ item, onPress }: { item: ListingCard; onPress: () 
 export function ListingMini({ item, onPress }: { item: ListingCard; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       testID={`home-listing-${item.id}`}
       accessibilityRole="button"
       accessibilityLabel={`${item.title}, ${formatAmount(item.price)}, ${item.city}`}
@@ -72,7 +73,7 @@ export function ListingMini({ item, onPress }: { item: ListingCard; onPress: () 
         <AppText variant="bodyMd" color="primary" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(item.price)}</AppText>
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>{item.city}</AppText>
       </View>
-    </Pressable>
+    </Tap>
   );
 }
 
@@ -80,7 +81,7 @@ export function ListingMini({ item, onPress }: { item: ListingCard; onPress: () 
 export function ListingLine({ item, right, onPress }: { item: ListingCard; right?: React.ReactNode; onPress?: () => void }) {
   const { t } = useTranslation();
   return (
-    <Pressable accessibilityRole={onPress ? "button" : undefined} onPress={onPress} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
+    <Tap accessibilityRole={onPress ? "button" : undefined} onPress={onPress} style={{ flexDirection: "row", gap: 12, alignItems: "center" }}>
       <ListingImage url={item.photo} category={item.category} size={56} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="bodyMd" numberOfLines={1} style={{ fontFamily: "Inter_600SemiBold" }}>{item.title}</AppText>
@@ -91,6 +92,6 @@ export function ListingLine({ item, right, onPress }: { item: ListingCard; right
         </AppText>
       </View>
       {right}
-    </Pressable>
+    </Tap>
   );
 }

@@ -1,6 +1,6 @@
 /** Composants du carnet de dettes (maquettes 14 à 16). */
 import { CircleAlert, CircleCheck, Clock, type LucideIcon } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import type { DebtStatus } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
@@ -8,6 +8,7 @@ import { formatAmount } from "@/lib/format";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 const LOOK: Record<DebtStatus, { icon: LucideIcon; color: keyof Colors }> = {
   late: { icon: CircleAlert, color: "danger" },
@@ -58,7 +59,7 @@ export function DebtRow({ name, amount, dueLabel, status, onPress, testID }: {
   const theme = useTheme();
   const { t } = useTranslation();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={`${name}, ${formatAmount(amount)}, ${t(`status.${status}`)}, ${dueLabel}`}
@@ -72,7 +73,7 @@ export function DebtRow({ name, amount, dueLabel, status, onPress, testID }: {
         <StatusBadge status={status} />
       </View>
       <AppText variant="bodyLg" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(amount)}</AppText>
-    </Pressable>
+    </Tap>
   );
 }
 

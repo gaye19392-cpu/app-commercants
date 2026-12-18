@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Package, PackageMinus } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, EmptyState, ErrorText, Notice, ProductVisual, QuantityStepper, REASON_ICON, Screen, SearchBar, TextField } from "@/components";
+import { AppText, Button, Card, EmptyState, ErrorText, Notice, ProductVisual, QuantityStepper, REASON_ICON, Screen, SearchBar, Tap, TextField } from "@/components";
 import { useProduct, useStock, type Product } from "@/data/products";
 import { recordLoss } from "@/data/stockMovements";
 import { LOSS_REASONS, type LossReason } from "@/domain/stockMovements";
@@ -42,7 +42,7 @@ function ProductPicker({ onPick }: { onPick: (id: string) => void }) {
           <Card>
             {items.length === 0 ? <AppText color="textSecondary">{t("stock.no_result")}</AppText> : null}
             {items.map((p, i) => (
-              <Pressable
+              <Tap
                 key={p.id}
                 testID="loss-product"
                 accessibilityRole="button"
@@ -57,7 +57,7 @@ function ProductPicker({ onPick }: { onPick: (id: string) => void }) {
                 <Thumb product={p} />
                 <AppText variant="bodyMd" style={[styles.semi, { flex: 1 }]} numberOfLines={1}>{p.name}</AppText>
                 <AppText variant="bodySm" color={p.stockQty <= 0 ? "danger" : "textSecondary"}>{t("stock_moves.in_stock", { count: p.stockQty })}</AppText>
-              </Pressable>
+              </Tap>
             ))}
           </Card>
         </>
@@ -129,7 +129,7 @@ function LossForm({ product, onChange }: { product: Product; onChange: () => voi
             const Icon = REASON_ICON[r];
             const active = r === reason;
             return (
-              <Pressable
+              <Tap
                 key={r}
                 testID={`reason-${r}`}
                 accessibilityRole="radio"
@@ -154,7 +154,7 @@ function LossForm({ product, onChange }: { product: Product; onChange: () => voi
                 <AppText variant="bodySm" color={active ? "onPrimary" : "text"} style={styles.semi} numberOfLines={2}>
                   {t(`stock_moves.reason_${r}`)}
                 </AppText>
-              </Pressable>
+              </Tap>
             );
           })}
         </View>

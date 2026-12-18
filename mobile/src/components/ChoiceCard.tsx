@@ -1,11 +1,12 @@
 import { Check, type LucideIcon } from "lucide-react-native";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
 import { VoiceButton } from "./VoiceButton";
+import { Tap } from "./Tap";
 
 type Props = {
   title: string;
@@ -22,7 +23,7 @@ type Props = {
 export function ChoiceCard({ title, secondary, icon: Icon, selected, onPress, badge, voiceText, testID }: Props) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       testID={testID}
       accessibilityRole="radio"
       accessibilityState={{ selected }}
@@ -59,7 +60,7 @@ export function ChoiceCard({ title, secondary, icon: Icon, selected, onPress, ba
         ) : null}
       </View>
       {voiceText ? <VoiceButton text={voiceText} size={40} /> : null}
-    </Pressable>
+    </Tap>
   );
 }
 

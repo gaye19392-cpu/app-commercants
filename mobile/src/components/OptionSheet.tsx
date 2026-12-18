@@ -5,6 +5,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
+import { Tap } from "./Tap";
 
 /** Feuille du bas avec une liste de choix (langue, thème, mode d'utilisation…). */
 export function OptionSheet<T extends string>({
@@ -35,7 +36,7 @@ export function OptionSheet<T extends string>({
           {title}
         </AppText>
         {options.map((o) => (
-          <Pressable
+          <Tap
             key={o.value}
             accessibilityRole="radio"
             accessibilityState={{ selected: o.value === value }}
@@ -47,7 +48,7 @@ export function OptionSheet<T extends string>({
           >
             <AppText variant="bodyLg">{o.label}</AppText>
             {o.value === value ? <Check size={20} color={theme.colors.primary} /> : null}
-          </Pressable>
+          </Tap>
         ))}
       </SafeAreaView>
     </Modal>

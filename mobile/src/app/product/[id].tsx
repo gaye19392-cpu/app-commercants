@@ -1,9 +1,9 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Trash2, Users, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
+import { Alert, Image, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, ErrorText, MovementLine, Notice, QuantityStepper, Screen, TextField } from "@/components";
+import { AppText, Button, Card, ErrorText, MovementLine, Notice, QuantityStepper, Screen, Tap, TextField } from "@/components";
 import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -168,7 +168,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
             maxLength={40}
           />
         </View>
-        <Pressable
+        <Tap
           testID="product-barcode-scan"
           accessibilityRole="button"
           accessibilityLabel={t("product.barcode_scan")}
@@ -176,7 +176,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
           style={({ pressed }) => [styles.scanBtn, { backgroundColor: theme.colors.primary, opacity: pressed ? 0.8 : 1 }]}
         >
           <ScanBarcode size={22} color={theme.colors.onPrimary} />
-        </Pressable>
+        </Tap>
       </View>
       {owner ? (
         <Notice tone="accentSoft" color="accentText">{t("product.barcode_taken", { name: owner.name })}</Notice>
@@ -254,7 +254,7 @@ function WholesaleCard(props: {
           <AppText variant="bodySm" color="textSecondary">{t("product.wholesale_hint")}</AppText>
         </View>
         {props.on ? (
-          <Pressable
+          <Tap
             testID="product-wholesale-remove"
             accessibilityRole="button"
             accessibilityLabel={t("product.wholesale_remove")}
@@ -263,7 +263,7 @@ function WholesaleCard(props: {
             style={[styles.wholesaleIcon, { backgroundColor: theme.colors.surfaceMuted }]}
           >
             <X size={18} color={theme.colors.textSecondary} />
-          </Pressable>
+          </Tap>
         ) : null}
       </View>
       {props.on ? (
@@ -307,10 +307,10 @@ function ProductHistory({ product }: { product: Product }) {
       <View style={{ flexDirection: "row", alignItems: "center" }}>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", flex: 1 }}>{t("stock_moves.product_history")}</AppText>
         {moves.length ? (
-          <Pressable accessibilityRole="button" onPress={() => router.push("/stock-moves/history")} style={{ flexDirection: "row", alignItems: "center" }} hitSlop={8}>
+          <Tap accessibilityRole="button" onPress={() => router.push("/stock-moves/history")} style={{ flexDirection: "row", alignItems: "center" }} hitSlop={8}>
             <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_600SemiBold" }}>{t("stock_moves.see_all")}</AppText>
             <ChevronRight size={16} color={theme.colors.primary} />
-          </Pressable>
+          </Tap>
         ) : null}
       </View>
       {moves.length ? (
@@ -333,7 +333,7 @@ function ProductHistory({ product }: { product: Product }) {
 function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; label: string; onPress: () => void }) {
   const theme = useTheme();
   return (
-    <Pressable
+    <Tap
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
@@ -341,7 +341,7 @@ function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; labe
     >
       <Icon size={18} color={theme.colors.onPrimary} />
       <AppText variant="caption" color="onPrimary" style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
-    </Pressable>
+    </Tap>
   );
 }
 

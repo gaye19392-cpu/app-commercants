@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
-import { Pressable, View, type StyleProp, type ViewStyle } from "react-native";
+import { View, type StyleProp, type ViewStyle } from "react-native";
 
 import { useTheme, type Colors } from "@/theme";
+import { Tap } from "./Tap";
 
 type Props = {
   children: ReactNode;
@@ -29,7 +30,7 @@ export function Card({ children, tone = "surface", onPress, style, accessibility
     );
   }
   return (
-    <Pressable
+    <Tap
       testID={testID}
       onPress={onPress}
       accessibilityRole="button"
@@ -37,6 +38,6 @@ export function Card({ children, tone = "surface", onPress, style, accessibility
       style={({ pressed }) => [base, { opacity: pressed ? 0.85 : 1 }, style]}
     >
       {children}
-    </Pressable>
+    </Tap>
   );
 }
