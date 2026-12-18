@@ -20,6 +20,9 @@ import {
   type Range,
   type SaleRow,
 } from "@/domain/accounting";
+import { lossSummary } from "@/domain/stockMovements";
+
+import { listMovements } from "./stockMovements";
 
 const notReversed = (table: typeof sales | typeof expenses | typeof payments) =>
   and(
@@ -145,6 +148,8 @@ export function loadReport(shopId: string, range: Range) {
     .all();
 
   const topProducts = topItems(itemRows);
+  // Pertes, inventaires et réassorts de la période (au prix d'achat du moment).
+  const movements = listMovements(shopId, range);
 
   return {
     header,
@@ -160,6 +165,8 @@ export function loadReport(shopId: string, range: Range) {
     }),
     debts: debtSummary(debtRows, paymentRows, range),
     stock: stockValuation(stockRows),
+    movements,
+    losses: lossSummary(movements),
     topProducts,
   };
 }

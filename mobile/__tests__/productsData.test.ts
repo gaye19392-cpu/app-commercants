@@ -42,15 +42,15 @@ describe("produits", () => {
     expect(product(id).sellPrice).toBe(2700);
   });
 
-  it("réassort : stock local augmenté, et le serveur reçoit un stock_delta", () => {
+  it("réassort : stock local augmenté, et le serveur reçoit un mouvement de stock", () => {
     const id = createProduct(SHOP, base);
     restock(id, 24);
     restock(id, -2);
     expect(product(id).stockQty).toBe(34);
-    const deltas = db.select().from(outbox).all().slice(1);
-    expect(deltas.map((d) => [d.payload, d.fields])).toEqual([
-      [{ stock_delta: 24 }, ["stock_delta"]],
-      [{ stock_delta: -2 }, ["stock_delta"]],
+    const moves = db.select().from(outbox).all().slice(1);
+    expect(moves.map((d) => [d.tableName, d.payload.kind, d.payload.qty_delta, d.payload.qty_before])).toEqual([
+      ["stock_movements", "restock", 24, 12],
+      ["stock_movements", "adjust", -2, 36],
     ]);
   });
 

@@ -3,17 +3,19 @@
  * puis écriture locale en UNE transaction (tout ou rien), envoyée au serveur par l'outbox.
  */
 import * as DocumentPicker from "expo-document-picker";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull } from "drizzle-orm";
 import { File as FsFile, Paths } from "expo-file-system";
 import * as Sharing from "expo-sharing";
 
 import { db } from "@/db/client";
 import { saveManyLocal, type LocalWrite } from "@/db/local";
-import { outbox, products } from "@/db/schema";
+import { products } from "@/db/schema";
 import { planImport, templateSheet, type ExistingProduct, type ImportPlan } from "@/domain/productImport";
 import { newId } from "@/lib/ids";
 import { readSheet } from "@/lib/sheetRead";
 import { buildXlsx } from "@/lib/xlsx";
+
+import { prepareMovements } from "./stockMovements";
 import { deviceId } from "@/store/session";
 
 export const IMPORT_MIME_TYPES = [
@@ -94,13 +96,13 @@ export function applyImport(shopId: string, plan: ImportPlan): { created: number
     }
     if (u.stockDelta) deltas.push({ id: u.id, delta: u.stockDelta });
   }
-  saveManyLocal(writes, (tx) => {
-    // Le stock du fichier est un comptage : on envoie la différence (stock_delta), comme un réassort.
-    for (const { id, delta } of deltas) {
-      tx.update(products).set({ stockQty: sql`${products.stockQty} + ${delta}` }).where(eq(products.id, id)).run();
-      tx.insert(outbox).values({ tableName: "products", rowId: id, op: "upsert", payload: { stock_delta: delta }, fields: ["stock_delta"] }).run();
-    }
-  });
+  // Le stock du fichier est un comptage : noté comme un inventaire (différence avec le stock
+  // actuel), dans la même transaction que les fiches produits.
+  const counts = prepareMovements(
+    shopId,
+    deltas.map(({ id, delta }) => ({ productId: id, kind: "count" as const, qtyDelta: delta })),
+  );
+  saveManyLocal([...writes, ...counts.writes], counts.applyStock);
   return { created: plan.creates.length, updated };
 }
 

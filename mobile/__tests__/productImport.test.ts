@@ -122,9 +122,10 @@ describe("import dans la base locale", () => {
       ["Savon", 300, 40, null],
     ]);
     const queued = db.select().from(outbox).all();
-    const rizChanges = queued.filter((o) => o.rowId === id);
-    expect(rizChanges.map((o) => o.fields)).toEqual([["sell_price", "category"], ["stock_delta"]]);
-    expect(rizChanges[1]!.payload).toEqual({ stock_delta: -6 });
-    expect(queued.filter((o) => o.rowId !== id)).toHaveLength(1);
+    expect(queued.filter((o) => o.rowId === id).map((o) => o.fields)).toEqual([["sell_price", "category"]]);
+    // Le stock du fichier est noté comme un inventaire : −6 (10 → 4), envoyé au serveur.
+    const counts = queued.filter((o) => o.tableName === "stock_movements");
+    expect(counts.map((o) => [o.payload.product_id, o.payload.kind, o.payload.qty_delta, o.payload.qty_before])).toEqual([[id, "count", -6, 10]]);
+    expect(queued.filter((o) => o.tableName === "products" && o.rowId !== id)).toHaveLength(1);
   });
 });

@@ -72,6 +72,22 @@ class DebtStatus(StrEnum):
     LATE = "late"  # en retard
 
 
+class StockMovementKind(StrEnum):
+    RESTOCK = "restock"  # réassort (arrivage)
+    LOSS = "loss"  # perte : motif obligatoire
+    COUNT = "count"  # inventaire : stock compté à la main
+    ADJUST = "adjust"  # correction depuis la fiche produit
+
+
+class LossReason(StrEnum):
+    BROKEN = "broken"  # cassé, abîmé
+    EXPIRED = "expired"  # périmé, pourri
+    STOLEN = "stolen"  # volé, disparu
+    OWN_USE = "own_use"  # pris pour la maison
+    GIFT = "gift"  # offert
+    OTHER = "other"
+
+
 class ReminderChannel(StrEnum):
     SMS = "sms"
     WHATSAPP = "whatsapp"

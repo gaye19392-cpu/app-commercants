@@ -29,7 +29,15 @@ from app.services import subscriptions
 from app.services.debts import compute_debt_state, today_in_dakar
 
 TABLES: dict[str, Table] = {m.__tablename__: m.__table__ for m in SYNCED_MODELS}  # type: ignore[misc]
-IMMUTABLE = {"sales", "sale_items", "sale_payments", "expenses", "payments", "cash_closings"}
+IMMUTABLE = {
+    "sales",
+    "sale_items",
+    "sale_payments",
+    "expenses",
+    "payments",
+    "cash_closings",
+    "stock_movements",
+}
 
 # Colonnes gérées uniquement par le serveur.
 SERVER_COLUMNS = {"id", "shop_id", "server_seq", "updated_at", "version", "device_id", "deleted_at"}
@@ -154,6 +162,13 @@ async def _after_insert(
             update(Product)
             .where(Product.id == values["product_id"], Product.shop_id == shop_id)
             .values(stock_qty=Product.stock_qty - values["qty"])
+        )
+    elif table == "stock_movements" and values.get("qty_delta"):
+        # Perte, inventaire, réassort : ajouté au stock du serveur, jamais écrasé.
+        await session.execute(
+            update(Product)
+            .where(Product.id == values["product_id"], Product.shop_id == shop_id)
+            .values(stock_qty=Product.stock_qty + values["qty_delta"])
         )
     elif table == "sales" and values.get("reverses_id"):
         original = values["reverses_id"]

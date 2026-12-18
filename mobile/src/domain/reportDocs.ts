@@ -8,6 +8,7 @@ import { formatAmount, formatPhone } from "@/lib/format";
 import type { Sheet } from "@/lib/xlsx";
 
 import { dateTime, shortDate } from "./accounting";
+import { KIND_LABELS, movementValue, REASON_LABELS } from "./stockMovements";
 
 export type ReportType = "summary" | "sales" | "expenses" | "debts" | "cash" | "stock";
 export const REPORT_TYPES: ReportType[] = ["summary", "sales", "expenses", "debts", "cash", "stock"];
@@ -86,6 +87,7 @@ function summaryBody(d: ReportData): string {
         ["dont en retard", F(d.debts.lateTotal)],
         ["Stock au prix d'achat", F(d.stock.costValue)],
         ["Stock au prix de vente", F(d.stock.sellValue)],
+        ["Pertes de marchandise sur la période (prix d'achat)", F(d.losses.value)],
       ],
     ),
   ].join("");
@@ -228,6 +230,27 @@ function stockBody(d: ReportData): string {
       ["<b>Total</b>", "", "", "", `<b>${F(s.costValue)}</b>`],
       "Aucun produit en stock.",
     ),
+    h2("Pertes de la période"),
+    table(
+      [{ label: "Motif" }, { label: "Quantité", right: true }, { label: "Valeur (achat)", right: true }],
+      d.losses.byReason.map((r) => [esc(REASON_LABELS[r.reason]), String(r.qty), F(r.value)]),
+      ["<b>Total</b>", `<b>${d.losses.qty}</b>`, `<b>${F(d.losses.value)}</b>`],
+      "Aucune perte sur la période.",
+    ),
+    d.losses.qty ? note("Les pertes sont déjà comptées dans les achats de marchandise : elles ne sont pas retirées une deuxième fois du bénéfice.") : "",
+    h2("Mouvements de stock de la période"),
+    table(
+      [{ label: "Date" }, { label: "Produit" }, { label: "Type" }, { label: "Quantité", right: true }, { label: "Valeur (achat)", right: true }],
+      d.movements.map((m) => [
+        esc(dateTime(m.movedAt)),
+        esc(m.product ?? "—"),
+        esc([m.kind === "loss" && m.reason ? REASON_LABELS[m.reason] : KIND_LABELS[m.kind], m.note].filter(Boolean).join(" · ")),
+        m.qtyDelta > 0 ? `+${m.qtyDelta}` : String(m.qtyDelta),
+        m.unitCost ? F(movementValue(m)) : "",
+      ]),
+      undefined,
+      "Aucun mouvement sur la période.",
+    ),
   ].join("");
 }
 
@@ -314,6 +337,7 @@ export function reportSheets(d: ReportData, periodLabel: string): Sheet[] {
         ["Dettes clients à encaisser (à ce jour)", d.debts.totalOutstanding],
         ["Stock au prix d'achat (à ce jour)", d.stock.costValue],
         ["Stock au prix de vente (à ce jour)", d.stock.sellValue],
+        ["Pertes de marchandise (prix d'achat, déjà dans les achats)", d.losses.value],
       ],
     },
     {
@@ -400,6 +424,33 @@ export function reportSheets(d: ReportData, periodLabel: string): Sheet[] {
       ],
       rows: d.stock.items.map((s) => [s.name, s.qty, s.unit, s.buyPrice, s.sellPrice, s.costValue, s.sellValue]),
       total: ["Total", null, null, null, null, d.stock.costValue, d.stock.sellValue],
+    },
+    {
+      name: "Mouvements de stock",
+      title: title("Pertes, inventaires et réassorts"),
+      columns: [
+        { header: "Date", width: 17 },
+        { header: "Produit", width: 30 },
+        { header: "Type", width: 14 },
+        { header: "Motif", width: 20 },
+        { header: "Quantité", width: 10, amount: true },
+        { header: "Stock avant", width: 12, amount: true },
+        { header: "Prix d'achat", width: 13, amount: true },
+        { header: "Valeur (achat)", width: 15, amount: true },
+        { header: "Détail", width: 30 },
+      ],
+      rows: d.movements.map((m) => [
+        dateTime(m.movedAt),
+        m.product,
+        KIND_LABELS[m.kind],
+        m.reason ? REASON_LABELS[m.reason] : null,
+        m.qtyDelta,
+        m.qtyBefore,
+        m.unitCost,
+        movementValue(m),
+        m.note,
+      ]),
+      total: ["Pertes de la période", null, null, null, -d.losses.qty, null, null, -d.losses.value, null],
     },
   ];
 }

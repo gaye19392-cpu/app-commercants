@@ -196,6 +196,26 @@ export const cashClosings = sqliteTable(
   ],
 );
 
+/**
+ * Mouvement de stock avec son motif : réassort, perte (cassé, périmé, volé…), inventaire,
+ * correction. Le serveur ajoute qty_delta au stock du produit. Immuable.
+ */
+export const stockMovements = sqliteTable(
+  "stock_movements",
+  {
+    ...syncColumns,
+    productId: text("product_id").notNull(),
+    kind: text("kind", { enum: ["restock", "loss", "count", "adjust"] }).notNull(),
+    reason: text("reason", { enum: ["broken", "expired", "stolen", "own_use", "gift", "other"] }),
+    qtyDelta: integer("qty_delta").notNull(),
+    qtyBefore: integer("qty_before"),
+    unitCost: integer("unit_cost").notNull().default(0),
+    movedAt: text("moved_at").notNull(),
+    note: text("note"),
+  },
+  (t) => [index("ix_stock_movements_shop_moved_at").on(t.shopId, t.movedAt), index("ix_stock_movements_product").on(t.productId, t.movedAt)],
+);
+
 export const debts = sqliteTable(
   "debts",
   {
@@ -336,6 +356,7 @@ export const SYNCED_TABLES = {
   debts,
   payments,
   cash_closings: cashClosings,
+  stock_movements: stockMovements,
   reminders,
   receipts,
   tontines,

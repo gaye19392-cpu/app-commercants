@@ -29,9 +29,11 @@ from app.db.base import Base, SyncMixin
 from app.models.enums import (
     DebtStatus,
     ExpenseCategory,
+    LossReason,
     PaymentMethod,
     ReminderChannel,
     ReminderStatus,
+    StockMovementKind,
     Wallet,
     check_in,
 )
@@ -168,6 +170,41 @@ class CashClosing(SyncMixin, Base):
     replaces_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("cash_closings.id", ondelete="RESTRICT"), unique=True
     )
+
+
+class StockMovement(SyncMixin, Base):
+    """Mouvement de stock d'un produit : réassort, perte (avec motif), inventaire, correction.
+
+    Le serveur ajoute qty_delta au stock du produit à la réception (comme une ligne de vente
+    le retire) : deux téléphones peuvent compter ou vendre en même temps sans s'écraser.
+    unit_cost est le prix d'achat au moment du mouvement (valeur des pertes). Immuable.
+    """
+
+    __tablename__ = "stock_movements"
+    __table_args__ = (
+        check_in("kind", StockMovementKind),
+        check_in("reason", LossReason),
+        CheckConstraint("(kind = 'loss') = (reason IS NOT NULL)", name="reason_only_for_loss"),
+        CheckConstraint("qty_delta <> 0 OR kind = 'count'", name="qty_delta_not_zero"),
+        CheckConstraint("kind <> 'loss' OR qty_delta < 0", name="loss_negative"),
+        CheckConstraint("kind <> 'restock' OR qty_delta > 0", name="restock_positive"),
+        CheckConstraint("unit_cost >= 0", name="unit_cost_positive"),
+        Index("ix_stock_movements_shop_seq", "shop_id", "server_seq"),
+        Index("ix_stock_movements_shop_moved_at", "shop_id", "moved_at"),
+        Index("ix_stock_movements_product", "product_id", "moved_at"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    reason: Mapped[str | None] = mapped_column(String(8))
+    qty_delta: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Stock connu du téléphone avant le mouvement (inventaire : « attendu »).
+    qty_before: Mapped[int | None] = mapped_column(Integer)
+    unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    moved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    note: Mapped[str | None] = mapped_column(String(200))
 
 
 class Expense(SyncMixin, Base):

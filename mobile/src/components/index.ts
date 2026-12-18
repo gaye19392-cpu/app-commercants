@@ -29,3 +29,4 @@ export { BrandIcon, LOGO_ONLY, PaymentIcon, type Brand } from "./BrandIcon";
 export { NewCustomerForm } from "./NewCustomerForm";
 export { closingStatusColors, closingStatusLabel, ClosingStatusCard } from "./CashClosing";
 export { HEALTH_ACTION, HEALTH_ICON, HealthCard, healthMessage, healthStatusColors, HealthStatusPill } from "./Health";
+export { MOVEMENT_ICON, MovementLine, REASON_ICON, signedQty } from "./StockMoves";

@@ -7,11 +7,13 @@ import { and, asc, eq, isNull, like, sql } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 
 import { db } from "@/db/client";
-import { deleteLocal, queueRawChange, saveLocal } from "@/db/local";
+import { deleteLocal, saveLocal } from "@/db/local";
 import { products } from "@/db/schema";
 import { newId } from "@/lib/ids";
 import { deletePhoto } from "@/lib/photos";
 import { deviceId } from "@/store/session";
+
+import { recordMovements } from "./stockMovements";
 
 export type Product = typeof products.$inferSelect;
 export type StockLevel = "out" | "low" | "ok";
@@ -77,13 +79,15 @@ export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "sto
   saveLocal("products", { ...next, deviceId: deviceId() }, { changedFields: changed, baseVersion: current.version });
 }
 
-/** Réassort (+) ou correction (−) : ajouté au stock du serveur, jamais écrasé. */
+/**
+ * Réassort (+) ou correction (−) depuis la fiche produit : noté dans l'historique du stock
+ * (stock_movements), ajouté au stock du serveur, jamais écrasé.
+ */
 export function restock(id: string, delta: number): void {
   if (!Number.isInteger(delta) || delta === 0) return;
-  db.transaction((tx) => {
-    tx.update(products).set({ stockQty: sql`${products.stockQty} + ${delta}` }).where(eq(products.id, id)).run();
-  });
-  queueRawChange("products", id, { stock_delta: delta }, ["stock_delta"]);
+  const shopId = db.select({ shopId: products.shopId }).from(products).where(eq(products.id, id)).get()?.shopId;
+  if (!shopId) return;
+  recordMovements(shopId, [{ productId: id, kind: delta > 0 ? "restock" : "adjust", qtyDelta: delta }]);
 }
 
 export function deleteProduct(id: string): void {

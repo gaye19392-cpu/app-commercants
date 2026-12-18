@@ -134,7 +134,10 @@ export default function ReportsScreen() {
         const tt = d.journal.totals;
         return t("reports.d_cash", { amount: A(tt.cash.net + tt.wave.net + tt.orange_money.net) });
       }
-      default: return t("reports.d_stock", { amount: A(d.stock.costValue) });
+      default:
+        return d.losses.value
+          ? t("reports.d_stock_losses", { amount: A(d.stock.costValue), losses: A(d.losses.value) })
+          : t("reports.d_stock", { amount: A(d.stock.costValue) });
     }
   };
 

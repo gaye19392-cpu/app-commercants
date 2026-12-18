@@ -625,3 +625,73 @@ async def test_cash_closing_amounts_are_checked(client: httpx.AsyncClient) -> No
     )
     assert len(result["rejected"]) == 3
     assert result["accepted"] == []
+
+
+def _movement(product: uuid.UUID, **values: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "product_id": str(product),
+        "kind": "loss",
+        "reason": "broken",
+        "qty_delta": -2,
+        "qty_before": 20,
+        "unit_cost": 750,
+        "moved_at": "2026-12-18T09:00:00Z",
+    }
+    return base | values
+
+
+async def test_stock_movements_change_server_stock_once(client: httpx.AsyncClient) -> None:
+    """Perte de 2, inventaire (−3), réassort de 10 : ajoutés au stock, une seule fois."""
+    shop = await onboard(client)
+    rice, loss, count, restock = uuid.uuid4(), uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    await push(client, shop, [change("products", rice, name="Riz", sell_price=900, stock_qty=20)])
+    movements = [
+        change("stock_movements", loss, **_movement(rice, note="Sac déchiré")),
+        change(
+            "stock_movements", count, **_movement(rice, kind="count", reason=None, qty_delta=-3)
+        ),
+        change(
+            "stock_movements",
+            restock,
+            **_movement(rice, kind="restock", reason=None, qty_delta=10, qty_before=None),
+        ),
+    ]
+    result = await push(client, shop, movements)
+    assert result["rejected"] == [] and len(result["accepted"]) == 3
+    assert (await row(client, shop, "products", rice))["stock_qty"] == 25
+
+    # Renvoi après coupure : rien n'est compté deux fois ; ni modification ni suppression.
+    again = await push(
+        client,
+        shop,
+        [
+            *movements,
+            {"table": "stock_movements", "op": "delete", "id": str(loss), "data": {}},
+        ],
+    )
+    assert [r["code"] for r in again["rejected"]] == ["immutable"]
+    assert (await row(client, shop, "products", rice))["stock_qty"] == 25
+    pulled = [r for r in await pull_all(client, shop) if r["table"] == "stock_movements"]
+    assert sorted(r["data"]["qty_delta"] for r in pulled) == [-3, -2, 10]
+
+
+async def test_stock_movements_are_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    rice = uuid.uuid4()
+    await push(client, shop, [change("products", rice, name="Riz", sell_price=900, stock_qty=5)])
+    bad = [
+        _movement(rice, reason=None),  # perte sans motif
+        _movement(rice, kind="count", reason="broken"),  # motif hors perte
+        _movement(rice, qty_delta=3),  # perte positive
+        _movement(rice, kind="restock", reason=None, qty_delta=-1),  # réassort négatif
+        _movement(rice, kind="adjust", reason=None, qty_delta=0),  # correction nulle
+        _movement(rice, reason="lost_in_space"),  # motif inconnu
+    ]
+    result = await push(client, shop, [change("stock_movements", uuid.uuid4(), **m) for m in bad])
+    assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * len(bad)
+    # Produit inconnu de cette boutique (le contrôle entre boutiques est testé plus haut).
+    foreign = await push(
+        client, shop, [change("stock_movements", uuid.uuid4(), **_movement(uuid.uuid4()))]
+    )
+    assert [r["code"] for r in foreign["rejected"]] == ["unknown_reference"]
+    assert (await row(client, shop, "products", rice))["stock_qty"] == 5

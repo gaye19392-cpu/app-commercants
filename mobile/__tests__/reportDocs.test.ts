@@ -4,6 +4,7 @@ import { strFromU8, unzipSync } from "fflate";
 import type { ReportData } from "@/data/accounting";
 import { cashJournal, debtSummary, incomeStatement, stockValuation, type ExpenseRow, type SaleRow } from "@/domain/accounting";
 import { REPORT_TYPES, reportHtml, reportSheets } from "@/domain/reportDocs";
+import { lossSummary } from "@/domain/stockMovements";
 import { fileSlug } from "@/lib/reportExport";
 import { buildXlsx, columnName, sheetName } from "@/lib/xlsx";
 
@@ -11,6 +12,7 @@ jest.mock("@/db/client", () => ({ db: {} }));
 jest.mock("expo-print", () => ({}));
 jest.mock("expo-sharing", () => ({}));
 jest.mock("expo-file-system", () => ({}));
+jest.mock("drizzle-orm/expo-sqlite", () => ({ useLiveQuery: jest.fn() }));
 
 const range = { start: "2026-12-01T00:00:00.000Z", end: "2027-01-01T00:00:00.000Z" };
 const sales: SaleRow[] = [
@@ -19,6 +21,11 @@ const sales: SaleRow[] = [
 ];
 const expenses: ExpenseRow[] = [{ id: "e1", at: "2026-12-02T08:00:00.000Z", amount: 1000, category: "transport", wallet: "business", note: "Taxi" }];
 const payments = [{ id: "p1", at: "2026-12-04T08:00:00.000Z", amount: 1500, method: "wave" as const, customer: "Awa <Diop>" }];
+
+const movements: ReportData["movements"] = [
+  { id: "m1", productId: "r", product: "Riz", unit: "sac", kind: "loss", reason: "expired", qtyDelta: -1, qtyBefore: 9, unitCost: 2000, movedAt: "2026-12-05T09:00:00.000Z", note: "Charançons" },
+  { id: "m2", productId: "r", product: "Riz", unit: "sac", kind: "count", reason: null, qtyDelta: 0, qtyBefore: 8, unitCost: 2000, movedAt: "2026-12-06T09:00:00.000Z", note: null },
+];
 
 const data: ReportData = {
   header: { name: "Boutique Awa", place: "Médina, Dakar", phone: "+221770000000" },
@@ -34,8 +41,25 @@ const data: ReportData = {
     range,
   ),
   stock: stockValuation([{ name: "Riz", qty: 8, buyPrice: 2000, sellPrice: 2500, unit: "sac" }]),
+  movements,
+  losses: lossSummary(movements),
   topProducts: [{ label: "Riz", qty: 2, amount: 5000 }],
 };
+
+describe("pertes de marchandise", () => {
+  it("apparaissent dans le rapport de stock et dans une feuille Excel", () => {
+    const html = reportHtml("stock", data, "Décembre 2026");
+    expect(html).toContain("Pertes de la période");
+    expect(html).toContain("Périmé, pourri");
+    expect(html).toContain("Charançons");
+    const sheet = reportSheets(data, "Décembre 2026").find((x) => x.name === "Mouvements de stock")!;
+    expect(sheet.rows.map((r) => [r[1], r[2], r[3], r[4], r[7]])).toEqual([
+      ["Riz", "Perte", "Périmé, pourri", -1, -2000],
+      ["Riz", "Inventaire", null, 0, 0],
+    ]);
+    expect(sheet.total).toEqual(["Pertes de la période", null, null, null, -1, null, null, -2000, null]);
+  });
+});
 
 describe("rapports HTML", () => {
   it.each(REPORT_TYPES)("%s : en-tête de la boutique, période, montants échappés", (type) => {

@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Camera, ImageIcon, Package, Trash2 } from "lucide-react-native";
+import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Trash2 } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, ErrorText, Notice, QuantityStepper, Screen, TextField } from "@/components";
+import { AppText, Button, Card, ErrorText, MovementLine, Notice, QuantityStepper, Screen, TextField } from "@/components";
 import { createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { pickProductPhoto, type PhotoSource } from "@/lib/photos";
+import { useProductMovements } from "@/data/stockMovements";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -140,9 +141,44 @@ function ProductForm({ product }: { product: Product | null }) {
         <QuantityStepper value={threshold} onChange={(v) => setThreshold(Math.max(v, 0))} label={t("product.threshold")} />
       </Card>
 
+      {product ? <ProductHistory product={product} /> : null}
+
       <ErrorText>{error}</ErrorText>
       {product ? <Button variant="ghost" size="md" icon={Trash2} label={t("product.delete")} onPress={remove} /> : null}
     </Screen>
+  );
+}
+
+/** Derniers mouvements du produit (pertes, inventaires, réassorts) et bouton « Signaler une perte ». */
+function ProductHistory({ product }: { product: Product }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const moves = useProductMovements(product.shopId, product.id);
+  return (
+    <Card testID="product-history">
+      <View style={{ flexDirection: "row", alignItems: "center" }}>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", flex: 1 }}>{t("stock_moves.product_history")}</AppText>
+        {moves.length ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push("/stock-moves/history")} style={{ flexDirection: "row", alignItems: "center" }} hitSlop={8}>
+            <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_600SemiBold" }}>{t("stock_moves.see_all")}</AppText>
+            <ChevronRight size={16} color={theme.colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {moves.length ? (
+        moves.map((m, i) => <MovementLine key={m.id} m={m} showProduct={false} first={i === 0} />)
+      ) : (
+        <AppText variant="bodySm" color="textSecondary" style={{ paddingVertical: 8 }}>{t("stock_moves.product_history_empty")}</AppText>
+      )}
+      <Button
+        testID="product-loss"
+        variant="secondary"
+        size="md"
+        icon={PackageMinus}
+        label={t("stock_moves.loss_title")}
+        onPress={() => router.push({ pathname: "/stock-moves/loss", params: { productId: product.id } })}
+      />
+    </Card>
   );
 }
 

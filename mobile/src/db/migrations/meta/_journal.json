@@ -29,6 +29,13 @@
       "when": 1797577495555,
       "tag": "0003_cloture_caisse",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1797579603845,
+      "tag": "0004_pertes_inventaire",
+      "breakpoints": true
     }
   ]
 }

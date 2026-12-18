@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { FileSpreadsheet, LayoutGrid, List, Package, Plus } from "lucide-react-native";
+import { ClipboardCheck, FileSpreadsheet, History, LayoutGrid, List, Package, PackageMinus, Plus, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 
@@ -69,6 +69,13 @@ export default function StockScreen() {
         </View>
       </View>
 
+      {/* Raccourcis : compter le stock, noter une perte, voir l'historique. */}
+      <View style={styles.actions}>
+        <QuickAction testID="stock-inventory" icon={ClipboardCheck} label={t("stock_moves.actions_inventory")} onPress={() => router.push("/stock-moves/inventory")} />
+        <QuickAction testID="stock-loss" icon={PackageMinus} label={t("stock_moves.actions_loss")} onPress={() => router.push("/stock-moves/loss")} />
+        <QuickAction testID="stock-history" icon={History} label={t("stock_moves.actions_history")} onPress={() => router.push("/stock-moves/history")} />
+      </View>
+
       <SearchBar
         testID="stock-search"
         value={search}
@@ -112,6 +119,24 @@ export default function StockScreen() {
         </View>
       )}
     </Screen>
+  );
+}
+
+function QuickAction({ icon: Icon, label, onPress, testID }: { icon: LucideIcon; label: string; onPress: () => void; testID: string }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.8 : 1, ...theme.shadow("sm") }]}
+    >
+      <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
+        <Icon size={20} color={theme.colors.primary} />
+      </View>
+      <AppText variant="caption" style={styles.bold} numberOfLines={1}>{label}</AppText>
+    </Pressable>
   );
 }
 
@@ -210,6 +235,9 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
+  actions: { flexDirection: "row", gap: 10 },
+  action: { flex: 1, alignItems: "center", gap: 6, paddingVertical: 12, borderRadius: 18 },
+  actionIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   bold: { fontFamily: "Inter_700Bold" },
   semi: { fontFamily: "Inter_600SemiBold" },
   hero: { borderRadius: 24, padding: 18, gap: 2 },
