@@ -12,6 +12,8 @@ export function authErrorKey(error: unknown): string {
         return "signIn.error_play_services";
       case "config":
         return "signIn.error_config";
+      case "provider_disabled":
+        return "signIn.error_provider_disabled";
       case "invalid_code":
         return "otp.invalid";
       case "network":

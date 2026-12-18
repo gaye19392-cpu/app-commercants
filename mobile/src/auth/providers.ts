@@ -1,10 +1,14 @@
 /**
  * Connexion par Google, Apple ou numéro de téléphone, via Supabase Auth.
  * Google et Apple : connexion native sur le téléphone → idToken → signInWithIdToken.
+ * Google sans module natif (Expo Go) : page Google sécurisée dans l'application
+ * (signInWithOAuth + expo-web-browser), qui renvoie la session dans le lien de retour.
  */
 import type * as GoogleModule from "@react-native-google-signin/google-signin";
 import * as AppleAuthentication from "expo-apple-authentication";
 import * as Crypto from "expo-crypto";
+import * as Linking from "expo-linking";
+import * as WebBrowser from "expo-web-browser";
 import { Platform } from "react-native";
 
 import { config } from "@/lib/config";
@@ -18,6 +22,7 @@ export type AuthErrorCode =
   | "network"
   | "invalid_code"
   | "rate_limited"
+  | "provider_disabled"
   | "unknown";
 
 export class AuthFlowError extends Error {
@@ -29,6 +34,7 @@ export class AuthFlowError extends Error {
 function fromSupabase(error: { message: string; status?: number; code?: string } | null): never | void {
   if (!error) return;
   if (error.status === 429) throw new AuthFlowError("rate_limited", error.message);
+  if (error.code === "provider_disabled") throw new AuthFlowError("provider_disabled", error.message);
   if (error.code === "otp_expired" || /token|otp/i.test(error.message)) {
     throw new AuthFlowError("invalid_code", error.message);
   }
@@ -51,10 +57,48 @@ function loadGoogle(): typeof GoogleModule | null {
   }
 }
 
+/** Google est proposé sur le téléphone (natif ou page sécurisée) ; sur le web seulement s'il est configuré. */
+export const googleAvailable = () => Platform.OS !== "web" || Boolean(config.googleWebClientId);
+
+/**
+ * Connexion Google par la page sécurisée (Expo Go, ou build sans identifiant Google natif).
+ * Le lien de retour (exp://… dans Expo Go, moncommerce://… dans l'application) doit figurer
+ * dans « Redirect URLs » de Supabase.
+ */
+async function signInWithGoogleBrowser(): Promise<void> {
+  const redirectTo = Linking.createURL("auth/callback");
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: { redirectTo, skipBrowserRedirect: true, queryParams: { prompt: "select_account" } },
+  });
+  fromSupabase(error);
+  if (!data?.url) throw new AuthFlowError("config", "URL de connexion absente");
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== "success") throw new AuthFlowError("cancelled");
+  const session = parseAuthRedirect(result.url);
+  if ("error" in session) {
+    throw new AuthFlowError(/provider|disabled/i.test(session.error) ? "provider_disabled" : "unknown", session.error);
+  }
+  const { error: setError } = await supabase.auth.setSession(session);
+  fromSupabase(setError);
+}
+
+/** Jetons (ou erreur) renvoyés par Supabase dans le lien de retour, après « # » ou « ? ». */
+export function parseAuthRedirect(url: string): { access_token: string; refresh_token: string } | { error: string } {
+  const params = new URLSearchParams();
+  for (const part of [url.split("#")[1], url.split("?")[1]?.split("#")[0]]) {
+    if (part) new URLSearchParams(part).forEach((v, k) => params.set(k, v));
+  }
+  const access = params.get("access_token");
+  const refresh = params.get("refresh_token");
+  if (access && refresh) return { access_token: access, refresh_token: refresh };
+  return { error: params.get("error_description") ?? params.get("error") ?? "jetons absents" };
+}
+
 export async function signInWithGoogle(): Promise<void> {
-  if (!config.googleWebClientId) throw new AuthFlowError("config");
-  const google = loadGoogle();
-  if (!google) throw new AuthFlowError("config", "Google indisponible dans Expo Go");
+  const google = config.googleWebClientId ? loadGoogle() : null;
+  // Expo Go (pas de module natif) ou identifiant Google absent : page sécurisée.
+  if (!google) return signInWithGoogleBrowser();
   const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = google;
   if (!googleConfigured) {
     GoogleSignin.configure({

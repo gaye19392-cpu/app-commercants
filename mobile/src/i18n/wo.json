@@ -46,7 +46,8 @@
     "error_cancelled": "Dugg gi neenu na.",
     "error_play_services": "Services Google yi nekkuñu ci telefon bii.",
     "error_config": "Dugg ak service bii defaruñu ko ba léegi.",
-    "demo": "Jéem te amul compte (misaal)"
+    "demo": "Jéem te amul compte (misaal)",
+    "error_provider_disabled": "Duggu bii taxagul ba léegi. Jëfandikoo sa nimero telefon."
   },
   "phone": {
     "title": "Sa nimero",

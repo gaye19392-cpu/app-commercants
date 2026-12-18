@@ -18,3 +18,16 @@ describe("onboardingRoute", () => {
     expect(onboardingRoute({ language: "fr", status: "signedIn", step: "done", shop })).toBe("/");
   });
 });
+
+describe("connexion Google par page sécurisée", () => {
+  it("lit les jetons du lien de retour, ou l'erreur", () => {
+    const { parseAuthRedirect } = jest.requireActual("@/auth/providers") as typeof import("@/auth/providers");
+    expect(parseAuthRedirect("exp://192.168.1.2:8081/--/auth/callback#access_token=a1&refresh_token=r1&expires_in=3600")).toEqual({
+      access_token: "a1",
+      refresh_token: "r1",
+    });
+    expect(parseAuthRedirect("moncommerce://auth/callback?error=access_denied&error_description=Provider+is+not+enabled")).toEqual({
+      error: "Provider is not enabled",
+    });
+  });
+});
