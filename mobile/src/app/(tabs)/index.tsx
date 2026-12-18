@@ -20,8 +20,9 @@ import type { ReactNode } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { AppText, ListingMini, PaymentIcon, Screen } from "@/components";
+import { AppText, HealthCard, ListingMini, PaymentIcon, Screen } from "@/components";
 import { dayStartIso, useClosings } from "@/data/cashClosing";
+import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
 import type { RecentSale } from "@/data/reports";
@@ -63,6 +64,7 @@ function HomeContent() {
   const lowStock = useLowStockCount(shop.id);
   const marketItems = useMarketPreview();
   const closings = useClosings(shop.id);
+  const health = useShopHealth(shop.id);
   // Le soir (à partir de 17 h, heure de Dakar), s'il y a eu des ventes : rappel de compter la caisse.
   const closingDue = new Date().getUTCHours() >= 17 && today.count > 0 && !todayClosing(closings, dayStartIso());
 
@@ -144,6 +146,7 @@ function HomeContent() {
   const sections: Record<string, ReactNode> = {
     profit,
     closing,
+    health: <HealthCard health={health} />,
     stock,
     debts: <Debtors total={debts.total} late={debts.late} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
@@ -151,10 +154,10 @@ function HomeContent() {
   };
   const order = [
     ...(difficulty === "debts"
-      ? ["debts", "profit", "stock", "sales"]
+      ? ["debts", "profit", "closing", "health", "stock", "sales"]
       : difficulty === "stock"
-        ? ["stock", "profit", "debts", "sales"]
-        : ["profit", "stock", "debts", "sales"]),
+        ? ["stock", "profit", "closing", "health", "debts", "sales"]
+        : ["profit", "closing", "health", "stock", "debts", "sales"]),
     "market",
   ];
 

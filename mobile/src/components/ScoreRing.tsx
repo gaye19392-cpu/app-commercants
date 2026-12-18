@@ -6,9 +6,9 @@ import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 
 /** Anneau de progression (score sur 100). */
-export function ScoreRing({ value, size = 140, label }: { value: number; size?: number; label: string }) {
+export function ScoreRing({ value, size = 140, label, compact }: { value: number; size?: number; label: string; compact?: boolean }) {
   const theme = useTheme();
-  const stroke = 12;
+  const stroke = compact ? 7 : 12;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const pct = Math.max(0, Math.min(100, value)) / 100;
@@ -19,8 +19,14 @@ export function ScoreRing({ value, size = 140, label }: { value: number; size?: 
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={theme.colors.border} strokeWidth={stroke} fill="none" />
         <Circle cx={size / 2} cy={size / 2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * pct} ${c}`} />
       </Svg>
-      <AppText variant="amountLg">{value}</AppText>
-      <AppText variant="caption" color="textSecondary">/ 100</AppText>
+      {compact ? (
+        <AppText variant="bodyLg" style={{ fontFamily: "Inter_700Bold" }}>{value}</AppText>
+      ) : (
+        <>
+          <AppText variant="amountLg">{value}</AppText>
+          <AppText variant="caption" color="textSecondary">/ 100</AppText>
+        </>
+      )}
     </View>
   );
 }

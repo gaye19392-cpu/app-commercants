@@ -10,6 +10,7 @@ import {
   Fingerprint,
   Gauge,
   HandCoins,
+  HeartPulse,
   IdCard,
   Languages,
   LogOut,
@@ -139,6 +140,7 @@ export default function MoreScreen() {
       <Group title={t("more.my_business")}>
         <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
+        <ListRow testID="row-health" icon={HeartPulse} label={t("health.open")} onPress={() => router.push("/health")} />
         <ListRow testID="row-closing" icon={Vault} label={t("closing.open")} onPress={() => router.push("/cash-closing")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
