@@ -22,6 +22,7 @@ import {
   Store,
   SunMoon,
   Trash2,
+  Truck,
   Users,
   Vault,
   Wifi,
@@ -142,6 +143,7 @@ export default function MoreScreen() {
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
         <ListRow testID="row-health" icon={HeartPulse} label={t("health.open")} onPress={() => router.push("/health")} />
         <ListRow testID="row-closing" icon={Vault} label={t("closing.open")} onPress={() => router.push("/cash-closing")} />
+        <ListRow testID="row-suppliers" icon={Truck} label={t("more.suppliers")} onPress={() => router.push("/supplier")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} last />

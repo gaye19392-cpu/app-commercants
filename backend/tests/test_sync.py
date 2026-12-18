@@ -773,3 +773,126 @@ async def test_barcode_is_synced_and_checked(client: httpx.AsyncClient) -> None:
         ],
     )
     assert [r["code"] for r in bad["rejected"]] == ["invalid_data", "invalid_data"]
+
+
+async def test_supplier_purchases_and_payments_are_synced(client: httpx.AsyncClient) -> None:
+    """Achat à crédit chez un grossiste, paiement en partie, annulation d'un achat."""
+    shop = await onboard(client)
+    supplier, purchase, wrong, undo, paid = (uuid.uuid4() for _ in range(5))
+    result = await push(
+        client,
+        shop,
+        [
+            change("suppliers", supplier, name="Grossiste Sandaga", phone="+221770000000"),
+            change(
+                "supplier_purchases",
+                purchase,
+                supplier_id=str(supplier),
+                amount=150000,
+                purchased_at=NOW,
+                note="10 sacs de riz",
+            ),
+            change(
+                "supplier_purchases",
+                wrong,
+                supplier_id=str(supplier),
+                amount=9000,
+                purchased_at=NOW,
+            ),
+            change(
+                "supplier_purchases",
+                undo,
+                supplier_id=str(supplier),
+                amount=9000,
+                purchased_at=NOW,
+                reverses_id=str(wrong),
+            ),
+            change(
+                "expenses",
+                paid,
+                amount=50000,
+                category="goods",
+                wallet="business",
+                method="wave",
+                spent_at=NOW,
+                supplier_id=str(supplier),
+            ),
+        ],
+    )
+    assert len(result["accepted"]) == 5 and result["rejected"] == []
+    pulled = {r["table"] for r in await pull_all(client, shop)}
+    assert {"suppliers", "supplier_purchases", "expenses"} <= pulled
+    assert (await row(client, shop, "expenses", paid))["supplier_id"] == str(supplier)
+
+    # Un achat ne se modifie pas et ne se supprime pas : on l'annule.
+    edit = await push(
+        client,
+        shop,
+        [
+            change(
+                "supplier_purchases",
+                purchase,
+                supplier_id=str(supplier),
+                amount=1,
+                purchased_at=NOW,
+            ),
+            {"table": "supplier_purchases", "op": "delete", "id": str(purchase), "data": {}},
+        ],
+    )
+    assert (await row(client, shop, "supplier_purchases", purchase))["amount"] == 150000
+    assert [r["code"] for r in edit["rejected"]] == ["immutable"]
+
+    # Le fournisseur se modifie comme un client.
+    renamed = await push(
+        client, shop, [change("suppliers", supplier, name="Grossiste Sandaga (Modou)")]
+    )
+    assert renamed["rejected"] == []
+    assert (await row(client, shop, "suppliers", supplier))["name"] == "Grossiste Sandaga (Modou)"
+
+
+async def test_supplier_entries_are_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    supplier = uuid.uuid4()
+    await push(client, shop, [change("suppliers", supplier, name="Boulangerie")])
+    bad = [
+        change("supplier_purchases", supplier_id=str(supplier), amount=0, purchased_at=NOW),
+        # Payer un fournisseur avec l'argent de la maison ou pour autre chose : refusé.
+        change(
+            "expenses",
+            amount=500,
+            category="goods",
+            wallet="personal",
+            spent_at=NOW,
+            supplier_id=str(supplier),
+        ),
+        change(
+            "expenses",
+            amount=500,
+            category="rent",
+            wallet="business",
+            spent_at=NOW,
+            supplier_id=str(supplier),
+        ),
+    ]
+    result = await push(client, shop, bad)
+    assert len(result["rejected"]) == 3 and result["accepted"] == []
+
+    # Fournisseur d'une autre boutique (ou inconnu) : refusé.
+    foreign = await push(
+        client,
+        shop,
+        [
+            change(
+                "supplier_purchases", supplier_id=str(uuid.uuid4()), amount=100, purchased_at=NOW
+            ),
+            change(
+                "expenses",
+                amount=100,
+                category="goods",
+                wallet="business",
+                spent_at=NOW,
+                supplier_id=str(uuid.uuid4()),
+            ),
+        ],
+    )
+    assert [r["code"] for r in foreign["rejected"]] == ["unknown_reference"] * 2

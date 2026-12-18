@@ -65,6 +65,11 @@ function Navigator() {
           <Stack.Screen name="debt/credit" />
           <Stack.Screen name="debt/payment" />
           <Stack.Screen name="customer/[id]" />
+          <Stack.Screen name="supplier/index" />
+          <Stack.Screen name="supplier/[id]" />
+          <Stack.Screen name="supplier/new" />
+          <Stack.Screen name="supplier/purchase" />
+          <Stack.Screen name="supplier/pay" />
           <Stack.Screen name="product/import" />
           <Stack.Screen name="stock-moves/loss" />
           <Stack.Screen name="stock-moves/inventory" />

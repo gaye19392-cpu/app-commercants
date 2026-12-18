@@ -37,6 +37,7 @@ IMMUTABLE = {
     "payments",
     "cash_closings",
     "stock_movements",
+    "supplier_purchases",
 }
 
 # Colonnes gérées uniquement par le serveur.

@@ -67,7 +67,15 @@ def test_sales_are_immutable(conn: psycopg.Connection, shop: uuid.UUID) -> None:
 
 @pytest.mark.parametrize(
     "table",
-    ["sale_items", "sale_payments", "expenses", "payments", "cash_closings", "stock_movements"],
+    [
+        "sale_items",
+        "sale_payments",
+        "expenses",
+        "payments",
+        "cash_closings",
+        "stock_movements",
+        "supplier_purchases",
+    ],
 )
 def test_other_financial_tables_are_immutable(conn: psycopg.Connection, table: str) -> None:
     triggers = conn.execute(

@@ -175,6 +175,8 @@ export function cancelExpense(expenseId: string): string | null {
         amount: original.amount,
         category: original.category,
         wallet: original.wallet,
+        method: original.method,
+        supplierId: original.supplierId,
         spentAt: nowIso(),
         reversesId: expenseId,
         deviceId: deviceId(),

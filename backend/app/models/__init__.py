@@ -15,6 +15,8 @@ from app.models.commerce import (
     SaleItem,
     SalePayment,
     StockMovement,
+    Supplier,
+    SupplierPurchase,
 )
 from app.models.community import (
     Badge,
@@ -46,10 +48,12 @@ from app.models.payments import OnlinePayment
 SYNCED_MODELS = [
     Product,
     Customer,
+    Supplier,
     Sale,
     SaleItem,
     SalePayment,
     Expense,
+    SupplierPurchase,
     Debt,
     Payment,
     CashClosing,
@@ -94,6 +98,8 @@ __all__ = [
     "SaleItem",
     "SalePayment",
     "StockMovement",
+    "Supplier",
+    "SupplierPurchase",
     "Shop",
     "ShopBadge",
     "Subscription",

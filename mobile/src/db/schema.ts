@@ -112,6 +112,38 @@ export const customers = sqliteTable(
   (t) => [index("ix_customers_shop").on(t.shopId, t.deletedAt)],
 );
 
+/** Fournisseur : grossiste, marché, importateur… chez qui le commerçant achète. */
+export const suppliers = sqliteTable(
+  "suppliers",
+  {
+    ...syncColumns,
+    name: text("name").notNull(),
+    phone: text("phone"),
+    notes: text("notes"),
+  },
+  (t) => [index("ix_suppliers_shop").on(t.shopId, t.deletedAt)],
+);
+
+/**
+ * Achat reçu d'un fournisseur (immuable, annuler = écriture inverse). Ce qu'on lui doit :
+ * achats − paiements (dépenses « marchandise » avec supplier_id).
+ */
+export const supplierPurchases = sqliteTable(
+  "supplier_purchases",
+  {
+    ...syncColumns,
+    supplierId: text("supplier_id").notNull(),
+    amount: integer("amount").notNull(),
+    purchasedAt: text("purchased_at").notNull(),
+    note: text("note"),
+    reversesId: text("reverses_id"),
+  },
+  (t) => [
+    index("ix_supplier_purchases_supplier").on(t.supplierId, t.purchasedAt),
+    uniqueIndex("uq_supplier_purchases_reverses").on(t.reversesId),
+  ],
+);
+
 export const sales = sqliteTable(
   "sales",
   {
@@ -172,10 +204,13 @@ export const expenses = sqliteTable(
     spentAt: text("spent_at").notNull(),
     note: text("note"),
     reversesId: text("reverses_id"),
+    /** Paiement d'un fournisseur (diminue ce qu'on lui doit). */
+    supplierId: text("supplier_id"),
   },
   (t) => [
     index("ix_expenses_shop_spent_at").on(t.shopId, t.spentAt),
     uniqueIndex("uq_expenses_reverses").on(t.reversesId),
+    index("ix_expenses_supplier").on(t.supplierId),
   ],
 );
 
@@ -362,6 +397,8 @@ export const SYNCED_TABLES = {
   payments,
   cash_closings: cashClosings,
   stock_movements: stockMovements,
+  suppliers,
+  supplier_purchases: supplierPurchases,
   reminders,
   receipts,
   tontines,

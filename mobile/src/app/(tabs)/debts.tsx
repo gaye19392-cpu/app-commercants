@@ -1,11 +1,12 @@
 import { router, useFocusEffect } from "expo-router";
-import { CircleCheckBig, Plus, Users } from "lucide-react-native";
+import { ChevronRight, CircleCheckBig, Plus, Truck, Users } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, Card, DebtRow, EmptyState, FilterPills, Screen, SearchBar, useCountUp } from "@/components";
+import { AppText, Button, Card, DebtRow, EmptyState, FilterPills, Screen, SearchBar, Tap, useCountUp } from "@/components";
 import { refreshLateLocal } from "@/data/debts";
 import { useDebtBook } from "@/data/debtsQueries";
+import { useSupplierBook } from "@/data/suppliers";
 import type { DebtStatus } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { formatAmount, formatDay } from "@/lib/format";
@@ -24,6 +25,7 @@ export default function DebtsScreen() {
   const shownTotal = useCountUp(totals.total);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
+  const supplierBook = useSupplierBook(shopId);
 
   // À chaque ouverture : les échéances dépassées passent « en retard », même sans réseau.
   useFocusEffect(useCallback(() => refreshLateLocal(shopId), [shopId]));
@@ -37,10 +39,40 @@ export default function DebtsScreen() {
     <Button testID="debts-new-credit" icon={Plus} label={t("debts.new_credit")} onPress={() => router.push("/debt/credit")} />
   );
 
+  // Dans l'autre sens : ce que je dois, moi, à mes fournisseurs.
+  const suppliersLink = (
+    <Tap
+      testID="debts-suppliers"
+      accessibilityRole="button"
+      accessibilityLabel={`${t("suppliers.debts_link")} ${formatAmount(supplierBook.totalOwed)}`}
+      onPress={() => router.push("/supplier")}
+      style={({ pressed }) => ({
+        flexDirection: "row",
+        alignItems: "center",
+        gap: 12,
+        padding: 14,
+        borderRadius: theme.radius.lg,
+        backgroundColor: theme.colors.surface,
+        opacity: pressed ? 0.85 : 1,
+        ...theme.shadow("sm"),
+      })}
+    >
+      <View style={{ width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center", backgroundColor: theme.colors.accentSoft }}>
+        <Truck size={20} color={theme.colors.text} />
+      </View>
+      <AppText variant="bodyMd" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>{t("suppliers.debts_link")}</AppText>
+      {supplierBook.totalOwed > 0 ? (
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(supplierBook.totalOwed)}</AppText>
+      ) : null}
+      <ChevronRight size={18} color={theme.colors.textSecondary} />
+    </Tap>
+  );
+
   if (customers.length === 0) {
     return (
       <Screen title={t("debts.title")} speech={t("debts.empty_title")} footer={newCredit}>
         <EmptyState icon={CircleCheckBig} title={t("debts.empty_title")} text={t("debts.empty_text")} />
+        {suppliersLink}
       </Screen>
     );
   }
@@ -96,6 +128,7 @@ export default function DebtsScreen() {
           />
         ))
       )}
+      {suppliersLink}
     </Screen>
   );
 }
