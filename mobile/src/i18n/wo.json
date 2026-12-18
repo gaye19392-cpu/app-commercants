@@ -350,7 +350,10 @@
     "empty_title": "Kenn ameelu la bor",
     "empty_text": "Bor yépp fey nañu. Say njaay ci bor yu ci topp dinañu feeñ fii.",
     "empty_filter": "Amul kiliyaan ci wàll wii.",
-    "speech": "Sa kiliyaan yi ameel nañu la {{total}}. Ñi yéex : {{late}}."
+    "speech": "Sa kiliyaan yi ameel nañu la {{total}}. Ñi yéex : {{late}}.",
+    "repaid": "Fey nañu {{pct}} %",
+    "search": "Wut ab kiliyaan",
+    "no_result": "Gisuñu benn kiliyaan."
   },
   "status": {
     "open": "Mu ngi dox",

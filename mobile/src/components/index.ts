@@ -17,7 +17,7 @@ export { PinPad } from "./PinPad";
 export { ComingSoon } from "./ComingSoon";
 export { OptionSheet } from "./OptionSheet";
 export { AmountCard, CategoryGrid, ChipGroup, PaymentPicker, ProductTile, SplitLink, QuantityStepper, TopProducts, UndoBanner, WeekBars } from "./Sales";
-export { Avatar, DebtRow, initials, ProgressBar, StatusBadge } from "./Debts";
+export { Avatar, DebtRow, initials, ProgressBar, StatusBadge, StatusPill } from "./Debts";
 export { CustomerPicker } from "./CustomerPicker";
 export { ScoreRing } from "./ScoreRing";
 export { GroupOrderCard } from "./GroupOrderCard";

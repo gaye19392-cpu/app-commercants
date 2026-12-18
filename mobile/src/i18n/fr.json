@@ -350,7 +350,10 @@
     "empty_title": "Personne ne vous doit d'argent",
     "empty_text": "Toutes les dettes sont réglées. Retrouvez ici vos prochaines ventes à crédit.",
     "empty_filter": "Aucun client dans cette catégorie.",
-    "speech": "Vos clients vous doivent {{total}}. En retard : {{late}}."
+    "speech": "Vos clients vous doivent {{total}}. En retard : {{late}}.",
+    "repaid": "{{pct}} % remboursé",
+    "search": "Chercher un client",
+    "no_result": "Aucun client trouvé."
   },
   "status": {
     "open": "En cours",

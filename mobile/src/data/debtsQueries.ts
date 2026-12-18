@@ -12,20 +12,23 @@ export type CustomerDebtRow = {
   name: string;
   phone: string | null;
   remaining: number;
+  /** Montant de départ des dettes pas encore soldées (pour la barre « déjà remboursé »). */
+  initial: number;
   nextDue: string | null;
   status: DebtStatus;
 };
 
 /** Une ligne par client : reste à payer, prochaine échéance, pire statut. */
 export function groupByCustomer(
-  rows: { customerId: string; name: string; phone: string | null; remaining: number; dueDate: string | null; status: string }[],
+  rows: { customerId: string; name: string; phone: string | null; remaining: number; initial?: number; dueDate: string | null; status: string }[],
 ): CustomerDebtRow[] {
   const map = new Map<string, CustomerDebtRow & { statuses: DebtStatus[] }>();
   for (const r of rows) {
     const c = map.get(r.customerId) ?? {
-      customerId: r.customerId, name: r.name, phone: r.phone, remaining: 0, nextDue: null, status: "paid" as DebtStatus, statuses: [],
+      customerId: r.customerId, name: r.name, phone: r.phone, remaining: 0, initial: 0, nextDue: null, status: "paid" as DebtStatus, statuses: [],
     };
     c.remaining += r.remaining;
+    if (r.remaining > 0) c.initial += Math.max(r.initial ?? r.remaining, r.remaining);
     c.statuses.push(r.status as DebtStatus);
     if (r.remaining > 0 && r.dueDate && (!c.nextDue || r.dueDate < c.nextDue)) c.nextDue = r.dueDate;
     map.set(r.customerId, c);
@@ -44,6 +47,7 @@ export function useDebtBook(shopId: string) {
         name: customers.name,
         phone: customers.phone,
         remaining: debts.amountRemaining,
+        initial: debts.amountInitial,
         dueDate: debts.dueDate,
         status: debts.status,
       })

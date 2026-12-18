@@ -121,6 +121,14 @@ describe("retards et rappels", () => {
 });
 
 describe("liste par client", () => {
+  it("la part déjà remboursée ne compte que les dettes pas encore soldées", () => {
+    const [awa] = groupByCustomer([
+      { customerId: "a", name: "Awa", phone: null, remaining: 4000, initial: 10000, dueDate: null, status: "partial" },
+      { customerId: "a", name: "Awa", phone: null, remaining: 0, initial: 8000, dueDate: null, status: "paid" },
+    ]);
+    expect([awa!.remaining, awa!.initial]).toEqual([4000, 10000]);
+  });
+
   it("une ligne par client, en retard d'abord", () => {
     const rows = groupByCustomer([
       { customerId: "o", name: "Omar", phone: null, remaining: 10000, dueDate: "2026-06-28", status: "open" },
