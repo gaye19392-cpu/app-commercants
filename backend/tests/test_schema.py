@@ -65,7 +65,9 @@ def test_sales_are_immutable(conn: psycopg.Connection, shop: uuid.UUID) -> None:
         conn.execute("UPDATE sales SET total = 1 WHERE id = %s", (sale_id,))
 
 
-@pytest.mark.parametrize("table", ["sale_items", "sale_payments", "expenses", "payments"])
+@pytest.mark.parametrize(
+    "table", ["sale_items", "sale_payments", "expenses", "payments", "cash_closings"]
+)
 def test_other_financial_tables_are_immutable(conn: psycopg.Connection, table: str) -> None:
     triggers = conn.execute(
         "SELECT tgname FROM pg_trigger WHERE tgrelid = %s::regclass AND NOT tgisinternal",
@@ -157,3 +159,20 @@ def test_every_synced_table_has_sync_columns() -> None:
     }
     for model in SYNCED_MODELS:
         assert required <= set(model.__table__.columns.keys()), model.__tablename__
+
+
+def test_deleting_shop_removes_corrected_cash_closings(
+    conn: psycopg.Connection, shop: uuid.UUID
+) -> None:
+    """Une clôture recomptée référence l'ancienne : la suppression du compte doit passer."""
+    first, second = uuid.uuid4(), uuid.uuid4()
+    insert = (
+        "INSERT INTO cash_closings (id, shop_id, period_start, closed_at, opening_cash, cash_in, "
+        "cash_out, expected_cash, counted_cash, replaces_id) "
+        "VALUES (%s, %s, now(), now(), 0, 5000, 0, 5000, %s, %s)"
+    )
+    conn.execute(insert, (first, shop, 4000, None))
+    conn.execute(insert, (second, shop, 5000, first))
+    conn.execute("DELETE FROM shops WHERE id = %s", (shop,))
+    left = conn.execute("SELECT count(*) FROM cash_closings").fetchone()
+    assert left == (0,)

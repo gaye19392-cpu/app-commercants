@@ -3,6 +3,7 @@
 from app.db.base import Base
 from app.models.account import AuditLog, Device, Notification, Shop, Subscription, SyncBatch, User
 from app.models.commerce import (
+    CashClosing,
     Customer,
     Debt,
     Expense,
@@ -50,6 +51,7 @@ SYNCED_MODELS = [
     Expense,
     Debt,
     Payment,
+    CashClosing,
     Reminder,
     Receipt,
     Tontine,
@@ -72,6 +74,7 @@ __all__ = [
     "AuditLog",
     "Badge",
     "Base",
+    "CashClosing",
     "Contribution",
     "Customer",
     "Debt",

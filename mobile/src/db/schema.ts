@@ -174,6 +174,28 @@ export const expenses = sqliteTable(
   ],
 );
 
+/** Clôture de caisse : comptage de l'argent liquide le soir (immuable, recompter = remplacer). */
+export const cashClosings = sqliteTable(
+  "cash_closings",
+  {
+    ...syncColumns,
+    periodStart: text("period_start").notNull(),
+    closedAt: text("closed_at").notNull(),
+    openingCash: integer("opening_cash").notNull(),
+    cashIn: integer("cash_in").notNull(),
+    cashOut: integer("cash_out").notNull(),
+    expectedCash: integer("expected_cash").notNull(),
+    countedCash: integer("counted_cash").notNull(),
+    withdrawn: integer("withdrawn").notNull().default(0),
+    note: text("note"),
+    replacesId: text("replaces_id"),
+  },
+  (t) => [
+    index("ix_cash_closings_shop_closed_at").on(t.shopId, t.closedAt),
+    uniqueIndex("uq_cash_closings_replaces").on(t.replacesId),
+  ],
+);
+
 export const debts = sqliteTable(
   "debts",
   {
@@ -313,6 +335,7 @@ export const SYNCED_TABLES = {
   expenses,
   debts,
   payments,
+  cash_closings: cashClosings,
   reminders,
   receipts,
   tontines,

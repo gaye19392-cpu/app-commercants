@@ -560,3 +560,68 @@ async def test_sale_payment_parts_are_checked(client: httpx.AsyncClient) -> None
     )
     assert {r["code"] for r in result["rejected"]} == {"invalid_data"}
     assert len(result["rejected"]) == 2
+
+
+def _closing(**values: object) -> dict[str, object]:
+    base: dict[str, object] = {
+        "period_start": "2026-11-28T00:00:00Z",
+        "closed_at": "2026-11-28T20:00:00Z",
+        "opening_cash": 10000,
+        "cash_in": 45000,
+        "cash_out": 5000,
+        "expected_cash": 50000,
+        "counted_cash": 48000,
+        "withdrawn": 30000,
+    }
+    return base | values
+
+
+async def test_cash_closing_is_synced_and_can_be_recounted(client: httpx.AsyncClient) -> None:
+    """Le soir : 50 000 F attendus, 48 000 comptés ; puis recompté à 50 000 (remplace)."""
+    shop = await onboard(client)
+    first, second = uuid.uuid4(), uuid.uuid4()
+    result = await push(
+        client,
+        shop,
+        [
+            change("cash_closings", first, **_closing(note="Billet de 2 000 introuvable")),
+            change(
+                "cash_closings",
+                second,
+                **_closing(counted_cash=50000, closed_at="2026-11-28T20:10:00Z"),
+                replaces_id=str(first),
+            ),
+        ],
+    )
+    assert result["rejected"] == [] and len(result["accepted"]) == 2
+    rows = [r for r in await pull_all(client, shop) if r["table"] == "cash_closings"]
+    assert sorted(r["data"]["counted_cash"] for r in rows) == [48000, 50000]
+
+    # Écriture financière : ni modification ni suppression.
+    again = await push(
+        client,
+        shop,
+        [
+            change("cash_closings", first, **_closing(counted_cash=40000)),
+            {"table": "cash_closings", "op": "delete", "id": str(first), "data": {}},
+        ],
+    )
+    assert (await row(client, shop, "cash_closings", first))["counted_cash"] == 48000
+    assert [r["code"] for r in again["rejected"]] == ["immutable"]
+
+
+async def test_cash_closing_amounts_are_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    result = await push(
+        client,
+        shop,
+        [
+            # Attendu ≠ fond + entrées − sorties.
+            change("cash_closings", **_closing(expected_cash=99999)),
+            # On ne retire pas plus que ce qu'on a compté.
+            change("cash_closings", **_closing(withdrawn=60000)),
+            change("cash_closings", **_closing(counted_cash=-1)),
+        ],
+    )
+    assert len(result["rejected"]) == 3
+    assert result["accepted"] == []

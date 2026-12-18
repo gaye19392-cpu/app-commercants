@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { FileText, Plus, TrendingDown, TrendingUp, Volume2 } from "lucide-react-native";
+import { FileText, Plus, TrendingDown, TrendingUp, Vault, Volume2 } from "lucide-react-native";
 import { useState } from "react";
 import { View } from "react-native";
 
@@ -85,6 +85,7 @@ export default function StatsScreen() {
         <AppText variant="amountLg" color="accentText">{formatAmount(summary.personal)}</AppText>
       </Card>
 
+      <Button testID="stats-closing" variant="secondary" icon={Vault} label={t("closing.open")} onPress={() => router.push("/cash-closing")} />
       <Button testID="stats-reports" variant="secondary" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
       <Button testID="stats-listen" variant="soft" icon={Volume2} label={t("stats.listen")} onPress={() => voice.speak(speech)} />
     </Screen>

@@ -57,6 +57,8 @@ function Navigator() {
           <Stack.Screen name="(tabs)" />
           <Stack.Screen name="sale/new" />
           <Stack.Screen name="sale/split" />
+          <Stack.Screen name="cash-closing/index" />
+          <Stack.Screen name="cash-closing/history" />
           <Stack.Screen name="expense/new" />
           <Stack.Screen name="debt/credit" />
           <Stack.Screen name="debt/payment" />

@@ -22,6 +22,7 @@ import {
   SunMoon,
   Trash2,
   Users,
+  Vault,
   Wifi,
 } from "lucide-react-native";
 import { useState, type ReactNode } from "react";
@@ -138,6 +139,7 @@ export default function MoreScreen() {
       <Group title={t("more.my_business")}>
         <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
         <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
+        <ListRow testID="row-closing" icon={Vault} label={t("closing.open")} onPress={() => router.push("/cash-closing")} />
         <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} last />

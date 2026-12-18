@@ -12,6 +12,7 @@ import {
   Store,
   TrendingDown,
   TrendingUp,
+  Vault,
   Wallet,
   type LucideIcon,
 } from "lucide-react-native";
@@ -20,9 +21,11 @@ import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { AppText, ListingMini, PaymentIcon, Screen } from "@/components";
+import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
 import type { RecentSale } from "@/data/reports";
+import { todayClosing } from "@/domain/cashClosing";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
@@ -59,6 +62,9 @@ function HomeContent() {
   const sales = useTodaySales(shop.id);
   const lowStock = useLowStockCount(shop.id);
   const marketItems = useMarketPreview();
+  const closings = useClosings(shop.id);
+  // Le soir (à partir de 17 h, heure de Dakar), s'il y a eu des ventes : rappel de compter la caisse.
+  const closingDue = new Date().getUTCHours() >= 17 && today.count > 0 && !todayClosing(closings, dayStartIso());
 
   const encourage =
     today.profit > 0 ? "home.encourage_positive" : today.profit < 0 ? "home.encourage_negative" : "home.encourage_zero";
@@ -97,6 +103,25 @@ function HomeContent() {
       </Pressable>
     ) : null;
 
+  const closing = closingDue ? (
+    <Pressable accessibilityRole="button" onPress={() => router.push("/cash-closing")} testID="home-closing">
+      <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.ink }]}>
+        <View style={[styles.iconCircle, { backgroundColor: theme.colors.primary }]}>
+          <Vault size={18} color={WHITE} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyMd" color="onInk" style={styles.semi}>
+            {t("closing.home_reminder")}
+          </AppText>
+          <AppText variant="bodySm" color="onInk" style={{ opacity: 0.75 }}>
+            {t("closing.home_reminder_hint")}
+          </AppText>
+        </View>
+        <ChevronRight size={18} color={theme.colors.onInk} />
+      </View>
+    </Pressable>
+  ) : null;
+
   // Annonces des autres : bande horizontale, cachée s'il n'y en a pas ou sans réseau.
   const market =
     marketItems && marketItems.length > 0 ? (
@@ -118,6 +143,7 @@ function HomeContent() {
   // Le module de la plus grande difficulté (question 12) passe en premier ; la marketplace à la fin.
   const sections: Record<string, ReactNode> = {
     profit,
+    closing,
     stock,
     debts: <Debtors total={debts.total} late={debts.late} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,

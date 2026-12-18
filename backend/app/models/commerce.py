@@ -132,6 +132,44 @@ class SalePayment(SyncMixin, Base):
     amount: Mapped[int] = mapped_column(BigInteger, nullable=False)
 
 
+class CashClosing(SyncMixin, Base):
+    """Clôture de caisse : le soir, le commerçant compte l'argent liquide de la caisse.
+
+    L'application calcule ce qui devrait s'y trouver (fond de caisse + entrées − sorties en
+    espèces depuis la clôture précédente) ; la ligne garde ces chiffres tels qu'ils étaient
+    au moment du comptage. Immuable : recompter crée une nouvelle clôture qui remplace
+    l'ancienne (replaces_id).
+    """
+
+    __tablename__ = "cash_closings"
+    __table_args__ = (
+        CheckConstraint(
+            "opening_cash >= 0 AND cash_in >= 0 AND cash_out >= 0 AND counted_cash >= 0",
+            name="amounts_positive",
+        ),
+        CheckConstraint("withdrawn >= 0 AND withdrawn <= counted_cash", name="withdrawn_valid"),
+        CheckConstraint("expected_cash = opening_cash + cash_in - cash_out", name="expected_valid"),
+        CheckConstraint("period_start <= closed_at", name="period_valid"),
+        Index("ix_cash_closings_shop_seq", "shop_id", "server_seq"),
+        Index("ix_cash_closings_shop_closed_at", "shop_id", "closed_at"),
+    )
+
+    period_start: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    closed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    opening_cash: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cash_in: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    cash_out: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    expected_cash: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    counted_cash: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Argent sorti de la caisse après le comptage (mis de côté, banque) ; le reste est le
+    # fond de caisse du lendemain.
+    withdrawn: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    note: Mapped[str | None] = mapped_column(String(200))
+    replaces_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("cash_closings.id", ondelete="RESTRICT"), unique=True
+    )
+
+
 class Expense(SyncMixin, Base):
     __tablename__ = "expenses"
     __table_args__ = (

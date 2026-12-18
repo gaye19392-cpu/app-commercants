@@ -15,6 +15,7 @@ SyncedTable = Literal[
     "expenses",
     "debts",
     "payments",
+    "cash_closings",
     "reminders",
     "receipts",
     "tontines",
