@@ -49,13 +49,13 @@ export default function StockScreen() {
 
   return (
     <Screen title={t("stock.title")} speech={t("stock.speech", { count: products.length, low: lowCount + outCount })} footer={footer}>
-      {/* Valeur du stock : carte sombre, avec les alertes en pastilles. */}
-      <View testID="stock-summary" style={[styles.hero, { backgroundColor: theme.colors.ink }]}>
-        <AppText variant="bodySm" color="onInk" style={{ opacity: 0.7 }}>{t("stock.value")}</AppText>
-        <AppText variant="amountLg" color="onInk" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(value)}</AppText>
+      {/* Valeur du stock : carte verte (comme l'accueil et les dettes), avec les alertes en pastilles. */}
+      <View testID="stock-summary" style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
+        <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.8 }}>{t("stock.value")}</AppText>
+        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(value)}</AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }} testID={lowCount + outCount > 0 ? "stock-alert" : undefined}>
-          <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.14)" }]}>
-            <AppText variant="caption" style={{ color: "#FFFFFF" }}>{t("stock.products", { count: products.length })}</AppText>
+          <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
+            <AppText variant="caption" color="onPrimary">{t("stock.products", { count: products.length })}</AppText>
           </View>
           {lowCount > 0 ? (
             <View style={[styles.heroPill, { backgroundColor: "#FFFFFF" }]}>
