@@ -247,7 +247,7 @@
   "payment": {
     "cash": "Espèces",
     "wave": "Wave",
-    "orange_money": "Orange Money",
+    "orange_money": "OM",
     "credit": "Crédit",
     "cash_lower": "espèces",
     "mixed": "Plusieurs moyens"

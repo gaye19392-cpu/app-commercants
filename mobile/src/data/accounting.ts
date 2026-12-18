@@ -54,7 +54,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
   school: "École",
   other: "Autres dépenses",
 };
-export const METHOD_LABELS = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
+export const METHOD_LABELS = { cash: "Espèces", wave: "Wave", orange_money: "OM", credit: "À crédit" } as const;
 
 /** Moyen de paiement d'une vente pour les rapports (ex. « Espèces 50 000 F + Wave 30 000 F »). */
 export function saleMethodLabel(s: SaleRow): string {

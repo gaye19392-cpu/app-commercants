@@ -20,8 +20,8 @@ from app.models import Customer, Debt, Receipt, Sale, SaleItem, SalePayment, Sho
 GREEN = HexColor("#1B7F4C")
 MUTED = HexColor("#5E6660")
 RED = HexColor("#C8372D")
-METHOD = {"cash": "en espèces", "wave": "par Wave", "orange_money": "par Orange Money"}
-METHOD_NAME = {"cash": "Espèces", "wave": "Wave", "orange_money": "Orange Money"}
+METHOD = {"cash": "en espèces", "wave": "par Wave", "orange_money": "par OM"}
+METHOD_NAME = {"cash": "Espèces", "wave": "Wave", "orange_money": "OM"}
 
 
 def fcfa(amount: int) -> str:

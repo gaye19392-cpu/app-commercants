@@ -27,7 +27,7 @@ export type ReceiptModel = {
   cancelled: boolean;
 };
 
-const METHOD_NAME = { cash: "Espèces", wave: "Wave", orange_money: "Orange Money", credit: "À crédit" } as const;
+const METHOD_NAME = { cash: "Espèces", wave: "Wave", orange_money: "OM", credit: "À crédit" } as const;
 const METHOD_LABEL = { cash: "en espèces", wave: "par Wave", orange_money: "par Orange Money", credit: "à crédit" } as const;
 
 export function formatReceiptNumber(n: number): string {
