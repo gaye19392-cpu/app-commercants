@@ -1,13 +1,16 @@
 /** Composants des écrans de vente et de dépense (maquettes 10 à 13). */
 import { Check, Minus, Plus, type LucideIcon } from "lucide-react-native";
-import { useEffect, type ReactNode } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
+
+import type { PaymentMethod } from "@/data/sales";
 
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { PaymentIcon } from "./BrandIcon";
 import { ProductVisual } from "./ProductVisual";
 
 /** Carte du montant saisi (« Montant de la vente · 2 500 F »). */
@@ -19,6 +22,12 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
   testID?: string;
 }) {
   const theme = useTheme();
+  // À chaque chiffre tapé, le montant « saute » légèrement : on voit que la touche a pris.
+  const pop = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    pop.setValue(0.94);
+    Animated.spring(pop, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 12 }).start();
+  }, [amount, pop]);
   return (
     <View
       testID={testID}
@@ -27,9 +36,11 @@ export function AmountCard({ label, secondary, amount, align = "center", testID 
     >
       <AppText variant="bodySm" color="textSecondary" style={{ fontFamily: "Inter_500Medium" }}>{label}</AppText>
       {secondary ? <AppText variant="bodySm" color="textSecondary">{secondary}</AppText> : null}
-      <AppText variant="amountXl" adjustsFontSizeToFit numberOfLines={1}>
-        {formatAmount(amount)}
-      </AppText>
+      <Animated.View style={{ transform: [{ scale: pop }], alignSelf: "stretch", alignItems: align === "center" ? "center" : "flex-start" }}>
+        <AppText variant="amountXl" adjustsFontSizeToFit numberOfLines={1}>
+          {formatAmount(amount)}
+        </AppText>
+      </Animated.View>
     </View>
   );
 }
@@ -75,6 +86,94 @@ export function ChipGroup<T extends string>({ value, options, onChange, wrap = f
         );
       })}
     </View>
+  );
+}
+
+/**
+ * Choix du moyen de paiement : tuiles de même taille, logo et nom dessous. Le moyen choisi a
+ * un fond vert pâle, un contour vert et une coche qui apparaît avec un petit rebond.
+ */
+export function PaymentPicker<T extends PaymentMethod>({ value, methods, labelOf, onChange }: {
+  value: T;
+  methods: readonly T[];
+  labelOf: (m: T) => string;
+  onChange: (m: T) => void;
+}) {
+  return (
+    <View style={styles.payRow} accessibilityRole="radiogroup">
+      {methods.map((m) => (
+        <PaymentTile key={m} method={m} label={labelOf(m)} active={m === value} onPress={() => onChange(m)} />
+      ))}
+    </View>
+  );
+}
+
+function PaymentTile({ method, label, active, onPress }: { method: PaymentMethod; label: string; active: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const check = useState(() => new Animated.Value(active ? 1 : 0))[0];
+  const press = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    Animated.spring(check, { toValue: active ? 1 : 0, useNativeDriver: true, speed: 20, bounciness: 14 }).start();
+  }, [active, check]);
+  const spring = (v: number) => Animated.spring(press, { toValue: v, useNativeDriver: true, speed: 30, bounciness: 8 }).start();
+  return (
+    <Pressable
+      testID={`chip-${method}`}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={label}
+      onPress={() => {
+        haptic.tap();
+        onPress();
+      }}
+      onPressIn={() => spring(0.93)}
+      onPressOut={() => spring(1)}
+      style={{ flex: 1 }}
+    >
+      <Animated.View
+        style={[styles.payTile, {
+          borderRadius: theme.radius.lg,
+          backgroundColor: active ? theme.colors.primarySoft : theme.colors.surface,
+          borderColor: active ? theme.colors.primary : theme.colors.surface,
+          transform: [{ scale: press }],
+          ...(active ? {} : theme.shadow("sm")),
+        }]}
+      >
+        <PaymentIcon method={method} size={34} />
+        <AppText
+          variant="caption"
+          align="center"
+          numberOfLines={2}
+          color={active ? "primary" : "text"}
+          style={{ fontFamily: active ? "Inter_700Bold" : "Inter_500Medium", fontSize: 12, lineHeight: 15 }}
+        >
+          {label}
+        </AppText>
+        <Animated.View style={[styles.payCheck, { backgroundColor: theme.colors.primary, opacity: check, transform: [{ scale: check }] }]}>
+          <Check size={11} color={theme.colors.onPrimary} strokeWidth={3.5} />
+        </Animated.View>
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Lien « Payer avec plusieurs moyens » : bien lisible, gris tant qu'il n'y a rien à payer. */
+export function SplitLink({ label, enabled, onPress, icon: Icon }: { label: string; enabled: boolean; onPress: () => void; icon: LucideIcon }) {
+  const theme = useTheme();
+  const color = enabled ? "primary" : "textSecondary";
+  return (
+    <Pressable
+      testID="sale-split"
+      accessibilityRole="button"
+      accessibilityState={{ disabled: !enabled }}
+      disabled={!enabled}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [styles.splitLink, { backgroundColor: enabled ? theme.colors.primarySoft : theme.colors.surfaceMuted, opacity: pressed ? 0.7 : 1 }]}
+    >
+      <Icon size={17} color={theme.colors[color]} strokeWidth={2.2} />
+      <AppText variant="bodySm" color={color} style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
+    </Pressable>
   );
 }
 
@@ -279,6 +378,10 @@ export function WeekBars({ data, salesLabel, expensesLabel }: {
 const styles = StyleSheet.create({
   wholesaleBadge: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   chips: { flexDirection: "row", gap: 6 },
+  payRow: { flexDirection: "row", gap: 8 },
+  payTile: { minHeight: 84, alignItems: "center", justifyContent: "center", gap: 6, paddingVertical: 10, paddingHorizontal: 4, borderWidth: 1.5 },
+  payCheck: { position: "absolute", top: 6, right: 6, width: 18, height: 18, borderRadius: 9, alignItems: "center", justifyContent: "center" },
+  splitLink: { alignSelf: "center", flexDirection: "row", alignItems: "center", gap: 6, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 999 },
   chip: { minHeight: 52, alignItems: "center", justifyContent: "center", borderWidth: 1.5, paddingHorizontal: 4 },
   chipEqual: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },
   chipsWrap: { flexWrap: "wrap" },

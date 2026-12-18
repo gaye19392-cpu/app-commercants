@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { CircleCheck } from "lucide-react-native";
 import { useCallback, useState } from "react";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
-import { Animation, AppText, Button, Card, CustomerPicker, LOGO_ONLY, NumPad, PaymentIcon, Screen, UndoBanner } from "@/components";
+import { Animation, AppText, Button, Card, CustomerPicker, NumPad, PaymentPicker, Screen, UndoBanner } from "@/components";
 import { cancelPayments, customerRemaining, recordPayment, type PaymentMethodPaid } from "@/data/debts";
 import { useCustomerCard } from "@/data/debtsQueries";
 import { useTranslation } from "@/i18n";
@@ -133,29 +133,7 @@ export default function PaymentScreen() {
       </View>
       <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
       <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("payment_screen.method")}</AppText>
-      {METHODS.map((m) => (
-        <Pressable
-          key={m}
-          testID={`method-${m}`}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: method === m }}
-          accessibilityLabel={t(`payment.${m}`)}
-          onPress={() => setMethod(m)}
-          style={{ minHeight: 48, flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 14, borderRadius: theme.radius.md, backgroundColor: method === m ? theme.colors.primarySoft : theme.colors.surfaceMuted }}
-        >
-          <View style={{ width: 16, height: 16, borderRadius: 8, borderWidth: 2, borderColor: theme.colors.primary, alignItems: "center", justifyContent: "center" }}>
-            {method === m ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors.primary }} /> : null}
-          </View>
-          {LOGO_ONLY.includes(m) ? (
-            <PaymentIcon method={m} size={36} />
-          ) : (
-            <>
-              <PaymentIcon method={m} size={28} />
-              <AppText>{t(`payment.${m}`)}</AppText>
-            </>
-          )}
-        </Pressable>
-      ))}
+      <PaymentPicker<PaymentMethodPaid> value={method} methods={METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={setMethod} />
     </Screen>
   );
 }

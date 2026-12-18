@@ -7,16 +7,15 @@ import {
   AmountCard,
   AppText,
   Button,
-  ChipGroup,
-  PaymentIcon,
   EmptyState,
-  LOGO_ONLY,
   NumPad,
+  PaymentPicker,
   ProductTile,
   RoundIconButton,
   Screen,
   SearchBar,
   Segmented,
+  SplitLink,
   UndoBanner,
 } from "@/components";
 import { useSellableProducts } from "@/data/reports";
@@ -37,11 +36,6 @@ const METHODS: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];
 /** Écrans 10 et 11 · Nouvelle vente : montant libre (2 touches) ou par produit. */
 export default function NewSaleScreen() {
   const { t } = useTranslation();
-  // Wave et Orange Money : le logo seul, plus grand ; espèces et crédit gardent leur libellé.
-  const methodOptions = METHODS.map((m) => {
-    const logoOnly = LOGO_ONLY.includes(m);
-    return { value: m, label: t(`payment.${m}`), iconOnly: logoOnly, icon: <PaymentIcon method={m} size={logoOnly ? 44 : 30} /> };
-  });
   const bi = useBilingual();
   const shopId = useSession((s) => s.shop!.id);
   const [mode, setMode] = useState<Mode>("amount");
@@ -126,7 +120,7 @@ export default function NewSaleScreen() {
     });
   const canSplit = mode === "amount" ? amount > 0 : cartCount > 0;
   const splitButton = (
-    <Button testID="sale-split" variant="ghost" size="md" icon={Layers} label={t("split.open")} disabled={!canSplit} onPress={openSplit} />
+    <SplitLink icon={Layers} label={t("split.open")} enabled={canSplit} onPress={openSplit} />
   );
 
   const save = () => {
@@ -200,7 +194,7 @@ export default function NewSaleScreen() {
       {mode === "amount" ? (
         <>
           <AmountCard testID="sale-amount" label={label.primary} secondary={label.secondary} amount={amount} />
-          <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
+          <PaymentPicker value={method} methods={METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={chooseMethod} />
           {splitButton}
           {banner}
           <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
@@ -220,7 +214,7 @@ export default function NewSaleScreen() {
               />
             }
           />
-          <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
+          <PaymentPicker value={method} methods={METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={chooseMethod} />
           {anyWholesale ? <WholesaleToggle on={wholesaleSale} onChange={setWholesaleSale} /> : null}
           {splitButton}
           {banner}

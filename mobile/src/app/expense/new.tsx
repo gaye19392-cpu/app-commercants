@@ -16,11 +16,9 @@ import {
   AppText,
   Button,
   CategoryGrid,
-  ChipGroup,
   ErrorText,
-  LOGO_ONLY,
   NumPad,
-  PaymentIcon,
+  PaymentPicker,
   Screen,
   Segmented,
   TextField,
@@ -110,14 +108,7 @@ export default function NewExpenseScreen() {
       />
       <ErrorText>{error}</ErrorText>
       <AppText variant="h2">{t("expense.paid_with")}</AppText>
-      <ChipGroup<CashMethod>
-        value={method}
-        onChange={setMethod}
-        options={CASH_METHODS.map((m) => {
-          const logoOnly = LOGO_ONLY.includes(m);
-          return { value: m, label: t(`payment.${m}`), iconOnly: logoOnly, icon: <PaymentIcon method={m} size={logoOnly ? 44 : 30} /> };
-        })}
-      />
+      <PaymentPicker<CashMethod> value={method} methods={CASH_METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={setMethod} />
       <TextField label={t("expense.note")} placeholder={t("expense.note_placeholder")} value={note} onChangeText={setNote} maxLength={200} />
     </Screen>
   );
