@@ -262,7 +262,14 @@
     "credit_hint": "La vente à crédit arrive avec le carnet de dettes.",
     "speech": "Nouvelle vente. Tapez le montant, choisissez Espèces, Wave, Orange Money ou Crédit, puis enregistrez.",
     "cart_one": "{{count}} article · {{total}}",
-    "cart_other": "{{count}} articles · {{total}}"
+    "cart_other": "{{count}} articles · {{total}}",
+    "wholesale_toggle": "Vente en gros (revendeur)",
+    "wholesale_off": "Le prix de gros s'applique dès la quantité prévue.",
+    "wholesale_on": "Prix de gros sur tout le panier.",
+    "wholesale_badge": "Prix de gros",
+    "wholesale_hint": "Gros : {{price}} dès {{qty}}",
+    "wholesale_missing_one": "Encore {{count}} pour le prix de gros",
+    "wholesale_missing_other": "Encore {{count}} pour le prix de gros"
   },
   "expense": {
     "title": "Nouvelle dépense",
@@ -431,7 +438,8 @@
     "view_grid": "Afficher en grille",
     "view_list": "Afficher en liste",
     "no_result": "Aucun produit trouvé.",
-    "sell_price": "Prix de vente"
+    "sell_price": "Prix de vente",
+    "wholesale": "Gros : {{price}} dès {{qty}}"
   },
   "product": {
     "new_title": "Nouveau produit",
@@ -458,7 +466,21 @@
     "delete_confirm": "Supprimer ce produit ? Les ventes passées sont gardées.",
     "name_required": "Donnez un nom au produit.",
     "price_required": "Donnez un prix de vente.",
-    "speech": "Nouveau produit. Donnez le nom, le prix d'achat, le prix de vente et la quantité."
+    "speech": "Nouveau produit. Donnez le nom, le prix d'achat, le prix de vente et la quantité.",
+    "wholesale_title": "Prix de gros (facultatif)",
+    "wholesale_hint": "Un prix plus bas pour ceux qui achètent beaucoup.",
+    "wholesale_add": "Ajouter un prix de gros",
+    "wholesale_remove": "Retirer le prix de gros",
+    "wholesale_price_label": "Prix de gros par unité (F)",
+    "wholesale_from": "À partir de combien d'unités ?",
+    "wholesale_summary_one": "{{price}} l'unité dès {{count}} unité : vous gagnez encore {{amount}} par unité.",
+    "wholesale_summary_other": "{{price}} l'unité dès {{count}} unités : vous gagnez encore {{amount}} par unité.",
+    "wholesale_summary_loss_one": "Attention : à {{price}} dès {{count}} unité, vous perdez {{amount}} par unité.",
+    "wholesale_summary_loss_other": "Attention : à {{price}} dès {{count}} unités, vous perdez {{amount}} par unité.",
+    "wholesale_price": "Donnez le prix de gros.",
+    "wholesale_incomplete": "Complétez le prix de gros.",
+    "wholesale_min_qty": "Le prix de gros commence à 2 unités au moins.",
+    "wholesale_not_lower": "Le prix de gros doit être plus bas que le prix de vente."
   },
   "receipt": {
     "title": "Reçu de vente",
@@ -1195,7 +1217,10 @@
     "done_text": "{{created}} ajoutés, {{updated}} mis à jour.",
     "see_stock": "Voir mon stock",
     "template_title": "Mes produits · Mon Commerce",
-    "template_hint": "Une ligne par produit. Seuls le nom et le prix de vente sont obligatoires."
+    "template_hint": "Une ligne par produit. Seuls le nom et le prix de vente sont obligatoires.",
+    "col_wholesalePrice": "Prix de gros",
+    "col_wholesaleMinQty": "Gros à partir de",
+    "reason_bad_wholesale": "Prix de gros incorrect : il faut le prix et la quantité (2 ou plus), sous le prix de vente"
   },
   "stock_moves": {
     "actions_inventory": "Inventaire",

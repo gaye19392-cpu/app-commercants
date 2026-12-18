@@ -74,6 +74,8 @@ class PublicProductOut(BaseModel):
     name: str
     price: int
     available: bool
+    wholesale_price: int | None = None
+    wholesale_min_qty: int | None = None
 
 
 class PublicShopOut(BaseModel):
@@ -101,7 +103,13 @@ async def public_shop(slug: str, session: SessionDep) -> PublicShopOut:
         ),
         url=f"{settings.public_base_url.rstrip('/')}/s/{shop.slug}",
         products=[
-            PublicProductOut(name=p.name, price=p.price, available=p.available)
+            PublicProductOut(
+                name=p.name,
+                price=p.price,
+                available=p.available,
+                wholesale_price=p.wholesale_price,
+                wholesale_min_qty=p.wholesale_min_qty,
+            )
             for p in shop.products
         ],
     )

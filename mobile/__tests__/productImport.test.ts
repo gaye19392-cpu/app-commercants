@@ -20,7 +20,7 @@ jest.mock("expo-file-system", () => ({ File: jest.fn(), Paths: {} }));
 const SHOP = "00000000-0000-4000-8000-000000000001";
 beforeEach(() => clearTables((jest.requireMock("@/db/client") as { sqlite: { exec: (s: string) => void } }).sqlite));
 
-const riz: ExistingProduct = { id: "p1", name: "Riz parfumé", sellPrice: 900, buyPrice: 750, stockQty: 10, lowStockThreshold: 5, unit: "kg", category: null };
+const riz: ExistingProduct = { id: "p1", name: "Riz parfumé", sellPrice: 900, buyPrice: 750, stockQty: 10, lowStockThreshold: 5, unit: "kg", category: null, wholesalePrice: null, wholesaleMinQty: null };
 
 describe("lecture des fichiers", () => {
   it("relit un classeur créé par l'application (texte, nombres, colonnes vides)", () => {
@@ -82,7 +82,7 @@ describe("règles d'import", () => {
     ];
     const plan = planImport(grid, [riz]);
     expect(plan.columns).toEqual(["name", "sellPrice", "buyPrice", "stock", "unit"]);
-    expect(plan.creates).toEqual([{ line: 3, name: "Savon", sellPrice: 300, buyPrice: 200, stockQty: 0, lowStockThreshold: 3, unit: "pièce", category: null }]);
+    expect(plan.creates).toEqual([{ line: 3, name: "Savon", sellPrice: 300, buyPrice: 200, stockQty: 0, lowStockThreshold: 3, unit: "pièce", category: null, wholesalePrice: null, wholesaleMinQty: null }]);
     expect(plan.updates).toEqual([
       {
         line: 2, id: "p1", name: "Riz parfumé", patch: { sellPrice: 1000 }, stockDelta: 15,
@@ -100,7 +100,7 @@ describe("règles d'import", () => {
 
   it("le modèle contient le stock actuel, ou des exemples ignorés à l'import", () => {
     const titles = { title: "Mes produits", hint: "Une ligne par produit" };
-    expect(templateSheet([riz], titles).rows).toEqual([["Riz parfumé", 900, 750, 10, 5, "kg", null]]);
+    expect(templateSheet([riz], titles).rows).toEqual([["Riz parfumé", 900, 750, 10, 5, "kg", null, null, null]]);
     const empty = readXlsx(buildXlsx([templateSheet([], titles)]));
     const plan = planImport(empty, []);
     expect(plan.creates).toEqual([]);
@@ -127,5 +127,62 @@ describe("import dans la base locale", () => {
     const counts = queued.filter((o) => o.tableName === "stock_movements");
     expect(counts.map((o) => [o.payload.product_id, o.payload.kind, o.payload.qty_delta, o.payload.qty_before])).toEqual([[id, "count", -6, 10]]);
     expect(queued.filter((o) => o.tableName === "products" && o.rowId !== id)).toHaveLength(1);
+  });
+});
+
+describe("prix de gros dans le fichier", () => {
+  const grid = (...rows: string[][]) => [["Nom", "Prix de vente", "Prix de gros", "Gros à partir de"], ...rows];
+
+  it("reconnaît les colonnes de gros avant « Prix »", () => {
+    expect(["Prix de gros", "Gros à partir de", "Qté gros", "Gros dès", "Prix revendeur", "Prix"].map(headerField)).toEqual([
+      "wholesalePrice",
+      "wholesaleMinQty",
+      "wholesaleMinQty",
+      "wholesaleMinQty",
+      "wholesalePrice",
+      "sellPrice",
+    ]);
+  });
+
+  it("crée avec un prix de gros, met à jour celui d'un produit existant", () => {
+    const plan = planImport(grid(["Sucre", "700", "650", "12"], ["Riz parfumé", "", "850", "10"]), [riz]);
+    expect(plan.creates[0]).toMatchObject({ name: "Sucre", wholesalePrice: 650, wholesaleMinQty: 12 });
+    expect(plan.updates[0]!.patch).toEqual({ wholesalePrice: 850, wholesaleMinQty: 10 });
+  });
+
+  it("une case vide reprend la valeur actuelle ; refuse un prix de gros incomplet ou trop haut", () => {
+    const rizGros = { ...riz, wholesalePrice: 850, wholesaleMinQty: 10 };
+    const plan = planImport(
+      grid(
+        ["Riz parfumé", "", "", "20"], // quantité seule : garde 850 F
+        ["Sucre", "700", "650", ""], // nouveau produit sans quantité
+        ["Lait", "500", "500", "10"], // pas plus bas que le prix de vente
+        ["Thé", "1500", "1400", "1"], // « gros » dès 1 unité
+      ),
+      [rizGros],
+    );
+    expect(plan.updates[0]!.patch).toEqual({ wholesaleMinQty: 20 });
+    expect(plan.errors.map((e) => [e.name, e.reason])).toEqual([
+      ["Sucre", "bad_wholesale"],
+      ["Lait", "bad_wholesale"],
+      ["Thé", "bad_wholesale"],
+    ]);
+    // Nouveau prix de vente sous le prix de gros actuel : ligne refusée.
+    expect(planImport([["Nom", "Prix"], ["Riz parfumé", "800"]], [rizGros]).errors[0]!.reason).toBe("bad_wholesale");
+  });
+
+  it("le modèle contient les colonnes de gros", () => {
+    const sheet = templateSheet([], { title: "T", hint: "H" });
+    expect(sheet.columns.map((c) => c.header).slice(-2)).toEqual(["Prix de gros", "Gros à partir de"]);
+    expect(planImport(readXlsx(buildXlsx([sheet])), []).creates).toEqual([]); // lignes « Exemple » ignorées
+  });
+
+  it("à l'import, prix et quantité de gros partent ensemble au serveur", () => {
+    const id = createProduct(SHOP, { name: "Riz parfumé", sellPrice: 900, buyPrice: 750, stockQty: 10, lowStockThreshold: 5, wholesalePrice: 850, wholesaleMinQty: 10 });
+    const plan = planImport(grid(["Riz parfumé", "", "800", ""]), [{ ...riz, id, wholesalePrice: 850, wholesaleMinQty: 10 }]);
+    applyImport(SHOP, plan);
+    const last = db.select().from(outbox).all().at(-1)!;
+    expect(last.fields).toEqual(["wholesale_price", "wholesale_min_qty"]);
+    expect(db.select().from(products).get()).toMatchObject({ wholesalePrice: 800, wholesaleMinQty: 10 });
   });
 });

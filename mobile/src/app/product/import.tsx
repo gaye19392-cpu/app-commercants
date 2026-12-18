@@ -14,7 +14,7 @@ import { useTheme } from "@/theme";
 
 type T = ReturnType<typeof useTranslation>["t"];
 
-const FIELDS: ImportField[] = ["name", "sellPrice", "buyPrice", "stock", "threshold", "unit", "category"];
+const FIELDS: ImportField[] = ["name", "sellPrice", "buyPrice", "stock", "threshold", "unit", "category", "wholesalePrice", "wholesaleMinQty"];
 const REQUIRED = new Set<ImportField>(["name", "sellPrice"]);
 const SHOWN = 30;
 const ERRORS = ["unreadable", "old_xls", "no_header", "too_many"];
@@ -167,7 +167,7 @@ function Intro({ shopId }: { shopId: string }) {
 }
 
 function changeText(t: T, c: Change): string {
-  const money = c.field === "sellPrice" || c.field === "buyPrice";
+  const money = c.field === "sellPrice" || c.field === "buyPrice" || c.field === "wholesalePrice";
   const fmt = (v: number | string | null) => (v === null || v === "" ? t("product_import.empty_value") : money ? formatAmount(Number(v)) : String(v));
   return t("product_import.change", { field: t(`product_import.col_${c.field}`), from: fmt(c.from), to: fmt(c.to) });
 }

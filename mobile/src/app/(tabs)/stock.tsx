@@ -5,6 +5,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState, FilterPills, ProgressBar, RoundIconButton, Screen, SearchBar } from "@/components";
 import { stockLevel, unitMargin, useStock, type Product, type StockLevel } from "@/data/products";
+import { hasWholesale } from "@/domain/wholesale";
 import { useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
 import { useSession } from "@/store/session";
@@ -192,6 +193,7 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
       <View style={{ padding: 12, gap: 6 }}>
         <AppText variant="bodySm" numberOfLines={2} style={[styles.semi, { minHeight: 40 }]}>{p.name}</AppText>
         <AppText variant="bodyLg" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
+        <WholesaleLine product={p} />
         <ProgressBar value={Math.max(p.stockQty, 0) / max} color={LEVEL_COLOR[level]} />
         <AppText variant="caption" color={LEVEL_TEXT[level]}>{t("stock.in_stock", { count: p.stockQty })}</AppText>
         <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={2}>
@@ -199,6 +201,17 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
         </AppText>
       </View>
     </Pressable>
+  );
+}
+
+/** « Gros : 850 F dès 10 » sous le prix, si le produit a un prix de gros. */
+function WholesaleLine({ product: p }: { product: Item["product"] }) {
+  const { t } = useTranslation();
+  if (!hasWholesale(p)) return null;
+  return (
+    <AppText variant="caption" color="primary" numberOfLines={1} style={styles.semi}>
+      {t("stock.wholesale", { price: formatAmount(p.wholesalePrice), qty: p.wholesaleMinQty })}
+    </AppText>
   );
 }
 
@@ -229,7 +242,10 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
           {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
         </AppText>
       </View>
-      <AppText variant="bodyMd" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
+      <View style={{ alignItems: "flex-end", gap: 2 }}>
+        <AppText variant="bodyMd" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
+        <WholesaleLine product={p} />
+      </View>
     </Pressable>
   );
 }

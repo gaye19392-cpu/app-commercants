@@ -44,6 +44,14 @@ class Product(SyncMixin, Base):
     __table_args__ = (
         CheckConstraint("buy_price >= 0 AND sell_price >= 0", name="prices_positive"),
         CheckConstraint("low_stock_threshold >= 0", name="threshold_positive"),
+        # Prix de gros : un prix et une quantité minimum, les deux ou aucun.
+        CheckConstraint(
+            "(wholesale_price IS NULL) = (wholesale_min_qty IS NULL)", name="wholesale_pair"
+        ),
+        CheckConstraint(
+            "wholesale_price IS NULL OR (wholesale_price >= 0 AND wholesale_min_qty >= 2)",
+            name="wholesale_valid",
+        ),
         Index("ix_products_shop_seq", "shop_id", "server_seq"),
     )
 
@@ -58,6 +66,9 @@ class Product(SyncMixin, Base):
         Integer, nullable=False, server_default=text("0")
     )
     unit: Mapped[str | None] = mapped_column(String(16))  # kg, L, pièce…
+    # Prix unitaire appliqué dès wholesale_min_qty unités dans une vente (revendeurs).
+    wholesale_price: Mapped[int | None] = mapped_column(BigInteger)
+    wholesale_min_qty: Mapped[int | None] = mapped_column(Integer)
     photo_url: Mapped[str | None] = mapped_column(Text)  # chemin dans Supabase Storage
 
 

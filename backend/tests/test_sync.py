@@ -695,3 +695,53 @@ async def test_stock_movements_are_checked(client: httpx.AsyncClient) -> None:
     )
     assert [r["code"] for r in foreign["rejected"]] == ["unknown_reference"]
     assert (await row(client, shop, "products", rice))["stock_qty"] == 5
+
+
+async def test_wholesale_price_is_synced_and_checked(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    rice = uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change(
+                "products",
+                rice,
+                name="Riz",
+                sell_price=900,
+                wholesale_price=850,
+                wholesale_min_qty=10,
+            )
+        ],
+    )
+    data = await row(client, shop, "products", rice)
+    assert (data["wholesale_price"], data["wholesale_min_qty"]) == (850, 10)
+    # Supprimer le prix de gros : les deux colonnes ensemble.
+    await push(
+        client,
+        shop,
+        [
+            change(
+                "products",
+                rice,
+                wholesale_price=None,
+                wholesale_min_qty=None,
+                base_version=1,
+                fields=["wholesale_price", "wholesale_min_qty"],
+            )
+        ],
+    )
+    data = await row(client, shop, "products", rice)
+    assert (data["wholesale_price"], data["wholesale_min_qty"]) == (None, None)
+    bad = [
+        {"wholesale_price": 800},  # prix sans quantité
+        {"wholesale_min_qty": 5},  # quantité sans prix
+        {"wholesale_price": 800, "wholesale_min_qty": 1},  # « gros » dès 1 unité
+        {"wholesale_price": -1, "wholesale_min_qty": 5},
+    ]
+    result = await push(
+        client,
+        shop,
+        [change("products", uuid.uuid4(), name="Sucre", sell_price=700, **b) for b in bad],
+    )
+    assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * len(bad)

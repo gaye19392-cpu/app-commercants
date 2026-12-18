@@ -62,6 +62,31 @@ describe("produits", () => {
   });
 });
 
+describe("prix de gros", () => {
+  it("création et modification : prix et quantité partent toujours ensemble", () => {
+    const id = createProduct(SHOP, { ...base, wholesalePrice: 2400, wholesaleMinQty: 5 });
+    expect(db.select().from(outbox).get()!.payload).toMatchObject({ wholesale_price: 2400, wholesale_min_qty: 5 });
+    updateProduct(id, { wholesalePrice: 2350, wholesaleMinQty: 5 });
+    expect(db.select().from(outbox).all().at(-1)!.fields).toEqual(["wholesale_price", "wholesale_min_qty"]);
+    updateProduct(id, { wholesalePrice: null, wholesaleMinQty: null });
+    expect(product(id)).toMatchObject({ wholesalePrice: null, wholesaleMinQty: null });
+  });
+
+  it.each([
+    [{ wholesalePrice: 2400 }, "wholesale_incomplete"],
+    [{ wholesalePrice: 2400, wholesaleMinQty: 1 }, "wholesale_min_qty"],
+    [{ wholesalePrice: 2500, wholesaleMinQty: 5 }, "wholesale_not_lower"],
+    [{ wholesalePrice: 0, wholesaleMinQty: 5 }, "wholesale_price"],
+  ])("refuse un prix de gros incorrect %j", (wholesale, code) => {
+    expect(() => createProduct(SHOP, { ...base, ...wholesale })).toThrow(code);
+  });
+
+  it("baisser le prix de vente sous le prix de gros est refusé", () => {
+    const id = createProduct(SHOP, { ...base, wholesalePrice: 2400, wholesaleMinQty: 5 });
+    expect(() => updateProduct(id, { sellPrice: 2300 })).toThrow("wholesale_not_lower");
+  });
+});
+
 describe("règles du stock", () => {
   it.each([
     [0, 3, "out"],

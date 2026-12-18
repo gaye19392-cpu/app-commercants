@@ -65,7 +65,13 @@ async def test_public_page_shows_catalog_without_private_data(
         shop,
         [
             change(
-                "products", name="Riz parfumé 5 kg", buy_price=2350, sell_price=2500, stock_qty=12
+                "products",
+                name="Riz parfumé 5 kg",
+                buy_price=2350,
+                sell_price=2500,
+                stock_qty=12,
+                wholesale_price=2400,
+                wholesale_min_qty=10,
             ),
             change("products", name="Huile 2 L", buy_price=3000, sell_price=3500, stock_qty=0),
             change(
@@ -85,6 +91,7 @@ async def test_public_page_shows_catalog_without_private_data(
     assert '<meta property="og:title" content="Boutique Moussa">' in html
     assert "Alimentation · Médina, Dakar · 3 produits" in html
     assert "Riz parfumé 5 kg" in html and "2 500 F" in html
+    assert "Gros : 2\u202f400\u00a0F dès 10" in html  # espaces insécables
     assert "Rupture de stock" in html  # l'huile n'est plus disponible
     assert "https://wa.me/221771234567?text=" in html
     assert "2350" not in html and "2 350" not in html  # jamais le prix d'achat

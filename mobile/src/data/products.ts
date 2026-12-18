@@ -9,6 +9,7 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { db } from "@/db/client";
 import { deleteLocal, saveLocal } from "@/db/local";
 import { products } from "@/db/schema";
+import { wholesaleError } from "@/domain/wholesale";
 import { newId } from "@/lib/ids";
 import { deletePhoto } from "@/lib/photos";
 import { deviceId } from "@/store/session";
@@ -36,6 +37,9 @@ export type ProductInput = {
   stockQty: number;
   lowStockThreshold: number;
   unit?: string | null;
+  /** Prix de gros et quantité minimum : les deux ou aucun (null). */
+  wholesalePrice?: number | null;
+  wholesaleMinQty?: number | null;
   localPhotoUri?: string | null;
 };
 
@@ -43,6 +47,8 @@ function validate(input: ProductInput) {
   if (!input.name.trim()) throw new Error("name_required");
   if (!Number.isInteger(input.sellPrice) || input.sellPrice <= 0) throw new Error("price_required");
   if (input.buyPrice < 0 || input.lowStockThreshold < 0) throw new Error("invalid");
+  const wholesale = wholesaleError(input.sellPrice, input.wholesalePrice ?? null, input.wholesaleMinQty ?? null);
+  if (wholesale) throw new Error(wholesale);
 }
 
 export function createProduct(shopId: string, input: ProductInput): string {
@@ -57,6 +63,8 @@ export function createProduct(shopId: string, input: ProductInput): string {
     stockQty: input.stockQty,
     lowStockThreshold: input.lowStockThreshold,
     unit: input.unit ?? null,
+    wholesalePrice: input.wholesalePrice ?? null,
+    wholesaleMinQty: input.wholesaleMinQty ?? null,
     localPhotoUri: input.localPhotoUri ?? null,
     deviceId: deviceId(),
   });
@@ -70,7 +78,11 @@ export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "sto
   const next = { ...current, ...patch, name: (patch.name ?? current.name).trim() };
   validate({ ...next, stockQty: current.stockQty });
   if (patch.localPhotoUri !== undefined && patch.localPhotoUri !== current.localPhotoUri) deletePhoto(current.localPhotoUri);
-  const changed = (Object.keys(patch) as (keyof typeof patch)[]).filter((k) => k !== "localPhotoUri" && patch[k] !== current[k]);
+  const changed: string[] = (Object.keys(patch) as (keyof typeof patch)[]).filter((k) => k !== "localPhotoUri" && patch[k] !== current[k]);
+  // Prix et quantité de gros vont ensemble : un autre téléphone ne doit jamais garder l'un sans l'autre.
+  if (changed.includes("wholesalePrice") !== changed.includes("wholesaleMinQty")) {
+    changed.push(changed.includes("wholesalePrice") ? "wholesaleMinQty" : "wholesalePrice");
+  }
   // Photo seule : changement local uniquement (la photo ne part pas encore au serveur).
   if (changed.length === 0) {
     db.update(products).set({ localPhotoUri: next.localPhotoUri }).where(eq(products.id, id)).run();

@@ -139,8 +139,13 @@ export function QuantityStepper({ value, onChange, label }: {
 }
 
 /** Carte produit de « Vente par produit » (maquette 11). */
-export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockLabel, lowLabel, photo }: {
+export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockLabel, lowLabel, photo, regularPrice, wholesaleLabel, wholesaleHint }: {
   photo?: string | null;
+  /** Prix de gros appliqué : l'ancien prix barré à côté, et le badge « Gros ». */
+  regularPrice?: number;
+  wholesaleLabel?: string;
+  /** Ex. « Gros : 850 F dès 10 » (prix de gros pas encore atteint). */
+  wholesaleHint?: string;
   /** Épuisé : badge rouge (lowLabel porte alors « Épuisé »). */
   soldOut?: boolean;
   name: string;
@@ -171,7 +176,19 @@ export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockL
       </View>
       <View style={{ padding: 10, gap: 2 }}>
         <AppText variant="bodySm" numberOfLines={2} style={{ fontFamily: "Inter_600SemiBold", minHeight: 40 }}>{name}</AppText>
-        <AppText variant="bodyMd" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
+        <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+          <AppText variant="bodyMd" color={regularPrice ? "primary" : "text"} style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
+          {regularPrice ? (
+            <AppText variant="caption" color="textSecondary" style={{ textDecorationLine: "line-through" }}>{formatAmount(regularPrice)}</AppText>
+          ) : null}
+        </View>
+        {regularPrice && wholesaleLabel ? (
+          <View style={[styles.wholesaleBadge, { backgroundColor: theme.colors.primarySoft }]}>
+            <AppText variant="caption" color="primary" style={{ fontFamily: "Inter_700Bold", fontSize: 11, lineHeight: 14 }}>{wholesaleLabel}</AppText>
+          </View>
+        ) : wholesaleHint ? (
+          <AppText variant="caption" color="primary" numberOfLines={2}>{wholesaleHint}</AppText>
+        ) : null}
         <AppText variant="caption" color={lowStock ? "accentText" : "textSecondary"}>{stockLabel}</AppText>
         <QuantityStepper value={qty} onChange={(q) => onQty(Math.max(q, 0))} label={name} />
       </View>
@@ -259,6 +276,7 @@ export function WeekBars({ data, salesLabel, expensesLabel }: {
 }
 
 const styles = StyleSheet.create({
+  wholesaleBadge: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   chips: { flexDirection: "row", gap: 6 },
   chip: { minHeight: 52, alignItems: "center", justifyContent: "center", borderWidth: 1.5, paddingHorizontal: 4 },
   chipEqual: { flexGrow: 1, flexShrink: 1, flexBasis: 0 },

@@ -1,7 +1,7 @@
 import { router, useFocusEffect } from "expo-router";
-import { Layers, ReceiptText, ShoppingBasket } from "lucide-react-native";
+import { Check, Layers, ReceiptText, ShoppingBasket, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import {
   AmountCard,
@@ -20,11 +20,13 @@ import {
 } from "@/components";
 import { useSellableProducts } from "@/data/reports";
 import { cancelSale, cartTotal, recordSale, type CartLine, type PaymentMethod } from "@/data/sales";
+import { hasWholesale, unitPriceFor, unitsToWholesale, wholesaleApplies } from "@/domain/wholesale";
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useLastSale } from "@/store/lastSale";
 import { useSession } from "@/store/session";
+import { useTheme } from "@/theme";
 
 type Mode = "amount" | "product";
 const METHODS: PaymentMethod[] = ["cash", "wave", "orange_money", "credit"];
@@ -44,17 +46,26 @@ export default function NewSaleScreen() {
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<Record<string, number>>({});
+  // « Vente en gros » : prix de gros pour un revendeur, quelle que soit la quantité.
+  const [wholesaleSale, setWholesaleSale] = useState(false);
   const [lastSale, setLastSale] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
-  const products = useSellableProducts(shopId, search);
+  // Tous les produits pour le panier (une recherche ne retire pas les articles déjà choisis) ;
+  // la recherche ne filtre que la grille.
+  const allProducts = useSellableProducts(shopId, "");
+  const products = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase("fr");
+    return q ? allProducts.filter((p) => p.name.toLocaleLowerCase("fr").includes(q)) : allProducts;
+  }, [allProducts, search]);
+  const anyWholesale = allProducts.some(hasWholesale);
   const amount = Number(digits || 0);
 
   const lines: CartLine[] = useMemo(
     () =>
-      products
+      allProducts
         .filter((p) => (cart[p.id] ?? 0) > 0)
-        .map((p) => ({ productId: p.id, label: p.name, qty: cart[p.id]!, unitPrice: p.sellPrice, unitCost: p.buyPrice })),
-    [products, cart],
+        .map((p) => ({ productId: p.id, label: p.name, qty: cart[p.id]!, unitPrice: unitPriceFor(p, cart[p.id]!, wholesaleSale), unitCost: p.buyPrice })),
+    [allProducts, cart, wholesaleSale],
   );
   const cartCount = lines.reduce((n, l) => n + l.qty, 0);
 
@@ -76,6 +87,7 @@ export default function NewSaleScreen() {
       setMessage(t("sale.saved"));
       setDigits("");
       setCart({});
+      setWholesaleSale(false);
     }, [t]),
   );
 
@@ -96,6 +108,7 @@ export default function NewSaleScreen() {
     setMessage(t("sale.saved"));
     setDigits("");
     setCart({});
+    setWholesaleSale(false);
   };
 
   const undo = () => {
@@ -168,29 +181,44 @@ export default function NewSaleScreen() {
         <>
           <SearchBar value={search} onChange={setSearch} placeholder={t("sale.search")} />
           <ChipGroup value={method} onChange={chooseMethod} options={methodOptions} />
+          {anyWholesale ? <WholesaleToggle on={wholesaleSale} onChange={setWholesaleSale} /> : null}
           {splitButton}
           {banner}
-          {products.length === 0 && !search ? (
+          {allProducts.length === 0 && !search ? (
             <EmptyState icon={ShoppingBasket} title={t("sale.no_products_title")} text={t("sale.no_products_text")} />
           ) : (
             <>
               <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("sale.products")}</AppText>
               <View style={styles.grid}>
-                {products.map((p) => (
-                  <View key={p.id} style={styles.cell}>
-                    <ProductTile
-                      name={p.name}
-                      photo={p.localPhotoUri}
-                      price={p.sellPrice}
-                      lowStock={p.stockQty <= 0 || (p.lowStockThreshold > 0 && p.stockQty <= p.lowStockThreshold)}
-                      soldOut={p.stockQty <= 0}
-                      qty={cart[p.id] ?? 0}
-                      onQty={(q) => setCart((c) => ({ ...c, [p.id]: q }))}
-                      stockLabel={t("sale.in_stock", { count: p.stockQty })}
-                      lowLabel={p.stockQty <= 0 ? t("stock.level_out") : t("sale.low_stock")}
-                    />
-                  </View>
-                ))}
+                {products.map((p) => {
+                  const qty = cart[p.id] ?? 0;
+                  // Prix affiché : celui qui sera facturé pour la quantité choisie (au moins 1).
+                  const isWholesale = wholesaleApplies(p, Math.max(qty, 1), wholesaleSale);
+                  const missing = unitsToWholesale(p, qty);
+                  const hint = !isWholesale && hasWholesale(p)
+                    ? missing != null
+                      ? t("sale.wholesale_missing", { count: missing })
+                      : t("sale.wholesale_hint", { price: formatAmount(p.wholesalePrice), qty: p.wholesaleMinQty })
+                    : undefined;
+                  return (
+                    <View key={p.id} style={styles.cell}>
+                      <ProductTile
+                        name={p.name}
+                        photo={p.localPhotoUri}
+                        price={unitPriceFor(p, Math.max(qty, 1), wholesaleSale)}
+                        regularPrice={isWholesale ? p.sellPrice : undefined}
+                        wholesaleLabel={t("sale.wholesale_badge")}
+                        wholesaleHint={hint}
+                        lowStock={p.stockQty <= 0 || (p.lowStockThreshold > 0 && p.stockQty <= p.lowStockThreshold)}
+                        soldOut={p.stockQty <= 0}
+                        qty={qty}
+                        onQty={(q) => setCart((c) => ({ ...c, [p.id]: q }))}
+                        stockLabel={t("sale.in_stock", { count: p.stockQty })}
+                        lowLabel={p.stockQty <= 0 ? t("stock.level_out") : t("sale.low_stock")}
+                      />
+                    </View>
+                  );
+                })}
               </View>
             </>
           )}
@@ -200,8 +228,46 @@ export default function NewSaleScreen() {
   );
 }
 
+/** « Vente en gros » : applique le prix de gros à tout le panier (client revendeur). */
+function WholesaleToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  return (
+    <Pressable
+      testID="sale-wholesale"
+      accessibilityRole="switch"
+      accessibilityState={{ checked: on }}
+      accessibilityLabel={t("sale.wholesale_toggle")}
+      onPress={() => {
+        haptic.tap();
+        onChange(!on);
+      }}
+      style={[
+        styles.wholesale,
+        {
+          borderRadius: theme.radius.lg,
+          backgroundColor: on ? theme.colors.primarySoft : theme.colors.surface,
+          borderColor: on ? theme.colors.primary : theme.colors.surface,
+          ...theme.shadow("sm"),
+        },
+      ]}
+    >
+      <Users size={20} color={theme.colors.primary} />
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("sale.wholesale_toggle")}</AppText>
+        <AppText variant="caption" color="textSecondary">{t(on ? "sale.wholesale_on" : "sale.wholesale_off")}</AppText>
+      </View>
+      <View style={[styles.check, { borderColor: theme.colors.primary, backgroundColor: on ? theme.colors.primary : "transparent" }]}>
+        {on ? <Check size={16} color={theme.colors.onPrimary} strokeWidth={3} /> : null}
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   cartBar: { flexDirection: "row", alignItems: "center", gap: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   cell: { width: "48%" },
+  wholesale: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderWidth: 1.5 },
+  check: { width: 26, height: 26, borderRadius: 8, borderWidth: 2, alignItems: "center", justifyContent: "center" },
 });

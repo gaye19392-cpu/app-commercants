@@ -37,6 +37,8 @@ export function existingProducts(shopId: string): ExistingProduct[] {
       lowStockThreshold: products.lowStockThreshold,
       unit: products.unit,
       category: products.category,
+      wholesalePrice: products.wholesalePrice,
+      wholesaleMinQty: products.wholesaleMinQty,
     })
     .from(products)
     .where(and(eq(products.shopId, shopId), isNull(products.deletedAt)))
@@ -74,6 +76,8 @@ export function applyImport(shopId: string, plan: ImportPlan): { created: number
       lowStockThreshold: p.lowStockThreshold,
       unit: p.unit,
       category: p.category,
+      wholesalePrice: p.wholesalePrice,
+      wholesaleMinQty: p.wholesaleMinQty,
       deviceId: device,
     },
   }));
@@ -86,6 +90,10 @@ export function applyImport(shopId: string, plan: ImportPlan): { created: number
     if (!row || row.deletedAt) continue;
     updated++;
     const changed = Object.keys(u.patch);
+    // Prix et quantité de gros vont ensemble (voir updateProduct).
+    if (changed.includes("wholesalePrice") !== changed.includes("wholesaleMinQty")) {
+      changed.push(changed.includes("wholesalePrice") ? "wholesaleMinQty" : "wholesalePrice");
+    }
     if (changed.length) {
       writes.push({
         table: "products",

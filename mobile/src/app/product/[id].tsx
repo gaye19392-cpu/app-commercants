@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Trash2 } from "lucide-react-native";
+import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, Trash2, Users, X } from "lucide-react-native";
 import { useState } from "react";
 import { Alert, Image, Pressable, StyleSheet, View } from "react-native";
 
@@ -10,6 +10,7 @@ import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { pickProductPhoto, type PhotoSource } from "@/lib/photos";
 import { useProductMovements } from "@/data/stockMovements";
+import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -33,6 +34,10 @@ function ProductForm({ product }: { product: Product | null }) {
   const [qty, setQty] = useState(product ? 0 : 1); // nouveau : quantité ; modification : réassort (+/−)
   const [threshold, setThreshold] = useState(product?.lowStockThreshold ?? 3);
   const [photo, setPhoto] = useState<string | null>(product?.localPhotoUri ?? null);
+  // Prix de gros (facultatif) : prix plus bas dès une quantité minimum, pour les revendeurs.
+  const [wholesaleOn, setWholesaleOn] = useState(product?.wholesalePrice != null);
+  const [wholesale, setWholesale] = useState(product?.wholesalePrice != null ? String(product.wholesalePrice) : "");
+  const [wholesaleQty, setWholesaleQty] = useState(product?.wholesaleMinQty ?? 10);
   const [error, setError] = useState<string | null>(null);
   const margin = unitMargin(toInt(buy), toInt(sell));
 
@@ -42,7 +47,15 @@ function ProductForm({ product }: { product: Product | null }) {
   };
 
   const save = () => {
-    const input = { name, buyPrice: toInt(buy), sellPrice: toInt(sell), lowStockThreshold: threshold, localPhotoUri: photo };
+    const input = {
+      name,
+      buyPrice: toInt(buy),
+      sellPrice: toInt(sell),
+      lowStockThreshold: threshold,
+      wholesalePrice: wholesaleOn ? toInt(wholesale) : null,
+      wholesaleMinQty: wholesaleOn ? wholesaleQty : null,
+      localPhotoUri: photo,
+    };
     try {
       if (product) {
         updateProduct(product.id, input);
@@ -55,7 +68,15 @@ function ProductForm({ product }: { product: Product | null }) {
     } catch (e) {
       haptic.error();
       const code = (e as Error).message;
-      setError(t(code === "name_required" ? "product.name_required" : "product.price_required"));
+      setError(
+        t(
+          code === "name_required"
+            ? "product.name_required"
+            : code.startsWith("wholesale_")
+              ? `product.${code}`
+              : "product.price_required",
+        ),
+      );
     }
   };
 
@@ -120,6 +141,20 @@ function ProductForm({ product }: { product: Product | null }) {
         )
       ) : null}
 
+      <WholesaleCard
+        on={wholesaleOn}
+        onToggle={(on) => {
+          setWholesaleOn(on);
+          setError(null);
+        }}
+        price={wholesale}
+        onPrice={setWholesale}
+        minQty={wholesaleQty}
+        onMinQty={setWholesaleQty}
+        buyPrice={toInt(buy)}
+        sellPrice={toInt(sell)}
+      />
+
       <Card>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t(product ? "product.restock" : "product.qty")}</AppText>
         {product ? <AppText variant="bodySm" color="textSecondary">{t("product.current_qty", { count: product.stockQty + qty })}</AppText> : null}
@@ -146,6 +181,76 @@ function ProductForm({ product }: { product: Product | null }) {
       <ErrorText>{error}</ErrorText>
       {product ? <Button variant="ghost" size="md" icon={Trash2} label={t("product.delete")} onPress={remove} /> : null}
     </Screen>
+  );
+}
+
+/** Prix de gros (facultatif) : prix, quantité minimum, marge en gros. */
+function WholesaleCard(props: {
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  price: string;
+  onPrice: (v: string) => void;
+  minQty: number;
+  onMinQty: (v: number) => void;
+  buyPrice: number;
+  sellPrice: number;
+}) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const price = toInt(props.price);
+  const margin = unitMargin(props.buyPrice, price);
+  const problem = props.on && price > 0 && props.sellPrice > 0 ? wholesaleError(props.sellPrice, price, props.minQty) : null;
+  return (
+    <Card testID="product-wholesale">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={[styles.wholesaleIcon, { backgroundColor: theme.colors.primarySoft }]}>
+          <Users size={20} color={theme.colors.primary} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("product.wholesale_title")}</AppText>
+          <AppText variant="bodySm" color="textSecondary">{t("product.wholesale_hint")}</AppText>
+        </View>
+        {props.on ? (
+          <Pressable
+            testID="product-wholesale-remove"
+            accessibilityRole="button"
+            accessibilityLabel={t("product.wholesale_remove")}
+            onPress={() => props.onToggle(false)}
+            hitSlop={8}
+            style={[styles.wholesaleIcon, { backgroundColor: theme.colors.surfaceMuted }]}
+          >
+            <X size={18} color={theme.colors.textSecondary} />
+          </Pressable>
+        ) : null}
+      </View>
+      {props.on ? (
+        <>
+          <TextField
+            testID="product-wholesale-price"
+            label={t("product.wholesale_price_label")}
+            value={props.price}
+            onChangeText={(v) => props.onPrice(v.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            placeholder="2 300"
+          />
+          <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", marginTop: 4 }}>{t("product.wholesale_from")}</AppText>
+          <View testID="product-wholesale-qty">
+            <QuantityStepper value={props.minQty} onChange={(v) => props.onMinQty(Math.max(v, WHOLESALE_MIN_QTY))} label={t("product.wholesale_from")} />
+          </View>
+          {problem ? (
+            <Notice tone="accentSoft" color="accentText">{t(`product.${problem}`)}</Notice>
+          ) : price > 0 ? (
+            <Notice>
+              {margin >= 0
+                ? t("product.wholesale_summary", { price: formatAmount(price), count: props.minQty, amount: formatAmount(margin) })
+                : t("product.wholesale_summary_loss", { price: formatAmount(price), count: props.minQty, amount: formatAmount(-margin) })}
+            </Notice>
+          ) : null}
+        </>
+      ) : (
+        <Button testID="product-wholesale-add" variant="secondary" size="md" icon={Plus} label={t("product.wholesale_add")} onPress={() => props.onToggle(true)} />
+      )}
+    </Card>
   );
 }
 
@@ -198,6 +303,7 @@ function PhotoButton({ icon: Icon, label, onPress }: { icon: typeof Camera; labe
 }
 
 const styles = StyleSheet.create({
+  wholesaleIcon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   photo: { height: 220, borderRadius: 28, overflow: "hidden", alignItems: "center", justifyContent: "center" },
   photoIcon: { width: 84, height: 84, borderRadius: 42, alignItems: "center", justifyContent: "center" },
   photoActions: { position: "absolute", bottom: 12, right: 12, left: 12, flexDirection: "row", justifyContent: "flex-end", gap: 8 },

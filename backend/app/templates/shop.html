@@ -37,6 +37,7 @@ h2{font-size:18px;margin:24px 0 4px}footer{color:#5E6660;font-size:13px;text-ali
     <div>
       <div class="name">{{ p.name }}</div>
       <div class="price">{{ fcfa(p.price) }}</div>
+      {% if p.wholesale_price is not none %}<div class="ok">Gros : {{ fcfa(p.wholesale_price) }} dès {{ p.wholesale_min_qty }}</div>{% endif %}
       {% if p.available %}<div class="ok">Disponible</div>{% else %}<div class="out">Rupture de stock</div>{% endif %}
     </div>
     {% if shop.phone and p.available %}<a class="btn soft" href="{{ product_link(p) }}" rel="nofollow">Commander</a>{% endif %}

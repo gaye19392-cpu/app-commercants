@@ -262,7 +262,14 @@
     "credit_hint": "Njaay ci bor dina ñëw ak téereb bor yi.",
     "speech": "Njaay bu bees. Bindal xaalis bi, tànnal Xaalis ci loxo, Wave, Orange Money walla Bor, te denc ko.",
     "cart_one": "{{count}} produit · {{total}}",
-    "cart_other": "{{count}} produit · {{total}}"
+    "cart_other": "{{count}} produit · {{total}}",
+    "wholesale_toggle": "Jaay ci gros (bana-bana)",
+    "wholesale_off": "Njëgu gros day dox su limu bi matee.",
+    "wholesale_on": "Njëgu gros ci lépp li nekk ci pañe bi.",
+    "wholesale_badge": "Njëgu gros",
+    "wholesale_hint": "Gros : {{price}} ci {{qty}}",
+    "wholesale_missing_one": "Des na {{count}} ngir njëgu gros",
+    "wholesale_missing_other": "Des na {{count}} ngir njëgu gros"
   },
   "expense": {
     "title": "Dépense bu bees",
@@ -431,7 +438,8 @@
     "view_grid": "Wone ci grille",
     "view_list": "Wone ci liste",
     "no_result": "Gisuñu benn produit.",
-    "sell_price": "Njëgu jaay"
+    "sell_price": "Njëgu jaay",
+    "wholesale": "Gros : {{price}} ci {{qty}}"
   },
   "product": {
     "new_title": "Produit bu bees",
@@ -458,7 +466,21 @@
     "delete_confirm": "Far produit bii ? Njaay yi weesu dinañu des.",
     "name_required": "Joxal produit bi ab tur.",
     "price_required": "Joxal njëgu jaay bi.",
-    "speech": "Produit bu bees. Joxal tur bi, njëgu jënd bi, njëgu jaay bi ak lim bi."
+    "speech": "Produit bu bees. Joxal tur bi, njëgu jënd bi, njëgu jaay bi ak lim bi.",
+    "wholesale_title": "Njëgu gros (bu la neexee)",
+    "wholesale_hint": "Njëg gu yomb ngir ñiy jënd lu bari.",
+    "wholesale_add": "Yokk njëgu gros",
+    "wholesale_remove": "Far njëgu gros",
+    "wholesale_price_label": "Njëgu gros ci bu nekk (F)",
+    "wholesale_from": "Ci ñaata lu ko dale ?",
+    "wholesale_summary_one": "{{price}} bu nekk bu ñu jëndee {{count}} : dinga am {{amount}} ci bu nekk.",
+    "wholesale_summary_other": "{{price}} bu nekk bu ñu jëndee {{count}} : dinga am {{amount}} ci bu nekk.",
+    "wholesale_summary_loss_one": "Moytul : ci {{price}} bu ñu jëndee {{count}}, dinga ñàkk {{amount}} ci bu nekk.",
+    "wholesale_summary_loss_other": "Moytul : ci {{price}} bu ñu jëndee {{count}}, dinga ñàkk {{amount}} ci bu nekk.",
+    "wholesale_price": "Joxal njëgu gros bi.",
+    "wholesale_incomplete": "Matal njëgu gros bi.",
+    "wholesale_min_qty": "Njëgu gros dafa wara tàmbali ci 2 lu ko gën.",
+    "wholesale_not_lower": "Njëgu gros dafa wara yomb njëgu jaay bi."
   },
   "receipt": {
     "title": "Kayitu njaay",
@@ -1195,7 +1217,10 @@
     "done_text": "{{created}} yokku nañu, {{updated}} yeesal nañu.",
     "see_stock": "Seet sama stock",
     "template_title": "Sama produit yi · Mon Commerce",
-    "template_hint": "Benn rëdd ci produit bu nekk. Tur bi ak njëgu jaay bi rekk ñoo war."
+    "template_hint": "Benn rëdd ci produit bu nekk. Tur bi ak njëgu jaay bi rekk ñoo war.",
+    "col_wholesalePrice": "Njëgu gros",
+    "col_wholesaleMinQty": "Gros ci ñaata",
+    "reason_bad_wholesale": "Njëgu gros baaxul : njëg ak lim (2 walla lu ko ëpp) lañu soxla, te mu yomb njëgu jaay bi"
   },
   "stock_moves": {
     "actions_inventory": "Lim stock",

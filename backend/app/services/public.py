@@ -34,6 +34,8 @@ class PublicProduct:
     name: str
     price: int
     available: bool
+    wholesale_price: int | None = None
+    wholesale_min_qty: int | None = None
 
 
 @dataclass
@@ -67,7 +69,12 @@ async def get_public_shop(session: AsyncSession, slug: str) -> PublicShop:
         activity_label=ACTIVITY_LABELS.get(shop.activity_type, "Commerce"),
         place=", ".join(p for p in (shop.zone, shop.city) if p) or None,
         phone=shop.phone,
-        products=[PublicProduct(p.name, p.sell_price, p.stock_qty > 0) for p in rows],
+        products=[
+            PublicProduct(
+                p.name, p.sell_price, p.stock_qty > 0, p.wholesale_price, p.wholesale_min_qty
+            )
+            for p in rows
+        ],
     )
 
 

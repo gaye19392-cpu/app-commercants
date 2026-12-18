@@ -87,6 +87,9 @@ export const products = sqliteTable(
     stockQty: integer("stock_qty").notNull().default(0),
     lowStockThreshold: integer("low_stock_threshold").notNull().default(0),
     unit: text("unit"),
+    /** Prix unitaire appliqué dès wholesaleMinQty unités dans une vente (les deux ou aucun). */
+    wholesalePrice: integer("wholesale_price"),
+    wholesaleMinQty: integer("wholesale_min_qty"),
     photoUrl: text("photo_url"),
     /** Photo prise hors ligne, pas encore envoyée au Storage. */
     localPhotoUri: text("local_photo_uri"),
