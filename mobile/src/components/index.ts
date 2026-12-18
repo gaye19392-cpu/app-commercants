@@ -16,7 +16,7 @@ export { ErrorText } from "./ErrorText";
 export { PinPad } from "./PinPad";
 export { ComingSoon } from "./ComingSoon";
 export { OptionSheet } from "./OptionSheet";
-export { AmountCard, CategoryGrid, ChipGroup, PaymentPicker, ProductTile, SplitLink, QuantityStepper, UndoBanner, WeekBars } from "./Sales";
+export { AmountCard, CategoryGrid, ChipGroup, PaymentPicker, ProductTile, SplitLink, QuantityStepper, TopProducts, UndoBanner, WeekBars } from "./Sales";
 export { Avatar, DebtRow, initials, ProgressBar, StatusBadge } from "./Debts";
 export { CustomerPicker } from "./CustomerPicker";
 export { ScoreRing } from "./ScoreRing";

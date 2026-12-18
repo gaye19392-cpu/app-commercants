@@ -104,14 +104,22 @@ describe("composants des ventes", () => {
     jest.useRealTimers();
   });
 
-  it("WeekBars : le graphique est lisible par un lecteur d'écran", async () => {
+  it("WeekBars : chaque jour est lisible par un lecteur d'écran et se détaille au toucher", async () => {
     await wrap(
       <WeekBars
         salesLabel="Ventes"
         expensesLabel="Dépenses"
-        data={[{ date: "2026-11-28", initial: "S", sales: 42000, expenses: 23500 }]}
+        dayLabel={(d) => (d === "2026-11-28" ? "28 nov." : "29 nov.")}
+        data={[
+          { date: "2026-11-28", initial: "S", sales: 42000, expenses: 23500 },
+          { date: "2026-11-29", initial: "D", sales: 0, expenses: 0 },
+        ]}
       />,
     );
-    expect(screen.getByLabelText(/Ventes \/ Dépenses : S 42.000.F/)).toBeTruthy();
+    expect(screen.getByLabelText(/28 nov\. : Ventes 42.000.F, Dépenses 23.500.F/)).toBeTruthy();
+    // Par défaut, le détail montre le dernier jour (aujourd'hui).
+    expect(screen.getByText("29 nov.")).toBeTruthy();
+    await fireEvent.press(screen.getByTestId("week-day-0"));
+    expect(screen.getByText("28 nov.")).toBeTruthy();
   });
 });

@@ -337,46 +337,131 @@ export function CategoryGrid<T extends string>({ value, options, onChange }: {
   );
 }
 
-/** Graphique « Les 7 derniers jours » : barres vertes (ventes) et orange (dépenses). */
-export function WeekBars({ data, salesLabel, expensesLabel }: {
+/**
+ * Graphique « Les 7 derniers jours » : barres vertes (ventes) et noires (dépenses) sur un rail
+ * gris, qui montent à l'ouverture. Toucher un jour affiche ses montants (aujourd'hui par défaut).
+ */
+export function WeekBars({ data, salesLabel, expensesLabel, dayLabel }: {
   data: { date: string; initial: string; sales: number; expenses: number }[];
   salesLabel: string;
   expensesLabel: string;
+  /** Nom du jour touché (« 18 déc. »). */
+  dayLabel: (isoDate: string) => string;
 }) {
   const theme = useTheme();
   const max = Math.max(1, ...data.flatMap((d) => [d.sales, d.expenses]));
-  const HEIGHT = 110;
+  const HEIGHT = 120;
+  const [selected, setSelected] = useState(data.length - 1);
+  const [grow] = useState(() => new Animated.Value(0));
+  useEffect(() => {
+    Animated.timing(grow, { toValue: 1, duration: 600, delay: 120, useNativeDriver: true }).start();
+  }, [grow]);
   const legend = (color: keyof Colors, label: string) => (
     <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
       <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: theme.colors[color] }} />
       <AppText variant="caption" color={color === "accent" ? "accentText" : "primary"}>{label}</AppText>
     </View>
   );
-  const summary = data.map((d) => `${d.initial} ${formatAmount(d.sales)} / ${formatAmount(d.expenses)}`).join(", ");
+  const day = data[selected];
+  const bar = (value: number, color: keyof Colors) => (
+    <Animated.View
+      style={{
+        width: 12,
+        borderRadius: 4,
+        backgroundColor: theme.colors[color],
+        height: Math.max(3, (value / max) * HEIGHT),
+        opacity: value > 0 ? 1 : 0.25,
+        transformOrigin: "bottom",
+        transform: [{ scaleY: grow }],
+      }}
+    />
+  );
   return (
-    <View accessible accessibilityLabel={`${salesLabel} / ${expensesLabel} : ${summary}`} style={{ gap: 8 }}>
+    <View style={{ gap: 10 }}>
       <View style={{ flexDirection: "row", gap: 12 }}>
         {legend("primary", salesLabel)}
         {legend("accent", expensesLabel)}
       </View>
-      <View style={{ flexDirection: "row", alignItems: "flex-end", height: HEIGHT, gap: 6 }}>
-        {data.map((d) => (
-          <View key={d.date} style={{ flex: 1, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 2 }}>
-            <View style={{ width: 9, borderRadius: 3, backgroundColor: theme.colors.primary, height: Math.max(2, (d.sales / max) * HEIGHT) }} />
-            <View style={{ width: 9, borderRadius: 3, backgroundColor: theme.colors.accent, height: Math.max(2, (d.expenses / max) * HEIGHT) }} />
+      {day ? (
+        <View testID="week-day-detail" style={[styles.dayDetail, { backgroundColor: theme.colors.surfaceMuted }]}>
+          <AppText variant="bodyMd" style={{ fontFamily: "Inter_700Bold" }}>{dayLabel(day.date)}</AppText>
+          <View style={{ alignItems: "flex-end" }}>
+            <AppText variant="bodySm" color="primary" style={{ fontFamily: "Inter_600SemiBold" }}>{`${salesLabel} ${formatAmount(day.sales)}`}</AppText>
+            <AppText variant="bodySm" color="accentText">{`${expensesLabel} ${formatAmount(day.expenses)}`}</AppText>
           </View>
-        ))}
-      </View>
+        </View>
+      ) : null}
       <View style={{ flexDirection: "row", gap: 6 }}>
-        {data.map((d) => (
-          <AppText key={d.date} variant="caption" color="textSecondary" align="center" style={{ flex: 1 }}>{d.initial}</AppText>
-        ))}
+        {data.map((d, i) => {
+          const active = i === selected;
+          return (
+            <Tap
+              key={d.date}
+              testID={`week-day-${i}`}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${dayLabel(d.date)} : ${salesLabel} ${formatAmount(d.sales)}, ${expensesLabel} ${formatAmount(d.expenses)}`}
+              onPress={() => {
+                haptic.tap();
+                setSelected(i);
+              }}
+              scaleTo={0.94}
+              style={{ flex: 1, alignItems: "center", gap: 6 }}
+            >
+              <View
+                style={[styles.dayRail, {
+                  height: HEIGHT + 12,
+                  backgroundColor: active ? theme.colors.primarySoft : theme.colors.surfaceMuted,
+                }]}
+              >
+                {bar(d.sales, "primary")}
+                {bar(d.expenses, "accent")}
+              </View>
+              <AppText
+                variant="caption"
+                color={active ? "primary" : "textSecondary"}
+                style={{ fontFamily: active ? "Inter_700Bold" : "Inter_500Medium" }}
+              >
+                {d.initial}
+              </AppText>
+            </Tap>
+          );
+        })}
       </View>
     </View>
   );
 }
 
+/** « Ce qui se vend le mieux » : rang, nom, quantité et une barre proportionnelle. */
+export function TopProducts({ items, soldLabel }: { items: { label: string; qty: number }[]; soldLabel: (qty: number) => string }) {
+  const theme = useTheme();
+  const top = Math.max(1, ...items.map((i) => i.qty));
+  return (
+    <View style={{ gap: 12 }}>
+      {items.map((it, i) => (
+        <View key={it.label} style={{ flexDirection: "row", alignItems: "center", gap: 12 }} testID={`best-${i}`}>
+          <View style={[styles.rank, { backgroundColor: i === 0 ? theme.colors.primary : theme.colors.surfaceMuted }]}>
+            <AppText variant="caption" color={i === 0 ? "onPrimary" : "text"} style={{ fontFamily: "Inter_700Bold" }}>{i + 1}</AppText>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+              <AppText variant="bodyMd" numberOfLines={1} style={{ flexShrink: 1, fontFamily: i === 0 ? "Inter_600SemiBold" : "Inter_400Regular" }}>{it.label}</AppText>
+              <AppText variant="bodySm" color="textSecondary">{soldLabel(it.qty)}</AppText>
+            </View>
+            <View style={{ height: 6, borderRadius: 3, backgroundColor: theme.colors.surfaceMuted, overflow: "hidden" }}>
+              <View style={{ width: `${Math.max(6, (it.qty / top) * 100)}%`, height: 6, borderRadius: 3, backgroundColor: i === 0 ? theme.colors.primary : theme.colors.textSecondary }} />
+            </View>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dayDetail: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 10, paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12 },
+  dayRail: { alignSelf: "stretch", borderRadius: 10, flexDirection: "row", alignItems: "flex-end", justifyContent: "center", gap: 3, paddingBottom: 6 },
+  rank: { width: 26, height: 26, borderRadius: 13, alignItems: "center", justifyContent: "center" },
   wholesaleBadge: { alignSelf: "flex-start", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 },
   chips: { flexDirection: "row", gap: 6 },
   payRow: { flexDirection: "row", gap: 8 },

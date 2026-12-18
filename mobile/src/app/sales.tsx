@@ -3,11 +3,11 @@ import { FileText, Plus, TrendingDown, TrendingUp, Vault, Volume2 } from "lucide
 import { useState } from "react";
 import { View } from "react-native";
 
-import { AppText, Button, Card, Screen, Segmented, useCountUp, WeekBars } from "@/components";
+import { AppText, Button, Card, Screen, Segmented, TopProducts, useCountUp, WeekBars } from "@/components";
 import { useLast7Days, useSummary, useTopProducts } from "@/data/reports";
 import type { Period } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
-import { formatAmount } from "@/lib/format";
+import { formatAmount, formatDay } from "@/lib/format";
 import { voice } from "@/lib/voice";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
@@ -47,38 +47,34 @@ export default function StatsScreen() {
         onChange={setPeriod}
         options={(["day", "week", "month"] as const).map((p) => ({ value: p, label: t(`stats.${p}`) }))}
       />
-      <Card tone={positive ? "primarySoft" : "accentSoft"} testID="stats-profit">
+      {/* Bénéfice : carte vert plein (comme l'accueil), rouge pâle si la période est en perte. */}
+      <Card tone={positive ? "primary" : "dangerSoft"} testID="stats-profit">
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-          <Trend size={18} color={positive ? theme.colors.primary : theme.colors.accentText} />
-          <AppText variant="bodyLg" color={positive ? "primary" : "accentText"} style={{ fontFamily: "Inter_600SemiBold" }}>
+          <Trend size={18} color={positive ? theme.colors.onPrimary : theme.colors.danger} />
+          <AppText variant="bodyLg" color={positive ? "onPrimary" : "danger"} style={{ fontFamily: "Inter_600SemiBold" }}>
             {title.primary}
           </AppText>
         </View>
-        {title.secondary ? <AppText variant="bodySm" color="textSecondary">{title.secondary}</AppText> : null}
-        <AppText variant="amountXl" color={positive ? "primary" : "accentText"} testID="stats-profit-amount">
+        {title.secondary ? <AppText variant="bodySm" color={positive ? "onPrimary" : "textSecondary"} style={{ opacity: 0.85 }}>{title.secondary}</AppText> : null}
+        <AppText variant="amountXl" color={positive ? "onPrimary" : "danger"} testID="stats-profit-amount">
           {formatAmount(shownProfit)}
         </AppText>
-        <AppText variant="bodySm" color="textSecondary">
+        <AppText variant="bodySm" color={positive ? "onPrimary" : "textSecondary"} style={{ opacity: 0.85 }}>
           {t(`stats.period_${period}`, { sales: formatAmount(summary.sales) })}
         </AppText>
       </Card>
 
       <Card>
         <AppText variant="bodyLg" style={{ fontFamily: "Inter_600SemiBold", marginBottom: 8 }}>{t("stats.last7")}</AppText>
-        <WeekBars data={week} salesLabel={t("stats.sales")} expensesLabel={t("stats.expenses")} />
+        <WeekBars data={week} salesLabel={t("stats.sales")} expensesLabel={t("stats.expenses")} dayLabel={formatDay} />
       </Card>
 
       <Card>
-        <AppText variant="bodyLg" style={{ fontFamily: "Inter_600SemiBold", marginBottom: 4 }}>{t("stats.best")}</AppText>
+        <AppText variant="bodyLg" style={{ fontFamily: "Inter_600SemiBold", marginBottom: 12 }}>{t("stats.best")}</AppText>
         {best.length === 0 ? (
           <AppText variant="bodySm" color="textSecondary">{t("stats.no_best")}</AppText>
         ) : (
-          best.map((b) => (
-            <View key={b.label} style={{ flexDirection: "row", justifyContent: "space-between", paddingVertical: 6 }}>
-              <AppText variant="bodyMd">{b.label}</AppText>
-              <AppText variant="bodySm" color="textSecondary">{t("stats.sold", { count: b.qty })}</AppText>
-            </View>
-          ))
+          <TopProducts items={best} soldLabel={(count) => t("stats.sold", { count })} />
         )}
       </Card>
 
