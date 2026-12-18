@@ -17,6 +17,8 @@ export default function TabsLayout() {
         tabBar={(props) => <TabBar {...props} />}
         screenOptions={{
           headerShown: false,
+          // L'écran glisse légèrement vers la gauche ou la droite en changeant d'onglet.
+          animation: "shift",
           sceneStyle: { backgroundColor: theme.colors.background },
         }}
       >

@@ -1,8 +1,8 @@
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { router } from "expo-router";
 import { ClipboardList, Home, MoreHorizontal, Package, Plus, type LucideIcon } from "lucide-react-native";
-import { useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { useEffect, useState } from "react";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
@@ -73,35 +73,20 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
   const dark = theme.scheme === "dark";
 
   const tab = (route: (typeof state.routes)[number]) => {
-    const index = state.routes.indexOf(route);
-    const focused = state.index === index;
-    const Icon = ICONS[route.name] ?? Home;
-    const label = t(LABELS[route.name] ?? route.name);
-    const color = focused ? theme.colors.primary : theme.colors.textSecondary;
+    const focused = state.index === state.routes.indexOf(route);
     return (
-      <Pressable
+      <TabItem
         key={route.key}
-        testID={`tab-${route.name}`}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: focused }}
-        accessibilityLabel={label}
+        name={route.name}
+        label={t(LABELS[route.name] ?? route.name)}
+        focused={focused}
         onPress={() => {
           if (!focused) {
             haptic.tap();
             navigateToTab(route.key);
           }
         }}
-        style={({ pressed }) => [styles.tab, { opacity: pressed ? 0.6 : 1 }]}
-      >
-        <Icon size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
-        <AppText
-          variant="caption"
-          numberOfLines={1}
-          style={{ color, fontSize: 11.5, lineHeight: 15, fontFamily: focused ? "Inter_700Bold" : "Inter_500Medium" }}
-        >
-          {label}
-        </AppText>
-      </Pressable>
+      />
     );
   };
 
@@ -128,35 +113,105 @@ export function TabBar({ state, navigateToTab }: BottomTabBarProps) {
       </View>
       {/* Le bouton est posé sur le conteneur (qui l'englobe en entier), pas sur la barre :
           sur téléphone, un bouton qui dépasse de son parent ne reçoit pas les touches. */}
-      <Pressable
-        testID="tab-new-sale"
-        accessibilityRole="button"
-        accessibilityLabel={t("home.new_sale")}
-        hitSlop={6}
+      <NewSaleButton
+        label={t("home.new_sale")}
         onPress={() => {
           haptic.tap();
           router.push("/sale/new");
         }}
-        style={({ pressed }) => [
-          styles.fab,
-          {
-            backgroundColor: pressed ? theme.colors.primaryPressed : theme.colors.primary,
-            transform: [{ scale: pressed ? 0.94 : 1 }],
-            boxShadow: dark ? undefined : "0px 8px 18px rgba(27, 127, 76, 0.35)",
-          },
-        ]}
-      >
-        <Plus size={28} color={theme.colors.onPrimary} strokeWidth={2.6} />
-      </Pressable>
+      />
     </View>
   );
 }
 
+/** Ressort court et doux, partagé par les animations de la barre. */
+const SPRING = { useNativeDriver: true, speed: 18, bounciness: 9 } as const;
+
+/**
+ * Un onglet : il s'enfonce sous le doigt puis rebondit ; actif, son icône monte et grossit
+ * légèrement, passe au vert, et un petit point vert apparaît dessous.
+ */
+function TabItem({ name, label, focused, onPress }: { name: string; label: string; focused: boolean; onPress: () => void }) {
+  const theme = useTheme();
+  const active = useState(() => new Animated.Value(focused ? 1 : 0))[0];
+  const press = useState(() => new Animated.Value(1))[0];
+  useEffect(() => {
+    Animated.spring(active, { toValue: focused ? 1 : 0, ...SPRING }).start();
+  }, [focused, active]);
+  const Icon = ICONS[name] ?? Home;
+  const color = focused ? theme.colors.primary : theme.colors.textSecondary;
+  const lift = active.interpolate({ inputRange: [0, 1], outputRange: [0, -3] });
+  const grow = active.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] });
+  return (
+    <Pressable
+      testID={`tab-${name}`}
+      accessibilityRole="tab"
+      accessibilityState={{ selected: focused }}
+      accessibilityLabel={label}
+      onPress={onPress}
+      onPressIn={() => Animated.spring(press, { toValue: 0.86, ...SPRING }).start()}
+      onPressOut={() => Animated.spring(press, { toValue: 1, ...SPRING }).start()}
+      style={styles.tab}
+    >
+      <Animated.View style={{ alignItems: "center", gap: 3, transform: [{ scale: press }] }}>
+        <Animated.View style={{ transform: [{ translateY: lift }, { scale: grow }] }}>
+          <Icon size={23} color={color} strokeWidth={focused ? 2.4 : 2} />
+        </Animated.View>
+        <AppText
+          variant="caption"
+          numberOfLines={1}
+          style={{ color, fontSize: 11.5, lineHeight: 15, fontFamily: focused ? "Inter_700Bold" : "Inter_500Medium" }}
+        >
+          {label}
+        </AppText>
+        <Animated.View
+          style={[styles.dot, { backgroundColor: theme.colors.primary, opacity: active, transform: [{ scale: active }] }]}
+        />
+      </Animated.View>
+    </Pressable>
+  );
+}
+
+/** Bouton rond « Nouvelle vente » : il s'enfonce et son « + » tourne d'un quart de tour. */
+function NewSaleButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  const dark = theme.scheme === "dark";
+  const press = useState(() => new Animated.Value(0))[0];
+  const to = (v: number) => Animated.spring(press, { toValue: v, ...SPRING }).start();
+  const scale = press.interpolate({ inputRange: [0, 1], outputRange: [1, 0.88] });
+  const rotate = press.interpolate({ inputRange: [0, 1], outputRange: ["0deg", "90deg"] });
+  return (
+    <Animated.View
+      style={[
+        styles.fab,
+        { backgroundColor: theme.colors.primary, transform: [{ scale }], boxShadow: dark ? undefined : "0px 8px 18px rgba(27, 127, 76, 0.35)" },
+      ]}
+    >
+      <Pressable
+        testID="tab-new-sale"
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        hitSlop={6}
+        onPress={onPress}
+        onPressIn={() => to(1)}
+        onPressOut={() => to(0)}
+        style={styles.fabInner}
+      >
+        <Animated.View style={{ transform: [{ rotate }] }}>
+          <Plus size={28} color={theme.colors.onPrimary} strokeWidth={2.6} />
+        </Animated.View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
 const styles = StyleSheet.create({
+  dot: { width: 5, height: 5, borderRadius: 3, marginTop: 1 },
+  fabInner: { flex: 1, alignSelf: "stretch", borderRadius: FAB / 2, alignItems: "center", justifyContent: "center" },
   wrap: { paddingHorizontal: 16, paddingTop: WRAP_TOP },
   bar: { height: BAR_H, borderRadius: RADIUS },
   row: { flex: 1, flexDirection: "row", alignItems: "center", paddingHorizontal: 6 },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingTop: 4, minHeight: 52 },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", paddingTop: 6, minHeight: 52 },
   fab: {
     position: "absolute",
     top: WRAP_TOP + FAB_Y - FAB / 2,
