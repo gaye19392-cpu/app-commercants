@@ -21,7 +21,6 @@ export default function TabsLayout() {
         }}
       >
         <Tabs.Screen name="index" />
-        <Tabs.Screen name="sales" />
         <Tabs.Screen name="debts" />
         <Tabs.Screen name="stock" />
         <Tabs.Screen name="more" />

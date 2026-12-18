@@ -37,6 +37,7 @@ export default function StatsScreen() {
   return (
     <Screen
       title={t("stats.title")}
+      back
       speech={speech}
       footer={<Button testID="stats-new-sale" icon={Plus} label={t("home.new_sale")} onPress={() => router.push("/sale/new")} />}
     >

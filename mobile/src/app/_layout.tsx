@@ -55,6 +55,7 @@ function Navigator() {
         </Stack.Protected>
         <Stack.Protected guard={inApp && !locked}>
           <Stack.Screen name="(tabs)" />
+          <Stack.Screen name="sales" />
           <Stack.Screen name="sale/new" />
           <Stack.Screen name="sale/split" />
           <Stack.Screen name="cash-closing/index" />
