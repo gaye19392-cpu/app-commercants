@@ -51,10 +51,17 @@
     "brand": "Mon Commerce",
     "preview_sales": "Ventes du jour",
     "preview_debt": "Dette encaissée",
-    "preview_saved": "Tout est sauvegardé",
-    "benefit_offline": "Marche même sans internet",
-    "benefit_voice": "En français ou en wolof, avec la voix",
-    "benefit_private": "Vos chiffres restent privés"
+    "tagline": "Achetez • Vendez • Échangez",
+    "hero_before": "Gérez votre",
+    "hero_word": "commerce",
+    "hero_after": "simplement",
+    "benefit_sales": "Suivez vos ventes",
+    "benefit_stock": "Gérez votre stock",
+    "benefit_secure": "Sécurisez vos transactions",
+    "connect_title": "Connectez-vous",
+    "connect_subtitle": "pour profiter de toutes les fonctionnalités",
+    "or": "Ou",
+    "security": "Votre sécurité, notre priorité"
   },
   "phone": {
     "title": "Votre numéro",

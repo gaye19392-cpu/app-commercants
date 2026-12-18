@@ -51,10 +51,17 @@
     "brand": "Mon Commerce",
     "preview_sales": "Njaay yu tey",
     "preview_debt": "Bor bu ñu fey",
-    "preview_saved": "Lépp denc nañu ko",
-    "benefit_offline": "Dafay dox te amul internet",
-    "benefit_voice": "Ci farañse walla ci wolof, ak sa baat",
-    "benefit_private": "Say mbir dañuy des ci sutura"
+    "tagline": "Jënd • Jaay • Weccante",
+    "hero_before": "Toppatoo sa",
+    "hero_word": "njaay",
+    "hero_after": "ci lu yomb",
+    "benefit_sales": "Topp sa njaay",
+    "benefit_stock": "Saytu sa stock",
+    "benefit_secure": "Aar sa xaalis",
+    "connect_title": "Duggal",
+    "connect_subtitle": "ngir jariñoo lépp lu application bi am",
+    "or": "Walla",
+    "security": "Sa kaaraange moo jiitu ci nun"
   },
   "phone": {
     "title": "Sa nimero",

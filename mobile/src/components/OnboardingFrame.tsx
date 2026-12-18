@@ -49,7 +49,8 @@ export function OnboardingFrame({ step, title, speech, back, action, footer, chi
   return (
     <View style={[styles.flex, { backgroundColor: theme.colors.background }]} testID={testID}>
       <View style={[styles.hero, { paddingTop: insets.top + 8 }]}>
-        <Svg style={StyleSheet.absoluteFill} preserveAspectRatio="none" viewBox="0 0 100 100">
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+<Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 100 100">
           <Defs>
             <LinearGradient id="onb" x1="0" y1="0" x2="1" y2="1">
               <Stop offset="0" stopColor="#1E9A5C" />
@@ -60,6 +61,7 @@ export function OnboardingFrame({ step, title, speech, back, action, footer, chi
           <Rect width="100" height="100" fill="url(#onb)" />
           <Circle cx="98" cy="0" r="30" fill="rgba(255,255,255,0.07)" />
         </Svg>
+</View>
 
         <View style={styles.topRow}>
           {back && router.canGoBack() ? (

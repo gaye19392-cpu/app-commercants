@@ -1,4 +1,4 @@
-import { Phone } from "lucide-react-native";
+import { ChevronRight, Phone } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
@@ -29,11 +29,14 @@ export function SocialLoginButton({
   label,
   onPress,
   loading,
+  chevron = false,
 }: {
   provider: Provider;
   label: string;
   onPress: () => void;
   loading?: boolean;
+  /** Petite flèche à droite (page de connexion). */
+  chevron?: boolean;
 }) {
   const theme = useTheme();
   const look = {
@@ -69,6 +72,11 @@ export function SocialLoginButton({
       <AppText variant="bodyMd" style={{ color: look.fg, fontFamily: "Inter_600SemiBold" }}>
         {label}
       </AppText>
+      {chevron ? (
+        <View style={styles.chevron}>
+          <ChevronRight size={20} color={look.fg} />
+        </View>
+      ) : null}
     </Tap>
   );
 }
@@ -76,4 +84,5 @@ export function SocialLoginButton({
 const styles = StyleSheet.create({
   button: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, borderWidth: 1 },
   icon: { width: 22, alignItems: "center" },
+  chevron: { position: "absolute", right: 18 },
 });

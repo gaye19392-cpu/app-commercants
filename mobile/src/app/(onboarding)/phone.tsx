@@ -3,6 +3,7 @@ import { useState } from "react";
 import { View } from "react-native";
 
 import { AppText, Button, ErrorText, NumPad, OnboardingFrame } from "@/components";
+import { SenegalFlag } from "@/components/Brand";
 import { authErrorKey } from "@/auth/errors";
 import { sendPhoneCode } from "@/auth/providers";
 import { useTranslation } from "@/i18n";
@@ -77,16 +78,5 @@ export default function PhoneScreen() {
         }}
       />
     </OnboardingFrame>
-  );
-}
-
-function SenegalFlag() {
-  const stripe = { flex: 1, height: 16 } as const;
-  return (
-    <View style={{ flexDirection: "row", width: 24, borderRadius: 2, overflow: "hidden" }} accessibilityLabel="Sénégal">
-      <View style={[stripe, { backgroundColor: "#00853F" }]} />
-      <View style={[stripe, { backgroundColor: "#FDEF42" }]} />
-      <View style={[stripe, { backgroundColor: "#E31B23" }]} />
-    </View>
   );
 }

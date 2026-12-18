@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 100">
+  <defs>
+    <linearGradient id="bag" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E4ECE7"/></linearGradient>
+    <linearGradient id="sw" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#F7B500"/><stop offset="1" stop-color="#FFD84D"/></linearGradient>
+    <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#0E6B3B"/><stop offset="1" stop-color="#22A35F"/></linearGradient>
+  </defs>
+  <path d="M46 37 V29 Q46 15 61 15 Q76 15 76 29 V37" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linecap="round"/>
+  <path d="M32 35 H90 Q96 35 97 41 L103 85 Q104 93 96 93 H26 Q18 93 19 85 L25 41 Q26 35 32 35 Z" fill="url(#bag)"/>
+  <circle cx="46" cy="42" r="3.2" fill="#0E6B3B"/>
+  <circle cx="76" cy="42" r="3.2" fill="#0E6B3B"/>
+  <rect x="54" y="74" width="7.5" height="12" rx="1.5" fill="url(#bars)"/>
+  <rect x="64.5" y="67" width="7.5" height="19" rx="1.5" fill="url(#bars)"/>
+  <rect x="75" y="60" width="7.5" height="26" rx="1.5" fill="url(#bars)"/>
+  <rect x="85.5" y="53" width="7.5" height="33" rx="1.5" fill="url(#bars)"/>
+  <path d="M30 64 C44 52 60 47 80 46 C64 50 50 56 38 66 Z" fill="#1B7F4C"/>
+  <path d="M5 86 C26 60 66 46 117 43 C72 52 38 64 16 90 Z" fill="url(#sw)"/>
+  <path d="M3 54 H21 M1 61 H17 M3 68 H14" stroke="#F7B500" stroke-width="3.6" stroke-linecap="round"/>
+</svg>
