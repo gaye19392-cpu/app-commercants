@@ -368,7 +368,7 @@
     "h_reminder_sms": "Rappel · SMS",
     "new_credit": "Nouvelle vente à crédit",
     "speech": "{{name}} vous doit encore {{remaining}}.",
-    "sms_premium": "Rappel SMS automatique (premium)"
+    "sms_premium": "Rappels SMS auto · Premium"
   },
   "credit": {
     "title": "Vente à crédit",

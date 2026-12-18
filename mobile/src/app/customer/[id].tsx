@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Crown, HandCoins, MessageSquareText, Plus } from "lucide-react-native";
+import { BellRing, ChevronRight, Crown, HandCoins, MessageSquareText, Plus, ShoppingBag, Undo2, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Linking, Pressable, View } from "react-native";
+import { Linking, Pressable, StyleSheet, View } from "react-native";
 
 import { AppText, Avatar, BrandIcon, Button, Card, ListRow, Notice, ProgressBar, Screen } from "@/components";
 import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
@@ -13,10 +13,20 @@ import { formatAmount, formatDay, formatPhone } from "@/lib/format";
 import { isPremium } from "@/domain/subscription";
 import { useSession } from "@/store/session";
 import { useSubscription } from "@/store/subscription";
+import { useTheme, type Colors } from "@/theme";
+
+/** Icône de chaque ligne d'historique : vente à crédit, paiement, paiement annulé, rappel. */
+const HISTORY_LOOK: Record<HistoryItem["kind"], { icon: LucideIcon; bg: keyof Colors; fg: keyof Colors }> = {
+  credit: { icon: ShoppingBag, bg: "surfaceMuted", fg: "text" },
+  payment: { icon: HandCoins, bg: "primarySoft", fg: "primary" },
+  payment_cancelled: { icon: Undo2, bg: "surfaceMuted", fg: "textSecondary" },
+  reminder: { icon: BellRing, bg: "surfaceMuted", fg: "textSecondary" },
+};
 
 /** Écran 15 · Fiche client : reste à payer, paiement, rappels, historique. */
 export default function CustomerScreen() {
   const { t } = useTranslation();
+  const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
   const shop = useSession((s) => s.shop!);
   const card = useCustomerCard(id);
@@ -119,28 +129,43 @@ export default function CustomerScreen() {
       ) : null}
 
       <AppText variant="h2">{t("customer.history")}</AppText>
-      {card.history.map((h) => (
-        <Pressable
-          key={h.id}
-          disabled={!h.saleId}
-          accessibilityRole={h.saleId ? "button" : "text"}
-          onPress={() => h.saleId && router.push({ pathname: "/receipt/[saleId]", params: { saleId: h.saleId } })}
-          style={{ gap: 2 }}
-        >
-          <AppText
-            variant="bodyMd"
-            color={h.kind === "payment" ? "primary" : h.kind === "payment_cancelled" ? "textSecondary" : "text"}
-            style={{ fontFamily: "Inter_600SemiBold" }}
-          >
-            {historyLabel(h)}
-          </AppText>
-          <AppText variant="caption" color="textSecondary">
-            {formatDay(h.at)}
-            {h.kind === "payment" && h.detail ? ` · ${t(`payment.${h.detail}`)}` : ""}
-            {h.saleId ? ` · ${t("receipt.view")} →` : ""}
-          </AppText>
-        </Pressable>
-      ))}
+      <Card style={{ paddingVertical: 4 }}>
+        {card.history.map((h, i) => {
+          const look = HISTORY_LOOK[h.kind];
+          const Icon = look.icon;
+          return (
+            <Pressable
+              key={h.id}
+              disabled={!h.saleId}
+              accessibilityRole={h.saleId ? "button" : "text"}
+              onPress={() => h.saleId && router.push({ pathname: "/receipt/[saleId]", params: { saleId: h.saleId } })}
+              style={({ pressed }) => [
+                styles.historyRow,
+                { borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth, borderTopColor: theme.colors.border, opacity: pressed ? 0.7 : 1 },
+              ]}
+            >
+              <View style={[styles.historyIcon, { backgroundColor: theme.colors[look.bg] }]}>
+                <Icon size={18} color={theme.colors[look.fg]} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <AppText
+                  variant="bodyMd"
+                  color={h.kind === "payment" ? "primary" : h.kind === "payment_cancelled" ? "textSecondary" : "text"}
+                  style={{ fontFamily: "Inter_600SemiBold", textDecorationLine: h.kind === "payment_cancelled" ? "line-through" : "none" }}
+                >
+                  {historyLabel(h)}
+                </AppText>
+                <AppText variant="caption" color="textSecondary">
+                  {formatDay(h.at)}
+                  {h.kind === "payment" && h.detail ? ` · ${t(`payment.${h.detail}`)}` : ""}
+                  {h.saleId ? ` · ${t("receipt.view")}` : ""}
+                </AppText>
+              </View>
+              {h.saleId ? <ChevronRight size={18} color={theme.colors.textSecondary} /> : null}
+            </Pressable>
+          );
+        })}
+      </Card>
       <Button
         variant="ghost"
         size="md"
@@ -151,3 +176,8 @@ export default function CustomerScreen() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  historyRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 12 },
+  historyIcon: { width: 36, height: 36, borderRadius: 18, alignItems: "center", justifyContent: "center" },
+});

@@ -1,9 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Package, PackageMinus } from "lucide-react-native";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, Card, EmptyState, ErrorText, Notice, QuantityStepper, REASON_ICON, Screen, SearchBar, TextField } from "@/components";
+import { AppText, Button, Card, EmptyState, ErrorText, Notice, ProductVisual, QuantityStepper, REASON_ICON, Screen, SearchBar, TextField } from "@/components";
 import { useProduct, useStock, type Product } from "@/data/products";
 import { recordLoss } from "@/data/stockMovements";
 import { LOSS_REASONS, type LossReason } from "@/domain/stockMovements";
@@ -70,11 +70,7 @@ function Thumb({ product, size = 40 }: { product: Product; size?: number }) {
   const theme = useTheme();
   return (
     <View style={[styles.thumb, { width: size, height: size, borderRadius: size / 3, backgroundColor: theme.colors.surfaceMuted }]}>
-      {product.localPhotoUri ? (
-        <Image source={{ uri: product.localPhotoUri }} style={StyleSheet.absoluteFill} resizeMode="cover" />
-      ) : (
-        <Package size={size * 0.5} color={theme.colors.textSecondary} strokeWidth={1.6} />
-      )}
+      <ProductVisual name={product.name} photo={product.localPhotoUri} size={size} />
     </View>
   );
 }

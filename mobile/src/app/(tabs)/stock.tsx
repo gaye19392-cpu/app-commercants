@@ -1,9 +1,9 @@
 import { router } from "expo-router";
 import { ClipboardCheck, FileSpreadsheet, History, LayoutGrid, List, Package, PackageMinus, Plus, ScanBarcode, type LucideIcon } from "lucide-react-native";
 import { useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { AppText, Button, EmptyState, FilterPills, ProgressBar, RoundIconButton, Screen, SearchBar } from "@/components";
+import { AppText, Button, EmptyState, FilterPills, ProductVisual, ProgressBar, RoundIconButton, Screen, SearchBar } from "@/components";
 import { stockLevel, unitMargin, useStock, type Product, type StockLevel } from "@/data/products";
 import { hasWholesale } from "@/domain/wholesale";
 import { useTranslation } from "@/i18n";
@@ -158,12 +158,7 @@ function LevelBadge({ level }: { level: StockLevel }) {
 }
 
 function Photo({ product, size }: { product: Product; size?: number }) {
-  const theme = useTheme();
-  return product.localPhotoUri ? (
-    <Image source={{ uri: product.localPhotoUri }} style={size ? { width: size, height: size } : StyleSheet.absoluteFill} resizeMode="cover" />
-  ) : (
-    <Package size={size ? size * 0.42 : 36} color={theme.colors.textSecondary} strokeWidth={1.6} />
-  );
+  return <ProductVisual name={product.name} photo={product.localPhotoUri} size={size} fontSize={size ? undefined : 38} />;
 }
 
 function a11y(t: ReturnType<typeof useTranslation>["t"], { product: p, level }: Item) {

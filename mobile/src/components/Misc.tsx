@@ -113,6 +113,8 @@ export function Segmented<T extends string>({
             onPress={() => onChange(o.value)}
             style={[
               styles.segment,
+              // Au-delà de 3 choix, chaque onglet prend la largeur de son mot : « Semaine » n'est plus coupé.
+              options.length > 3 && styles.segmentFit,
               { borderRadius: theme.radius.full, backgroundColor: active ? theme.colors.ink : "transparent" },
             ]}
           >
@@ -231,5 +233,6 @@ const styles = StyleSheet.create({
   rowIcon: { width: 36, height: 36, borderRadius: 11, alignItems: "center", justifyContent: "center" },
   segmented: { flexDirection: "row", padding: 4, gap: 4 },
   segment: { flex: 1, minHeight: 42, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
+  segmentFit: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: "auto", paddingHorizontal: 8 },
   emptyArt: { height: 140, alignItems: "center", justifyContent: "center" },
 });

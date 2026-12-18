@@ -1,13 +1,14 @@
 /** Composants des écrans de vente et de dépense (maquettes 10 à 13). */
-import { Check, Minus, Package, Plus, type LucideIcon } from "lucide-react-native";
+import { Check, Minus, Plus, type LucideIcon } from "lucide-react-native";
 import { useEffect, type ReactNode } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
+import { ProductVisual } from "./ProductVisual";
 
 /** Carte du montant saisi (« Montant de la vente · 2 500 F »). */
 export function AmountCard({ label, secondary, amount, align = "center", testID }: {
@@ -162,7 +163,7 @@ export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockL
       style={[styles.tile, { backgroundColor: theme.colors.surface, borderRadius: theme.radius.lg, borderColor: qty > 0 ? theme.colors.primary : theme.colors.surface, ...theme.shadow("sm") }]}
     >
       <View style={[styles.photo, { backgroundColor: theme.colors.surfaceMuted }]}>
-        {photo ? <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" /> : <Package size={32} color={theme.colors.textSecondary} strokeWidth={1.6} />}
+        <ProductVisual name={name} photo={photo} fontSize={30} />
         {lowStock ? (
           <View style={[styles.lowBadge, { backgroundColor: soldOut ? theme.colors.danger : theme.colors.accent }]}>
             <AppText variant="caption" color={soldOut ? "onPrimary" : "onAccent"} style={{ fontFamily: "Inter_700Bold", fontSize: 11, lineHeight: 14 }}>{lowLabel}</AppText>

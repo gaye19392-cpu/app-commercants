@@ -3,6 +3,7 @@ import { ChevronLeft } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
 import { useTranslation } from "@/i18n";
 import { useTheme } from "@/theme";
@@ -73,6 +74,8 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
         </Body>
         {footer ? (
           <SafeAreaView edges={["bottom"]} style={{ paddingHorizontal: theme.size["screenGutter"], paddingBottom: 12, gap: 8 }}>
+            {/* Le contenu s'efface sous le bouton au lieu d'être coupé net. */}
+            {scroll ? <FadeEdge color={theme.colors.background} /> : null}
             {footer}
           </SafeAreaView>
         ) : null}
@@ -81,7 +84,27 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
   );
 }
 
+const FADE = 28;
+
+/** Dégradé du fond de l'écran, transparent en haut, posé juste au-dessus du bouton du bas. */
+function FadeEdge({ color }: { color: string }) {
+  return (
+    <View pointerEvents="none" style={styles.fade}>
+      <Svg width="100%" height={FADE}>
+        <Defs>
+          <LinearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+            <Stop offset="0" stopColor={color} stopOpacity={0} />
+            <Stop offset="1" stopColor={color} stopOpacity={1} />
+          </LinearGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height={FADE} fill="url(#fade)" />
+      </Svg>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  fade: { position: "absolute", left: 0, right: 0, top: -FADE, height: FADE },
   safe: { flex: 1 },
   flex: { flex: 1 },
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 8 },
