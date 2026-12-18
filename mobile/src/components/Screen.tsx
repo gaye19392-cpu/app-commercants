@@ -10,13 +10,13 @@ import { useTheme } from "@/theme";
 import { AppText } from "./AppText";
 import { useReduceMotion } from "./Motion";
 import { FadeEdge } from "./FadeEdge";
-import { SyncStatus } from "./SyncStatus";
+import { SyncBadge } from "./SyncStatus";
 import { VoiceButton } from "./VoiceButton";
 import { Tap } from "./Tap";
 
 type Props = {
   title: string;
-  /** Sous-titre sous le titre ; par défaut l'indicateur de synchronisation. */
+  /** Sous-titre sous le titre (null : rien). Par défaut : la pastille de synchronisation à côté du titre. */
   subtitle?: ReactNode;
   /** Texte lu par le bouton haut-parleur (absent = pas de bouton). */
   speech?: string;
@@ -59,10 +59,19 @@ export function Screen({ title, subtitle, speech, back, children, footer, scroll
           ) : null}
           {header ?? (
             <View style={styles.titles}>
-              <AppText variant={back ? "h2" : "h1"} style={back ? styles.subTitle : undefined} accessibilityRole="header" numberOfLines={2}>
-                {title}
-              </AppText>
-              {subtitle === undefined ? <SyncStatus /> : subtitle}
+              {/* Le titre, avec à côté une pastille discrète pour la synchronisation. */}
+              <View style={styles.titleRow}>
+                <AppText
+                  variant={back ? "h2" : "h1"}
+                  style={[back ? styles.subTitle : undefined, styles.titleText]}
+                  accessibilityRole="header"
+                  numberOfLines={2}
+                >
+                  {title}
+                </AppText>
+                {subtitle === undefined ? <SyncBadge /> : null}
+              </View>
+              {subtitle === undefined ? null : subtitle}
             </View>
           )}
           {speech ? <VoiceButton text={speech} /> : null}
@@ -108,6 +117,8 @@ const styles = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12, paddingTop: 12, paddingBottom: 8 },
   round: { width: 44, height: 44, borderRadius: 22, alignItems: "center", justifyContent: "center" },
   titles: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  titleText: { flexShrink: 1 },
   subTitle: { fontSize: 22, lineHeight: 28 },
   content: { paddingTop: 12, paddingBottom: 32, gap: 16 },
 });
