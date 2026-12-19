@@ -2,16 +2,17 @@
  * Équipe de la boutique ouverte (écran du patron) : employés et invitations viennent du
  * serveur (il faut internet) ; les ventes du jour de chacun viennent du téléphone.
  */
-import { and, eq, gte, lt, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useMemo } from "react";
 import { create } from "zustand";
 
 import { api, type InviteOut, type MemberOut, type MemberRole, type MembersOut } from "@/api";
 import { db } from "@/db/client";
-import { sales } from "@/db/schema";
+import { salePayments, sales } from "@/db/schema";
 import { periodRange } from "@/domain/periods";
 import { salesByPerson } from "@/domain/staff";
+import type { SummarySale } from "@/domain/staffSummary";
 import { newId } from "@/lib/ids";
 import { useSession } from "@/store/session";
 
@@ -120,4 +121,30 @@ export function useSalesByPerson(shopId: string, ownerId: string | null) {
     [shopId, start, end],
   ).data;
   return useMemo(() => salesByPerson(rows, ownerId), [rows, ownerId]);
+}
+
+/** Ventes d'un jour (avec leurs parts payées si plusieurs moyens) pour le résumé par employé. */
+export function useDaySales(shopId: string, start: string, end: string): SummarySale[] {
+  const rows = useLiveQuery(
+    db
+      .select({ id: sales.id, createdBy: sales.createdBy, total: sales.total, method: sales.paymentMethod })
+      .from(sales)
+      .where(and(eq(sales.shopId, shopId), gte(sales.soldAt, start), lt(sales.soldAt, end), notReversed(sales))),
+    [shopId, start, end],
+  ).data;
+  const mixedIds = useMemo(() => rows.filter((r) => r.method === "mixed").map((r) => r.id), [rows]);
+  const parts = useLiveQuery(
+    db
+      .select({ saleId: salePayments.saleId, method: salePayments.method, amount: salePayments.amount })
+      .from(salePayments)
+      .where(inArray(salePayments.saleId, mixedIds.length ? mixedIds : ["-"])),
+    [mixedIds.join(",")],
+  ).data;
+  return useMemo(
+    () =>
+      rows.map((r) =>
+        r.method === "mixed" ? { ...r, parts: parts.filter((p) => p.saleId === r.id).map(({ method, amount }) => ({ method, amount })) } : r,
+      ),
+    [rows, parts],
+  );
 }

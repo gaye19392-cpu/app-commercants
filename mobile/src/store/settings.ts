@@ -32,6 +32,8 @@ type SettingsState = {
   hideAmounts: boolean;
   /** Boutique ouverte quand le compte en a plusieurs. */
   activeShopId: string | null;
+  /** Rappel du soir : résumé des ventes de l'équipe (patron). */
+  staffReminder: boolean;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -42,6 +44,7 @@ type SettingsState = {
   setDeviceId: (id: string) => void;
   setHideAmounts: (value: boolean) => void;
   setActiveShopId: (id: string | null) => void;
+  setStaffReminder: (value: boolean) => void;
   reset: () => void;
 };
 
@@ -56,6 +59,7 @@ const initial = {
   deviceId: null,
   hideAmounts: false,
   activeShopId: null as string | null,
+  staffReminder: false,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -72,6 +76,7 @@ export const useSettings = create<SettingsState>()(
       setDeviceId: (deviceId) => set({ deviceId }),
       setHideAmounts: (hideAmounts) => set({ hideAmounts }),
       setActiveShopId: (activeShopId) => set({ activeShopId }),
+      setStaffReminder: (staffReminder) => set({ staffReminder }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
     }),

@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { Crown, ShieldCheck, ShoppingCart, TriangleAlert, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, Crown, MessageCircle, ShieldCheck, ShoppingCart, TriangleAlert, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
@@ -86,6 +86,8 @@ export default function EmployeesScreen() {
         </AppText>
       </Card>
 
+      {premium && members.length > 0 ? <SummaryLink /> : null}
+
       <MemberRow
         testID="staff-me"
         name={profile?.fullName ?? t("staff.me")}
@@ -169,6 +171,24 @@ export default function EmployeesScreen() {
         onClose={() => setSelected(null)}
       />
     </Screen>
+  );
+}
+
+/** Vers le résumé du jour, à envoyer sur WhatsApp. */
+function SummaryLink() {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  return (
+    <Card testID="staff-summary" onPress={() => router.push("/employees/summary")} accessibilityLabel={t("staff.summary_title")} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#DCF8C6", alignItems: "center", justifyContent: "center" }}>
+        <MessageCircle size={22} color="#128C7E" />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("staff.summary_title")}</AppText>
+        <AppText variant="bodySm" color="textSecondary">{t("staff.summary_link_hint")}</AppText>
+      </View>
+      <ChevronRight size={20} color={theme.colors.textSecondary} />
+    </Card>
   );
 }
 
