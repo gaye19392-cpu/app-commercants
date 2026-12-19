@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { contributions, customers, debts, expenses, goals, payments, products, profile, saleItems, sales, shops, tontineMembers, tontines } from "@/db/schema";
+import { contributions, customers, debts, expenses, goals, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
@@ -93,14 +93,37 @@ export function seedDemo(): void {
       .run();
     tx.insert(products)
       .values([
-        { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5 },
-        { ...base, id: "p2", name: "Huile 2 L", buyPrice: 3000, sellPrice: 3500, stockQty: 1, lowStockThreshold: 3 },
-        { ...base, id: "p3", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3, wholesalePrice: 2400, wholesaleMinQty: 5, barcode: "6111245591234" },
-        { ...base, id: "p4", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781", promoPrice: 1350, promoUntil: promoUntilFor("1w", todayIso()) },
+        { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5, supplierId: "f1" },
+        { ...base, id: "p2", name: "Huile 2 L", buyPrice: 3000, sellPrice: 3500, stockQty: 1, lowStockThreshold: 3, supplierId: "f2" },
+        { ...base, id: "p3", supplierId: "f1", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3, wholesalePrice: 2400, wholesaleMinQty: 5, barcode: "6111245591234" },
+        { ...base, id: "p4", supplierId: "f1", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781", promoPrice: 1350, promoUntil: promoUntilFor("1w", todayIso()) },
         { ...base, id: "p5", name: "Savon de Marseille", buyPrice: 400, sellPrice: 500, stockQty: 0, lowStockThreshold: 6 },
       ])
       .onConflictDoNothing()
       .run();
+    // Réassort : deux fournisseurs et les ventes des deux dernières semaines.
+    tx.insert(suppliers)
+      .values([
+        { ...base, id: "f1", name: "Grossiste Ndiaye", phone: "+221770001122" },
+        { ...base, id: "f2", name: "Huilerie du Port", phone: null },
+      ])
+      .onConflictDoNothing()
+      .run();
+    const price = { p1: 1500, p2: 3500, p3: 2500, p4: 1500 } as const;
+    const label = { p1: "Sucre 1 kg", p2: "Huile 2 L", p3: "Riz parfumé 5 kg", p4: "Thé vert" } as const;
+    const restockSales: [id: string, daysAgo: number, items: [keyof typeof price, number][]][] = [
+      ["sr1", 3, [["p3", 10], ["p4", 20], ["p1", 6], ["p2", 3]]],
+      ["sr2", 6, [["p3", 10], ["p4", 20], ["p1", 4], ["p2", 2]]],
+      ["sr3", 10, [["p3", 8], ["p4", 16], ["p1", 4], ["p2", 2]]],
+    ];
+    for (const [id, daysAgo, items] of restockSales) {
+      const total = items.reduce((sum, [p, qty]) => sum + price[p] * qty, 0);
+      tx.insert(sales).values({ ...base, id, total, paymentMethod: "cash", soldAt: today(16, daysAgo) }).onConflictDoNothing().run();
+      tx.insert(saleItems)
+        .values(items.map(([p, qty]) => ({ ...base, id: `${id}-${p}`, saleId: id, productId: p, label: label[p], qty, unitPrice: price[p] })))
+        .onConflictDoNothing()
+        .run();
+    }
     // Tontine hebdomadaire commencée il y a 10 jours : tour 2 en cours.
     const start = addDays(todayIso(), -10);
     tx.insert(tontines)

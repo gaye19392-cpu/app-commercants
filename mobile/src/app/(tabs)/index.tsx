@@ -28,6 +28,7 @@ import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
+import { useRestock } from "@/data/restock";
 import { useShopOrders, useNewOrdersCount } from "@/data/shopOrders";
 import { useShops } from "@/data/shops";
 import type { RecentSale } from "@/data/reports";
@@ -36,6 +37,7 @@ import type { Health } from "@/domain/health";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { refreshRestockReminder } from "@/lib/restockReminder";
 import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
@@ -77,10 +79,14 @@ function HomeContent() {
   // Commandes en ligne à préparer (relues à chaque retour sur l'accueil).
   const newOrders = useNewOrdersCount();
   const takesOrders = shop.acceptsOrders && shop.isPublic;
+  // Patron et gérant : produits à racheter (ventes des 14 derniers jours) et rappel du matin.
+  const canRestock = useCan("products");
+  const restockCount = useRestock(shop.id).lines.length;
   useFocusEffect(
     useCallback(() => {
       if (takesOrders) void useShopOrders.getState().refresh();
-    }, [takesOrders]),
+      if (canRestock) void refreshRestockReminder();
+    }, [takesOrders, canRestock]),
   );
   // Le soir (à partir de 17 h, heure de Dakar), s'il y a eu des ventes : rappel de compter la caisse.
   const closingDue = new Date().getUTCHours() >= 17 && today.count > 0 && !todayClosing(closings, dayStartIso());
@@ -142,7 +148,7 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
-    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} health={seesProfit ? health : null} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -401,7 +407,22 @@ type Todo = { key: string; icon: LucideIcon; tone: keyof Colors; soft: keyof Col
  * « À faire aujourd'hui » : les alertes de la journée réunies dans une seule carte (caisse à
  * fermer, clients en retard, stock bas, le conseil santé le plus urgent). Rien à faire : on le dit.
  */
-function TodoCard({ orders, closingDue, late, lowStock, health }: { orders: number; closingDue: boolean; late: number; lowStock: number; health: Health | null }) {
+function TodoCard({
+  orders,
+  closingDue,
+  late,
+  lowStock,
+  restock,
+  health,
+}: {
+  orders: number;
+  closingDue: boolean;
+  late: number;
+  lowStock: number;
+  /** null : le vendeur (pas de liste de réassort) ; l'alerte de stock bas reste. */
+  restock: number | null;
+  health: Health | null;
+}) {
   const theme = useTheme();
   const { t } = useTranslation();
   const items: Todo[] = [];
@@ -411,11 +432,13 @@ function TodoCard({ orders, closingDue, late, lowStock, health }: { orders: numb
     items.push({ key: "closing", icon: Vault, tone: "primary", soft: "primarySoft", title: t("closing.home_reminder"), hint: t("closing.home_reminder_hint"), href: "/cash-closing" });
   if (late > 0)
     items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/debts" });
-  if (lowStock > 0)
+  if (restock !== null && restock > 0)
+    items.push({ key: "restock", icon: CircleAlert, tone: "accentText", soft: "accentSoft", title: t("home.todo_restock", { count: restock }), hint: t("home.todo_restock_hint"), href: "/restock" });
+  else if (restock === null && lowStock > 0)
     items.push({ key: "low-stock", icon: CircleAlert, tone: "accentText", soft: "accentSoft", title: t("home.low_stock", { count: lowStock }), hint: t("home.todo_stock_hint"), href: "/stock" });
   // Le conseil santé, seulement s'il est mauvais et ne répète pas une ligne déjà là.
   const tip = health?.tip;
-  const covered = { cash: closingDue, debts: late > 0, stock: lowStock > 0 } as Record<string, boolean>;
+  const covered = { cash: closingDue, debts: late > 0, stock: lowStock > 0 || (restock ?? 0) > 0 } as Record<string, boolean>;
   if (tip && tip.status === "bad" && !covered[tip.key])
     items.push({ key: "health-tip", icon: HEALTH_ICON[tip.key], tone: "danger", soft: "dangerSoft", title: healthMessage(t, tip), href: HEALTH_ACTION[tip.key] });
 

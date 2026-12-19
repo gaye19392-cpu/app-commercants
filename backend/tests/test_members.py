@@ -232,12 +232,21 @@ async def test_seller_never_receives_costs_suppliers_or_tontine(
     client: httpx.AsyncClient, employee: httpx.AsyncClient
 ) -> None:
     shop = await onboard(client)
-    rice, sale = uuid.uuid4(), uuid.uuid4()
+    rice, sale, wholesaler = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
     await push(
         client,
         shop,
         [
-            change("products", rice, name="Riz", buy_price=2000, sell_price=2500, stock_qty=10),
+            change("suppliers", wholesaler, name="Grossiste"),
+            change(
+                "products",
+                rice,
+                name="Riz",
+                buy_price=2000,
+                sell_price=2500,
+                stock_qty=10,
+                supplier_id=str(wholesaler),
+            ),
             change("sales", sale, total=2500, payment_method="cash", sold_at=NOW),
             change(
                 "sale_items",
@@ -248,17 +257,18 @@ async def test_seller_never_receives_costs_suppliers_or_tontine(
                 unit_price=2500,
                 unit_cost=2000,
             ),
-            change("suppliers", name="Grossiste"),
         ],
     )
     await hire(client, employee, shop)
     rows = await pull_all(employee, shop)
     assert {r["table"] for r in rows} == {"products", "sales", "sale_items"}
-    assert next(r for r in rows if r["table"] == "products")["data"]["buy_price"] == 0
+    product = next(r for r in rows if r["table"] == "products")["data"]
+    assert (product["buy_price"], product["supplier_id"]) == (0, None)
     assert next(r for r in rows if r["table"] == "sale_items")["data"]["unit_cost"] == 0
     # Le patron, lui, voit tout.
     owner = await pull_all(client, shop)
-    assert next(r for r in owner if r["table"] == "products")["data"]["buy_price"] == 2000
+    product = next(r for r in owner if r["table"] == "products")["data"]
+    assert (product["buy_price"], product["supplier_id"]) == (2000, str(wholesaler))
     assert "suppliers" in {r["table"] for r in owner}
 
 

@@ -1370,5 +1370,13 @@ ALTER TABLE shop_orders ENABLE ROW LEVEL SECURITY;
 
 UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
 
+-- Running upgrade 0018 -> 0019
+
+ALTER TABLE products ADD COLUMN supplier_id UUID;
+
+ALTER TABLE products ADD CONSTRAINT fk_products_supplier_id_suppliers FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE SET NULL;
+
+UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
+
 COMMIT;
 

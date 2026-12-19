@@ -109,6 +109,8 @@ export const products = sqliteTable(
     photoUrl: text("photo_url"),
     /** Photo prise hors ligne, pas encore envoyée au Storage. */
     localPhotoUri: text("local_photo_uri"),
+    /** Fournisseur habituel (liste de réassort). Toujours vide chez le vendeur. */
+    supplierId: text("supplier_id"),
   },
   (t) => [index("ix_products_shop").on(t.shopId, t.deletedAt), index("ix_products_barcode").on(t.shopId, t.barcode)],
 );

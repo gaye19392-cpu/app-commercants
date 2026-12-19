@@ -82,6 +82,10 @@ class Product(SyncMixin, Base):
     # Code-barres imprimé sur l'emballage (EAN-13, EAN-8, Code 128…) ou QR code.
     barcode: Mapped[str | None] = mapped_column(String(32))
     photo_url: Mapped[str | None] = mapped_column(Text)  # chemin dans Supabase Storage
+    # Fournisseur habituel : regroupe la liste de réassort et l'envoie au bon numéro.
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("suppliers.id", ondelete="SET NULL")
+    )
 
 
 class Customer(SyncMixin, Base):

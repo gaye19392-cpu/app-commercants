@@ -201,7 +201,10 @@
     "health_short": "Wér-gu-yaram",
     "todo_orders_one": "{{count}} komand ngir defar",
     "todo_orders_other": "{{count}} komand ngir defar",
-    "todo_orders_hint": "Yónnee nañu ko ci sa xët ci internet"
+    "todo_orders_hint": "Yónnee nañu ko ci sa xët ci internet",
+    "todo_restock_one": "{{count}} produit ngay jëndaat",
+    "todo_restock_other": "{{count}} produit ngay jëndaat",
+    "todo_restock_hint": "Lim bi pare na ngir sa jaaykat yi"
   },
   "comingSoon": {
     "title": "Dina ñëw",
@@ -268,7 +271,8 @@
     "phone_section": "Telefon bii",
     "data_section": "Sama done yi",
     "tile_loyalty": "Kiliyaan yu wóor",
-    "tile_orders": "Komand yi"
+    "tile_orders": "Komand yi",
+    "tile_restock": "Jëndaat"
   },
   "privacy": {
     "title": "Sutura",
@@ -1710,5 +1714,39 @@
     "cancel": "Neenal komand bi",
     "cancel_confirm": "Waaw, neenal komand bi",
     "not_found": "Gisuñu komand bi"
+  },
+  "restock": {
+    "title": "Jëndaat",
+    "speech": "Produit yi nga wara jëndaat : {{count}}. Yónnee lim bi sa jaaykat yi ci WhatsApp.",
+    "empty": "Dara jëndaatul",
+    "empty_text": "Sa stock mën na yàgg {{days}} fan lu mu néew, ci ni ngay jaaye.",
+    "to_buy_one": "{{count}} produit ngay jëndaat · njëg gi",
+    "to_buy_other": "{{count}} produit ngay jëndaat · njëg gi",
+    "total_hint": "Ñu ngi ko waññe ci say jaay ci {{days}} fan yu mujj yi",
+    "no_supplier": "Amul jaaykat",
+    "no_supplier_hint": "Tànnal jaaykat bi ci fiche produit bi : dina feeñ fii ak nimero am.",
+    "group_cost_one": "{{count}} produit · {{amount}}",
+    "group_cost_other": "{{count}} produit · {{amount}}",
+    "send_to": "Yónnee ko {{name}}",
+    "share": "Séddoo lim bi",
+    "out": "Jeex na",
+    "days_left_one": "{{count}} fan des na",
+    "days_left_other": "{{count}} fan des na",
+    "low_one": "{{count}} des na",
+    "low_other": "{{count}} des na",
+    "sold_one": "{{count}} jaay ci 14 fan",
+    "sold_other": "{{count}} jaay ci 14 fan",
+    "less": "Wàññi benn",
+    "more": "Yokk benn",
+    "reminder": "Fàttali suba",
+    "reminder_label": "Fàttali ma suba su nekk ci {{hour}} h",
+    "rule": "Produit dañu koy jëndaat su desul {{alert}} fan ci jaay, walla su stock bi agsee ci seuil bi. Lim bi ñu digle : lu mën a yàgg {{window}} fan.",
+    "usual_supplier": "Jaaykat bi nga baax",
+    "usual_supplier_hint": "Lim jëndaat bi dina ko yónnee produit bii.",
+    "push_title_one": "{{count}} produit ngay jëndaat",
+    "push_title_other": "{{count}} produit ngay jëndaat",
+    "push_body": "{{names}}. Bësal ngir yónnee lim bi sa jaaykat yi.",
+    "push_body_more_one": "{{names}} ak {{count}} lu ci des. Bësal ngir yónnee lim bi sa jaaykat yi.",
+    "push_body_more_other": "{{names}} ak {{count}} yu ci des. Bësal ngir yónnee lim bi sa jaaykat yi."
   }
 }

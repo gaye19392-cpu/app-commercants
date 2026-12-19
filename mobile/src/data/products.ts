@@ -48,6 +48,8 @@ export type ProductInput = {
   /** Code-barres (normalisé à l'enregistrement) ; null : aucun. */
   barcode?: string | null;
   localPhotoUri?: string | null;
+  /** Fournisseur habituel (liste de réassort) ; null : aucun. */
+  supplierId?: string | null;
 };
 
 function validate(input: ProductInput) {
@@ -79,6 +81,7 @@ export function createProduct(shopId: string, input: ProductInput): string {
     promoUntil: input.promoPrice != null ? (input.promoUntil ?? null) : null,
     barcode,
     localPhotoUri: input.localPhotoUri ?? null,
+    supplierId: input.supplierId ?? null,
     deviceId: deviceId(),
   });
   return id;

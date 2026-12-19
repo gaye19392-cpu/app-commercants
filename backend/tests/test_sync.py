@@ -967,6 +967,7 @@ async def test_supplier_entries_are_checked(client: httpx.AsyncClient) -> None:
                 spent_at=NOW,
                 supplier_id=str(uuid.uuid4()),
             ),
+            change("products", name="Riz", sell_price=500, supplier_id=str(uuid.uuid4())),
         ],
     )
-    assert [r["code"] for r in foreign["rejected"]] == ["unknown_reference"] * 2
+    assert [r["code"] for r in foreign["rejected"]] == ["unknown_reference"] * 3

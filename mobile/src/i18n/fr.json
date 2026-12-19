@@ -201,7 +201,10 @@
     "health_short": "Santé",
     "todo_orders_one": "{{count}} commande à préparer",
     "todo_orders_other": "{{count}} commandes à préparer",
-    "todo_orders_hint": "Envoyée depuis votre page en ligne"
+    "todo_orders_hint": "Envoyée depuis votre page en ligne",
+    "todo_restock_one": "{{count}} produit à racheter",
+    "todo_restock_other": "{{count}} produits à racheter",
+    "todo_restock_hint": "Liste prête pour vos fournisseurs"
   },
   "comingSoon": {
     "title": "Bientôt disponible",
@@ -268,7 +271,8 @@
     "phone_section": "Ce téléphone",
     "data_section": "Mes données",
     "tile_loyalty": "Fidélité",
-    "tile_orders": "Commandes"
+    "tile_orders": "Commandes",
+    "tile_restock": "Réassort"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -1710,5 +1714,39 @@
     "cancel": "Annuler la commande",
     "cancel_confirm": "Oui, annuler la commande",
     "not_found": "Commande introuvable"
+  },
+  "restock": {
+    "title": "Réassort",
+    "speech": "Produits à racheter : {{count}}. Envoyez la liste à vos fournisseurs sur WhatsApp.",
+    "empty": "Rien à racheter",
+    "empty_text": "Votre stock tient encore au moins {{days}} jours au rythme de vos ventes.",
+    "to_buy_one": "{{count}} produit à racheter · coût estimé",
+    "to_buy_other": "{{count}} produits à racheter · coût estimé",
+    "total_hint": "Calculé sur vos ventes des {{days}} derniers jours",
+    "no_supplier": "Sans fournisseur",
+    "no_supplier_hint": "Choisissez le fournisseur habituel dans la fiche du produit : il apparaîtra ici avec son numéro.",
+    "group_cost_one": "{{count}} produit · {{amount}}",
+    "group_cost_other": "{{count}} produits · {{amount}}",
+    "send_to": "Envoyer à {{name}}",
+    "share": "Partager la liste",
+    "out": "Épuisé",
+    "days_left_one": "Reste {{count}} jour",
+    "days_left_other": "Reste {{count}} jours",
+    "low_one": "Reste {{count}}",
+    "low_other": "Reste {{count}}",
+    "sold_one": "{{count}} vendu en 14 j",
+    "sold_other": "{{count}} vendus en 14 j",
+    "less": "Un de moins",
+    "more": "Un de plus",
+    "reminder": "Rappel du matin",
+    "reminder_label": "Me rappeler chaque matin à {{hour}} h",
+    "rule": "Un produit est à racheter s'il reste moins de {{alert}} jours de vente, ou si le stock touche le seuil d'alerte. Quantité conseillée : de quoi tenir {{window}} jours.",
+    "usual_supplier": "Fournisseur habituel",
+    "usual_supplier_hint": "La liste de réassort lui enverra ce produit.",
+    "push_title_one": "{{count}} produit à racheter",
+    "push_title_other": "{{count}} produits à racheter",
+    "push_body": "{{names}}. Touchez pour envoyer la liste à vos fournisseurs.",
+    "push_body_more_one": "{{names}} et {{count}} autre. Touchez pour envoyer la liste à vos fournisseurs.",
+    "push_body_more_other": "{{names}} et {{count}} autres. Touchez pour envoyer la liste à vos fournisseurs."
   }
 }

@@ -10,6 +10,7 @@ jest.mock("@/lib/storage", () => ({ kvStorage: { getItem: jest.fn(), setItem: je
 it("message → discussion, commande → mes commandes, paiement d'abonnement → abonnement", () => {
   expect(routeFor({ type: "message", conversation_id: "c1" })).toEqual({ pathname: "/marketplace/chat/[id]", params: { id: "c1" } });
   expect(routeFor({ type: "order", order_id: "o1" })).toEqual({ pathname: "/marketplace/orders" });
+  expect(routeFor({ type: "restock" })).toEqual({ pathname: "/restock" });
   expect(routeFor({ type: "subscription" })).toEqual({ pathname: "/subscription" });
   expect(routeFor({ type: "message" })).toBeNull();
   expect(routeFor({})).toBeNull();

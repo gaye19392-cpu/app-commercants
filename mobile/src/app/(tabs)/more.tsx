@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Settings,
   ClipboardList,
+  PackageSearch,
   ShoppingBag,
   Store,
   Truck,
@@ -139,6 +140,7 @@ export default function MoreScreen() {
           { key: "reports", icon: FileText, label: t("more.tile_reports"), tone: "blue", onPress: go("/reports"), hidden: !seesReports },
           { key: "closing", icon: Vault, label: t("more.tile_closing"), tone: "green", onPress: go("/cash-closing") },
           { key: "health", icon: HeartPulse, label: t("more.tile_health"), tone: "red", onPress: go("/health"), hidden: !seesReports },
+          { key: "restock", icon: PackageSearch, label: t("more.tile_restock"), tone: "blue", onPress: go("/restock"), hidden: !seesReports },
           { key: "suppliers", icon: Truck, label: t("more.suppliers"), tone: "orange", onPress: go("/supplier"), hidden: !seesReports },
           {
             key: "employees",

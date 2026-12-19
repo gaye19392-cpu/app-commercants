@@ -89,7 +89,10 @@ SELLER_HIDDEN_TABLES = {
     "tontine_members",
     "contributions",
 }
-SELLER_MASKED = {"products": ("buy_price",), "sale_items": ("unit_cost",)}
+SELLER_MASKED: dict[str, dict[str, Any]] = {
+    "products": {"buy_price": 0, "supplier_id": None},
+    "sale_items": {"unit_cost": 0},
+}
 # Colonnes calculées par le serveur : acceptées à la création seulement (ou jamais).
 DERIVED_ON_UPDATE = {
     "products": {"stock_qty"},
@@ -603,8 +606,7 @@ async def pull(
         for row in result.mappings():
             data = {k: _jsonable(v) for k, v in row.items()}
             if seller:
-                for column in SELLER_MASKED.get(name, ()):
-                    data[column] = 0
+                data.update(SELLER_MASKED.get(name, {}))
             rows.append(
                 PulledRow(
                     table=name,

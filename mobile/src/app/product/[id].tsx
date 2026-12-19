@@ -75,6 +75,8 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   const owner = code ? barcodeOwner(shopId, code, product?.id) : null;
   // Réassort acheté chez un fournisseur : montant proposé = quantité × prix d'achat.
   const [supplierId, setSupplierId] = useState<string | null>(null);
+  // Fournisseur habituel : la liste de réassort lui envoie ce produit.
+  const [usual, setUsual] = useState<string | null>(product?.supplierId ?? null);
   const [amountEdit, setAmountEdit] = useState<string | null>(null);
   const [paid, setPaid] = useState<PaidNow>("none");
   const [partDigits, setPartDigits] = useState("");
@@ -82,8 +84,11 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   useFocusEffect(
     useCallback(() => {
       const created = takePickedSupplier();
-      if (created) setSupplierId(created);
-    }, [setSupplierId]),
+      if (created) {
+        setSupplierId(created);
+        setUsual((u) => u ?? created);
+      }
+    }, [setSupplierId, setUsual]),
   );
   const buying = supplierId !== null && qty > 0;
   const purchaseAmount = amountEdit !== null ? toInt(amountEdit) : qty * toInt(buy);
@@ -108,6 +113,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       promoUntil: promoOn ? promoUntil : null,
       barcode: code,
       localPhotoUri: photo,
+      supplierId: usual,
     };
     if (buying && purchaseAmount <= 0) return setError(t("suppliers.amount_required"));
     if (buying && paid === "part" && (paidNow <= 0 || paidNow >= purchaseAmount)) return setError(t("suppliers.part_invalid"));
@@ -281,6 +287,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
           supplierId={supplierId}
           onSupplier={(id) => {
             setSupplierId(id);
+            if (id) setUsual((u) => u ?? id);
             setError(null);
           }}
           amount={purchaseAmount}
@@ -295,6 +302,8 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         />
       ) : null}
 
+      <UsualSupplier shopId={shopId} value={usual} onChange={setUsual} />
+
       <Card>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("product.threshold")}</AppText>
         <AppText variant="bodySm" color="textSecondary">{t("product.threshold_hint")}</AppText>
@@ -305,6 +314,21 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
 
       {product ? <Button variant="ghost" size="md" icon={Trash2} label={t("product.delete")} onPress={remove} /> : null}
     </Screen>
+  );
+}
+
+/** Fournisseur habituel : la liste de réassort regroupe les produits par fournisseur. */
+function UsualSupplier({ shopId, value, onChange }: { shopId: string; value: string | null; onChange: (id: string | null) => void }) {
+  const { t } = useTranslation();
+  const { lines } = useSupplierBook(shopId);
+  if (!lines.length) return null;
+  const options = [{ value: "none", label: t("suppliers.none") }, ...lines.map((l) => ({ value: l.id, label: l.name }))];
+  return (
+    <Card testID="product-usual-supplier">
+      <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("restock.usual_supplier")}</AppText>
+      <AppText variant="bodySm" color="textSecondary">{t("restock.usual_supplier_hint")}</AppText>
+      <ChipGroup<string> wrap value={value && lines.some((l) => l.id === value) ? value : "none"} options={options} onChange={(v) => onChange(v === "none" ? null : v)} />
+    </Card>
   );
 }
 

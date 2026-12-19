@@ -23,6 +23,8 @@ describe("droits selon le rôle", () => {
     expect(routeAllowed("seller", "/reports")).toBe(false);
     expect(routeAllowed("seller", "/product/new")).toBe(false);
     expect(routeAllowed("seller", "/supplier/abc")).toBe(false);
+    expect(routeAllowed("seller", "/restock")).toBe(false);
+    expect(routeAllowed("manager", "/restock")).toBe(true);
     expect(routeAllowed("seller", "/sales")).toBe(false);
     expect(routeAllowed("seller", "/sale/new")).toBe(true);
     expect(routeAllowed("seller", "/debt/payment")).toBe(true);
