@@ -1,5 +1,6 @@
 import { router, type Href } from "expo-router";
 import {
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   CircleAlert,
@@ -21,7 +22,7 @@ import type { ReactNode } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { AppText, HealthCard, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
+import { AppText, HEALTH_ACTION, HEALTH_ICON, healthMessage, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
 import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
@@ -29,6 +30,7 @@ import { useMarketPreview } from "@/data/market";
 import { useShops } from "@/data/shops";
 import type { RecentSale } from "@/data/reports";
 import { todayClosing } from "@/domain/cashClosing";
+import type { Health } from "@/domain/health";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
@@ -106,50 +108,11 @@ function HomeContent() {
     </View>
   );
 
-  const stock =
-    lowStock > 0 ? (
-      <Tap accessibilityRole="button" onPress={() => router.navigate("/stock")} testID="home-low-stock">
-        <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]}>
-          <View style={[styles.iconCircle, { backgroundColor: theme.colors.accentSoft }]}>
-            <CircleAlert size={18} color={theme.colors.accentText} />
-          </View>
-          <AppText variant="bodyMd" style={[styles.semi, { flex: 1 }]}>
-            {t("home.low_stock", { count: lowStock })}
-          </AppText>
-          <ChevronRight size={18} color={theme.colors.textSecondary} />
-        </View>
-      </Tap>
-    ) : null;
-
-  const closing = closingDue ? (
-    <Tap accessibilityRole="button" onPress={() => router.push("/cash-closing")} testID="home-closing">
-      <View style={[styles.row, { gap: 12, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.primary }]}>
-        <View style={[styles.iconCircle, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
-          <Vault size={18} color={WHITE} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <AppText variant="bodyMd" color="onPrimary" style={styles.semi}>
-            {t("closing.home_reminder")}
-          </AppText>
-          <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.75 }}>
-            {t("closing.home_reminder_hint")}
-          </AppText>
-        </View>
-        <ChevronRight size={18} color={theme.colors.onPrimary} />
-      </View>
-    </Tap>
-  ) : null;
-
   // Annonces des autres : bande horizontale, cachée s'il n'y en a pas ou sans réseau.
   const market =
     marketItems && marketItems.length > 0 ? (
       <View style={{ gap: 10 }} testID="home-market">
-        <SectionHeader
-          title={t("home.market_title")}
-          subtitle={t("home.market_subtitle")}
-          icon={Store}
-          onSeeAll={() => router.push("/marketplace")}
-        />
+        <SectionHeader title={t("home.market_title")} icon={Store} onSeeAll={() => router.push("/marketplace")} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10, paddingRight: 4 }}>
           {marketItems.map((item) => (
             <ListingMini key={item.id} item={item} onPress={() => router.push({ pathname: "/marketplace/[id]", params: { id: item.id } })} />
@@ -169,20 +132,18 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
-    closing,
-    health: seesProfit ? <HealthCard health={health} /> : null,
-    stock,
-    debts: <Debtors total={debts.total} late={debts.late} customers={debts.byCustomer} />,
+    todo: <TodoCard closingDue={closingDue} late={debts.late} lowStock={lowStock} health={seesProfit ? health : null} />,
+    debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
   };
   const order = [
     "suspended",
     ...(difficulty === "debts"
-      ? ["debts", "profit", "closing", "health", "stock", "sales"]
+      ? ["debts", "profit", "todo", "sales"]
       : difficulty === "stock"
-        ? ["stock", "profit", "closing", "health", "debts", "sales"]
-        : ["profit", "closing", "health", "stock", "debts", "sales"]),
+        ? ["todo", "profit", "debts", "sales"]
+        : ["profit", "todo", "debts", "sales"]),
     "market",
   ];
 
@@ -424,6 +385,99 @@ function SectionHeader({ title, subtitle, icon: Icon, onSeeAll }: { title: strin
   );
 }
 
+type Todo = { key: string; icon: LucideIcon; tone: keyof Colors; soft: keyof Colors; title: string; hint?: string; href: Href };
+
+/**
+ * « À faire aujourd'hui » : les alertes de la journée réunies dans une seule carte (caisse à
+ * fermer, clients en retard, stock bas, le conseil santé le plus urgent). Rien à faire : on le dit.
+ */
+function TodoCard({ closingDue, late, lowStock, health }: { closingDue: boolean; late: number; lowStock: number; health: Health | null }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const items: Todo[] = [];
+  if (closingDue)
+    items.push({ key: "closing", icon: Vault, tone: "primary", soft: "primarySoft", title: t("closing.home_reminder"), hint: t("closing.home_reminder_hint"), href: "/cash-closing" });
+  if (late > 0)
+    items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/debts" });
+  if (lowStock > 0)
+    items.push({ key: "low-stock", icon: CircleAlert, tone: "accentText", soft: "accentSoft", title: t("home.low_stock", { count: lowStock }), hint: t("home.todo_stock_hint"), href: "/stock" });
+  // Le conseil santé, seulement s'il est mauvais et ne répète pas une ligne déjà là.
+  const tip = health?.tip;
+  const covered = { cash: closingDue, debts: late > 0, stock: lowStock > 0 } as Record<string, boolean>;
+  if (tip && tip.status === "bad" && !covered[tip.key])
+    items.push({ key: "health-tip", icon: HEALTH_ICON[tip.key], tone: "danger", soft: "dangerSoft", title: healthMessage(t, tip), href: HEALTH_ACTION[tip.key] });
+
+  const score = health?.score ?? null;
+  return (
+    <View style={[styles.panel, { gap: 4, paddingVertical: 12, backgroundColor: theme.colors.surface, ...theme.shadow("sm") }]} testID="home-todo">
+      <View style={[styles.row, { gap: 8, marginBottom: 4 }]}>
+        <AppText variant="bodyLg" accessibilityRole="header" style={[styles.bold, { flex: 1 }]}>
+          {t("home.todo_title")}
+        </AppText>
+        {score !== null && health ? (
+          <Tap
+            testID="home-health"
+            accessibilityRole="button"
+            accessibilityLabel={`${t("health.title")}, ${score} / 100${health.level ? `, ${t(`health.level_${health.level}`)}` : ""}`}
+            onPress={() => router.push("/health")}
+            hitSlop={8}
+            style={[styles.row, styles.healthChip, { backgroundColor: theme.colors.surfaceMuted }]}
+          >
+            <View style={[styles.dot, { backgroundColor: score >= 70 ? theme.colors.primary : score >= 40 ? theme.colors.accent : theme.colors.danger }]} />
+            <AppText variant="caption" style={styles.semi}>
+              {`${t("home.health_short")} ${score}/100`}
+            </AppText>
+            <ChevronRight size={14} color={theme.colors.textSecondary} />
+          </Tap>
+        ) : null}
+      </View>
+      {items.length === 0 ? (
+        <View style={[styles.row, { gap: 10, paddingVertical: 6 }]} testID="home-todo-empty">
+          <CheckCircle2 size={22} color={theme.colors.primary} />
+          <AppText variant="bodyMd" color="textSecondary" style={{ flex: 1 }}>
+            {t("home.todo_none")}
+          </AppText>
+        </View>
+      ) : (
+        items.map((item, i) => (
+          <Tap
+            key={item.key}
+            testID={`home-${item.key}`}
+            accessibilityRole="button"
+            accessibilityLabel={item.hint ? `${item.title}. ${item.hint}` : item.title}
+            onPress={() => router.push(item.href)}
+            style={({ pressed }) => [
+              styles.row,
+              {
+                gap: 12,
+                paddingVertical: 10,
+                opacity: pressed ? 0.7 : 1,
+                borderTopWidth: i === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: theme.colors.border,
+              },
+            ]}
+          >
+            <View style={[styles.iconCircle, { backgroundColor: theme.colors[item.soft] }]}>
+              <item.icon size={18} color={theme.colors[item.tone]} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <AppText variant="bodyMd" style={styles.semi} numberOfLines={2}>
+                {item.title}
+              </AppText>
+              {item.hint ? (
+                <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+                  {item.hint}
+                </AppText>
+              ) : null}
+            </View>
+            <ChevronRight size={18} color={theme.colors.textSecondary} />
+          </Tap>
+        ))
+      )}
+    </View>
+  );
+}
+
 const avatarColors = (theme: Theme) => [
   { bg: theme.colors.primarySoft, fg: theme.colors.primary },
   { bg: theme.colors.accentSoft, fg: theme.colors.accent },
@@ -433,11 +487,9 @@ const avatarColors = (theme: Theme) => [
 /** Les clients qui doivent de l'argent, en pastilles (retards marqués d'un point rouge). */
 function Debtors({
   total,
-  late,
   customers,
 }: {
   total: number;
-  late: number;
   customers: { customerId: string; name: string; remaining: number; late: boolean }[];
 }) {
   const theme = useTheme();
@@ -484,13 +536,6 @@ function Debtors({
             })}
           </ScrollView>
         )}
-        {late > 0 ? (
-          <Tap accessibilityRole="button" onPress={() => router.navigate("/debts")}>
-            <AppText variant="bodySm" color="danger" style={styles.semi}>
-              {t("home.late_clients", { count: late })} ›
-            </AppText>
-          </Tap>
-        ) : null}
       </View>
     </View>
   );
@@ -513,7 +558,7 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
             </AppText>
           </View>
         ) : (
-          sales.map((s) => (
+          sales.slice(0, 3).map((s) => (
             <Tap
               key={s.id}
               accessibilityRole="button"
@@ -550,6 +595,9 @@ function TodaySales({ sales }: { sales: RecentSale[] }) {
 const styles = StyleSheet.create({
   row: { flexDirection: "row", alignItems: "center" },
   semi: { fontFamily: "Inter_600SemiBold" },
+  bold: { fontFamily: "Inter_700Bold" },
+  healthChip: { gap: 6, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
   card: { borderRadius: 30, padding: 20, overflow: "hidden", backgroundColor: BRAND.primary },
   logo: { width: 46, height: 46, borderRadius: 23, overflow: "hidden" },
   iconCircle: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },

@@ -86,6 +86,7 @@ function Navigator() {
           <Stack.Screen name="receipt/[saleId]" />
           <Stack.Screen name="reports" />
           <Stack.Screen name="shop-profile" />
+          <Stack.Screen name="settings" />
           <Stack.Screen name="online-shop" />
           <Stack.Screen name="directory" />
           <Stack.Screen name="tontine/index" />

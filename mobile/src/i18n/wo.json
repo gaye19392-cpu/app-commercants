@@ -191,14 +191,21 @@
     "tile_sales": "Njaay",
     "tile_expenses": "Dépense",
     "tile_debts": "Bor yi",
-    "sold_today": "Jaay yu tey"
+    "sold_today": "Jaay yu tey",
+    "todo_title": "Li war ci tey",
+    "todo_none": "Lépp a ngi jaar yoon. Bés bu baax !",
+    "todo_late_one": "{{count}} kiliyaan bu yéex ci fey",
+    "todo_late_other": "{{count}} kiliyaan yu yéex ci fey",
+    "todo_late_hint": "Yónnee leen fàttali",
+    "todo_stock_hint": "Bul fàtte jëndaat",
+    "health_short": "Wér-gu-yaram"
   },
   "comingSoon": {
     "title": "Dina ñëw",
     "text": "Écran bii dina ñëw ci version bu topp bi."
   },
   "more": {
-    "title": "Yeneen ak réglage yi",
+    "title": "Yeneen",
     "connected_with": "Dugg nga ak {{provider}}",
     "provider_google": "Google",
     "provider_apple": "Apple",
@@ -240,7 +247,23 @@
     "notif_denied": "Nangu wuñu ko (réglage)",
     "notif_unavailable": "Notifications yi nekkuñu fii (misaal, navigateur walla Expo Go ci Android).",
     "services": "Yeneen jumtukaay",
-    "suppliers": "Sama jaaykat yi"
+    "suppliers": "Sama jaaykat yi",
+    "manage": "Saytu sama bitig",
+    "sell_more": "Gëna jaay",
+    "grow": "Denc ak jàng",
+    "tile_reports": "Rapoor yi",
+    "tile_closing": "Tëj kees bi",
+    "tile_health": "Wér-gu-yaram",
+    "tile_online_shop": "Boutik internet",
+    "tile_trust": "Score wóolu",
+    "tile_trainings": "Njàng yi",
+    "premium_pitch": "Jëlal Premium : ekip, rapoor ak yeneen",
+    "on": "Dox na",
+    "syncing": "Mi ngi yónnee…",
+    "synced_at": "ci {{time}}",
+    "display": "Wone",
+    "phone_section": "Telefon bii",
+    "data_section": "Sama done yi"
   },
   "privacy": {
     "title": "Sutura",

@@ -191,14 +191,21 @@
     "tile_sales": "Ventes",
     "tile_expenses": "Dépenses",
     "tile_debts": "À recouvrer",
-    "sold_today": "Ventes du jour"
+    "sold_today": "Ventes du jour",
+    "todo_title": "À faire aujourd'hui",
+    "todo_none": "Tout est en ordre. Bonne journée !",
+    "todo_late_one": "{{count}} client en retard de paiement",
+    "todo_late_other": "{{count}} clients en retard de paiement",
+    "todo_late_hint": "Envoyez-leur un rappel",
+    "todo_stock_hint": "Pensez à recommander",
+    "health_short": "Santé"
   },
   "comingSoon": {
     "title": "Bientôt disponible",
     "text": "Cet écran arrive dans la prochaine version de l'application."
   },
   "more": {
-    "title": "Plus et réglages",
+    "title": "Plus",
     "connected_with": "Connecté avec {{provider}}",
     "provider_google": "Google",
     "provider_apple": "Apple",
@@ -240,7 +247,23 @@
     "notif_denied": "Refusées (réglages)",
     "notif_unavailable": "Les notifications ne sont pas disponibles ici (mode démonstration, navigateur ou Expo Go sur Android).",
     "services": "Autres services",
-    "suppliers": "Fournisseurs"
+    "suppliers": "Fournisseurs",
+    "manage": "Gérer ma boutique",
+    "sell_more": "Vendre plus",
+    "grow": "Épargner et apprendre",
+    "tile_reports": "Rapports",
+    "tile_closing": "Clôture de caisse",
+    "tile_health": "Santé",
+    "tile_online_shop": "Boutique en ligne",
+    "tile_trust": "Score de confiance",
+    "tile_trainings": "Formations",
+    "premium_pitch": "Passez à Premium : équipe, rapports et plus",
+    "on": "Active",
+    "syncing": "Synchronisation…",
+    "synced_at": "à {{time}}",
+    "display": "Affichage",
+    "phone_section": "Ce téléphone",
+    "data_section": "Mes données"
   },
   "privacy": {
     "title": "Confidentialité",
