@@ -15,5 +15,6 @@ export default {
     m0008: "ALTER TABLE `outbox` ADD `shop_id` text;--> statement-breakpoint\nCREATE INDEX `ix_outbox_shop` ON `outbox` (`shop_id`);--> statement-breakpoint\nUPDATE `outbox` SET `shop_id` = (SELECT `id` FROM `shops` ORDER BY rowid LIMIT 1) WHERE `shop_id` IS NULL;\n",
     m0009: "ALTER TABLE `sales` ADD `created_by` text;--> statement-breakpoint\nALTER TABLE `shops` ADD `role` text DEFAULT 'owner' NOT NULL;",
     m0010: "ALTER TABLE `shops` ADD `credit_limit` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `credit_limit_block` integer DEFAULT false NOT NULL;",
+    m0011: "ALTER TABLE `products` ADD `promo_price` integer;--> statement-breakpoint\nALTER TABLE `products` ADD `promo_until` text;--> statement-breakpoint\nALTER TABLE `sale_items` ADD `original_price` integer;--> statement-breakpoint\nALTER TABLE `sales` ADD `discount` integer DEFAULT 0 NOT NULL;",
   },
 };

@@ -48,9 +48,11 @@ export default function SplitPaymentScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const shopId = useSession((s) => s.shop!.id);
-  const params = useLocalSearchParams<{ total?: string; lines?: string }>();
+  const params = useLocalSearchParams<{ total?: string; lines?: string; discount?: string }>();
   const lines = useMemo(() => parseLines(params.lines), [params.lines]);
-  const total = lines.length ? cartTotal(lines) : Number(params.total ?? 0);
+  // Remise du panier (déjà contrôlée sur l'écran de vente).
+  const discount = lines.length ? Math.max(Number(params.discount ?? 0) || 0, 0) : 0;
+  const total = lines.length ? cartTotal(lines) - discount : Number(params.total ?? 0);
 
   const [amounts, setAmounts] = useState(emptySplit);
   const [active, setActive] = useState<SplitMethod>("cash");
@@ -71,6 +73,7 @@ export default function SplitPaymentScreen() {
       shopId,
       total,
       lines,
+      discount,
       amounts,
       customerId: customer?.id ?? null,
       dueDate: state.needsCustomer && days !== null ? addDays(todayIso(), days) : null,

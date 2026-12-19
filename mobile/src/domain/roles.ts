@@ -5,7 +5,8 @@
  * - gérant (manager) : tout, sauf l'équipe, le profil et la page publique de la boutique,
  *   l'abonnement, le score de confiance et la tontine ;
  * - vendeur (seller) : vend, fait crédit, encaisse, note une dépense, ferme la caisse.
- *   Il n'annule rien, ne touche ni aux produits ni au stock, ne voit ni les prix d'achat,
+ *   Il n'annule rien, ne fait pas de remise (les promotions des produits s'appliquent
+ *   quand même), ne touche ni aux produits ni au stock, ne voit ni les prix d'achat,
  *   ni les bénéfices, ni les rapports, ni les fournisseurs.
  *
  * Le serveur applique les mêmes règles (synchronisation et API) : l'écran ne fait que
@@ -29,6 +30,7 @@ export type Action =
   | "products"
   | "stockMoves"
   | "cancel"
+  | "discount"
   | "profit";
 
 const OWNER_ONLY: ReadonlySet<Action> = new Set(["staff", "shopProfile", "onlineShop", "subscription", "trustScore", "tontine"]);

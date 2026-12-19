@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Check, Layers, Plus, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
+import { Check, Layers, Percent, Plus, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -7,6 +7,7 @@ import {
   AmountCard,
   AppText,
   Button,
+  DiscountSheet,
   EmptyState,
   NumPad,
   PaymentPicker,
@@ -22,7 +23,9 @@ import {
 import { useSellableProducts } from "@/data/reports";
 import { cancelSale, cartTotal, recordSale, type CartLine, type PaymentMethod } from "@/data/sales";
 import { normalizeBarcode } from "@/domain/barcode";
-import { hasWholesale, unitPriceFor, unitsToWholesale, wholesaleApplies } from "@/domain/wholesale";
+import { todayIso } from "@/domain/debts";
+import { discountAmount, discountError, linePrice, promoPercent, type Discount } from "@/domain/promo";
+import { hasWholesale, unitsToWholesale } from "@/domain/wholesale";
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
@@ -50,6 +53,9 @@ export default function NewSaleScreen() {
   const [cart, setCart] = useState<Record<string, number>>({});
   // « Vente en gros » : prix de gros pour un revendeur, quelle que soit la quantité.
   const [wholesaleSale, setWholesaleSale] = useState(false);
+  // Remise sur le panier (patron et gérant) : en % ou en F.
+  const [discount, setDiscount] = useState<Discount | null>(null);
+  const [discountOpen, setDiscountOpen] = useState(false);
   const [lastSale, setLastSale] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   // Feuille « Vente enregistrée » : montant et détail (moyen de paiement · heure).
@@ -79,14 +85,24 @@ export default function NewSaleScreen() {
   const anyWholesale = allProducts.some(hasWholesale);
   const amount = Number(digits || 0);
 
+  // Promotions en cours : jour de Dakar (= UTC).
+  const today = todayIso();
   const lines: CartLine[] = useMemo(
     () =>
       allProducts
         .filter((p) => (cart[p.id] ?? 0) > 0)
-        .map((p) => ({ productId: p.id, label: p.name, qty: cart[p.id]!, unitPrice: unitPriceFor(p, cart[p.id]!, wholesaleSale), unitCost: p.buyPrice })),
-    [allProducts, cart, wholesaleSale],
+        .map((p) => {
+          const price = linePrice(p, cart[p.id]!, wholesaleSale, today);
+          return { productId: p.id, label: p.name, qty: cart[p.id]!, unitPrice: price.unitPrice, originalPrice: price.originalPrice, unitCost: p.buyPrice };
+        }),
+    [allProducts, cart, wholesaleSale, today],
   );
   const cartCount = lines.reduce((n, l) => n + l.qty, 0);
+  const subtotal = cartTotal(lines);
+  // Le panier a changé et la remise en F dépasse le total : elle ne s'applique plus.
+  const discountF = discountError(subtotal, discount) ? 0 : discountAmount(subtotal, discount);
+  const cartToPay = subtotal - discountF;
+  const canDiscount = useCan("discount");
 
   const chooseMethod = (m: PaymentMethod) => {
     if (m === "credit") {
@@ -117,13 +133,14 @@ export default function NewSaleScreen() {
       setDigits("");
       setCart({});
       setWholesaleSale(false);
+      setDiscount(null);
     }, [t]),
   );
 
   const openSplit = () =>
     router.push({
       pathname: "/sale/split",
-      params: mode === "amount" ? { total: String(amount) } : { lines: JSON.stringify(lines) },
+      params: mode === "amount" ? { total: String(amount) } : { lines: JSON.stringify(lines), discount: String(discountF) },
     });
   const canSplit = mode === "amount" ? amount > 0 : cartCount > 0;
   const splitButton = (
@@ -131,15 +148,16 @@ export default function NewSaleScreen() {
   );
 
   const save = () => {
-    const id = mode === "amount" ? recordSale({ shopId, total: amount, method }) : recordSale({ shopId, total: 0, method, lines });
+    const id = mode === "amount" ? recordSale({ shopId, total: amount, method }) : recordSale({ shopId, total: 0, method, lines, discount: discountF });
     haptic.success();
     setLastSale(id);
-    const total = mode === "amount" ? amount : cartTotal(lines);
+    const total = mode === "amount" ? amount : cartToPay;
     const what = mode === "product" ? `${t("sale.items", { count: cartCount })} · ` : "";
     setSuccess({ total, detail: `${what}${t(`payment.${method}`)} · ${clock()}` });
     setDigits("");
     setCart({});
     setWholesaleSale(false);
+    setDiscount(null);
   };
 
   // Le vendeur n'annule pas : il demande au patron ou au gérant.
@@ -184,7 +202,7 @@ export default function NewSaleScreen() {
         ) : (
           <View style={styles.cartBar}>
             <AppText variant="bodyMd" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
-              {t("sale.cart", { count: cartCount, total: formatAmount(cartTotal(lines)) })}
+              {t("sale.cart", { count: cartCount, total: formatAmount(cartToPay) })}
             </AppText>
             <View style={{ minWidth: 120 }}>
               <Button testID="cart-validate" size="md" label={t("sale.validate")} disabled={cartCount === 0} onPress={save} />
@@ -226,7 +244,25 @@ export default function NewSaleScreen() {
           />
           <PaymentPicker value={method} methods={METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={chooseMethod} />
           {anyWholesale ? <WholesaleToggle on={wholesaleSale} onChange={setWholesaleSale} /> : null}
-          {splitButton}
+          <View style={styles.links}>
+            {splitButton}
+            {canDiscount ? (
+              <SplitLink
+                testID="sale-discount"
+                icon={Percent}
+                tone={discountF > 0 ? "danger" : "primary"}
+                enabled={cartCount > 0}
+                label={
+                  discountF > 0
+                    ? discount?.kind === "percent"
+                      ? t("discount.applied_percent", { percent: discount.value, amount: formatAmount(discountF) })
+                      : t("discount.applied", { amount: formatAmount(discountF) })
+                    : t("discount.open")
+                }
+                onPress={() => setDiscountOpen(true)}
+              />
+            ) : null}
+          </View>
           {banner}
           {allProducts.length === 0 && !search ? (
             <EmptyState
@@ -252,9 +288,9 @@ export default function NewSaleScreen() {
                 {products.map((p) => {
                   const qty = cart[p.id] ?? 0;
                   // Prix affiché : celui qui sera facturé pour la quantité choisie (au moins 1).
-                  const isWholesale = wholesaleApplies(p, Math.max(qty, 1), wholesaleSale);
+                  const price = linePrice(p, Math.max(qty, 1), wholesaleSale, today);
                   const missing = unitsToWholesale(p, qty);
-                  const hint = !isWholesale && hasWholesale(p)
+                  const hint = price.kind === null && hasWholesale(p)
                     ? missing != null
                       ? t("sale.wholesale_missing", { count: missing })
                       : t("sale.wholesale_hint", { price: formatAmount(p.wholesalePrice), qty: p.wholesaleMinQty })
@@ -264,8 +300,9 @@ export default function NewSaleScreen() {
                       <ProductTile
                         name={p.name}
                         photo={p.localPhotoUri}
-                        price={unitPriceFor(p, Math.max(qty, 1), wholesaleSale)}
-                        regularPrice={isWholesale ? p.sellPrice : undefined}
+                        price={price.unitPrice}
+                        regularPrice={price.kind ? p.sellPrice : undefined}
+                        promoLabel={price.kind === "promo" ? t("promo.badge", { percent: promoPercent(p.sellPrice, price.unitPrice) }) : undefined}
                         wholesaleLabel={t("sale.wholesale_badge")}
                         wholesaleHint={hint}
                         lowStock={p.stockQty <= 0 || (p.lowStockThreshold > 0 && p.stockQty <= p.lowStockThreshold)}
@@ -283,6 +320,15 @@ export default function NewSaleScreen() {
           )}
         </>
       )}
+      {discountOpen ? (
+        <DiscountSheet
+          visible
+          subtotal={subtotal}
+          value={discountF > 0 ? discount : null}
+          onApply={setDiscount}
+          onClose={() => setDiscountOpen(false)}
+        />
+      ) : null}
       <SaleSuccess
         sale={success}
         title={t("sale.saved")}
@@ -335,6 +381,7 @@ function WholesaleToggle({ on, onChange }: { on: boolean; onChange: (on: boolean
 
 const styles = StyleSheet.create({
   cartBar: { flexDirection: "row", alignItems: "center", gap: 12 },
+  links: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: 12 },
   cell: { width: "48%" },
   wholesale: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderWidth: 1.5 },

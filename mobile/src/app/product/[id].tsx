@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Trash2, Truck, Users, X } from "lucide-react-native";
+import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Tag, Trash2, Truck, Users, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Image, StyleSheet, View } from "react-native";
 
@@ -22,11 +22,13 @@ import {
 import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
-import { formatAmount } from "@/lib/format";
+import { formatAmount, formatDay } from "@/lib/format";
 import { pickProductPhoto, type PhotoSource } from "@/lib/photos";
 import { useProductMovements } from "@/data/stockMovements";
 import { recordRestockPurchase, takePickedSupplier, useSupplierBook, type PaidMethod } from "@/data/suppliers";
 import { eanChecksumOk, normalizeBarcode } from "@/domain/barcode";
+import { todayIso } from "@/domain/debts";
+import { PROMO_LENGTHS, promoEnded, promoError, promoPercent, promoUntilFor, type PromoLength } from "@/domain/promo";
 import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
 import { useScan } from "@/store/scan";
 import { useSession } from "@/store/session";
@@ -57,6 +59,10 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   const [wholesaleOn, setWholesaleOn] = useState(product?.wholesalePrice != null);
   const [wholesale, setWholesale] = useState(product?.wholesalePrice != null ? String(product.wholesalePrice) : "");
   const [wholesaleQty, setWholesaleQty] = useState(product?.wholesaleMinQty ?? 10);
+  // Promotion (facultative) : prix promo, jusqu'à une date ou sans fin.
+  const [promoOn, setPromoOn] = useState(product?.promoPrice != null);
+  const [promo, setPromo] = useState(product?.promoPrice != null ? String(product.promoPrice) : "");
+  const [promoUntil, setPromoUntil] = useState<string | null>(product?.promoUntil ?? promoUntilFor("1w", todayIso()));
   const [barcode, setBarcode] = useState(product?.barcode ?? initialBarcode ?? "");
   // Retour de l'écran de scan : le code lu remplit le champ.
   useFocusEffect(
@@ -98,6 +104,8 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       lowStockThreshold: threshold,
       wholesalePrice: wholesaleOn ? toInt(wholesale) : null,
       wholesaleMinQty: wholesaleOn ? wholesaleQty : null,
+      promoPrice: promoOn ? toInt(promo) : null,
+      promoUntil: promoOn ? promoUntil : null,
       barcode: code,
       localPhotoUri: photo,
     };
@@ -124,7 +132,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         t(
           code === "name_required"
             ? "product.name_required"
-            : code.startsWith("wholesale_")
+            : code.startsWith("wholesale_") || code.startsWith("promo_")
               ? `product.${code}`
               : "product.price_required",
         ),
@@ -236,6 +244,19 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         minQty={wholesaleQty}
         onMinQty={setWholesaleQty}
         buyPrice={toInt(buy)}
+        sellPrice={toInt(sell)}
+      />
+
+      <PromoCard
+        on={promoOn}
+        onToggle={(on) => {
+          setPromoOn(on);
+          setError(null);
+        }}
+        price={promo}
+        onPrice={setPromo}
+        until={promoUntil}
+        onUntil={setPromoUntil}
         sellPrice={toInt(sell)}
       />
 
@@ -416,6 +437,100 @@ function WholesaleCard(props: {
         </>
       ) : (
         <Button testID="product-wholesale-add" variant="secondary" size="md" icon={Plus} label={t("product.wholesale_add")} onPress={() => props.onToggle(true)} />
+      )}
+    </Card>
+  );
+}
+
+/**
+ * Promotion (facultative) : prix promo (ou -5/-10/-20 % du prix de vente), durée
+ * (1 semaine, 2 semaines, 1 mois, sans fin). Appliquée toute seule à la vente.
+ */
+function PromoCard(props: {
+  on: boolean;
+  onToggle: (on: boolean) => void;
+  price: string;
+  onPrice: (v: string) => void;
+  until: string | null;
+  onUntil: (v: string | null) => void;
+  sellPrice: number;
+}) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  const today = todayIso();
+  const price = toInt(props.price);
+  const problem = props.on && price > 0 && props.sellPrice > 0 ? promoError(props.sellPrice, price) : null;
+  const length = PROMO_LENGTHS.find((l) => promoUntilFor(l, today) === props.until) ?? null;
+  const ended = promoEnded({ sellPrice: props.sellPrice, promoPrice: price || null, promoUntil: props.until }, today);
+  const percent = promoPercent(props.sellPrice, price);
+  return (
+    <Card testID="product-promo">
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={[styles.wholesaleIcon, { backgroundColor: theme.colors.dangerSoft }]}>
+          <Tag size={20} color={theme.colors.danger} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("promo.title")}</AppText>
+          <AppText variant="bodySm" color="textSecondary">{t("promo.hint")}</AppText>
+        </View>
+        {props.on ? (
+          <Tap
+            testID="product-promo-remove"
+            accessibilityRole="button"
+            accessibilityLabel={t("promo.remove")}
+            onPress={() => props.onToggle(false)}
+            hitSlop={8}
+            style={[styles.wholesaleIcon, { backgroundColor: theme.colors.surfaceMuted }]}
+          >
+            <X size={18} color={theme.colors.textSecondary} />
+          </Tap>
+        ) : null}
+      </View>
+      {props.on ? (
+        <>
+          {props.sellPrice > 0 ? (
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {[5, 10, 20].map((p) => (
+                <View key={p} style={{ flex: 1 }}>
+                  <Button
+                    testID={`product-promo-${p}`}
+                    variant={percent === p ? "soft" : "secondary"}
+                    size="md"
+                    label={`-${p} %`}
+                    onPress={() => props.onPrice(String(Math.round((props.sellPrice * (100 - p)) / 100)))}
+                  />
+                </View>
+              ))}
+            </View>
+          ) : null}
+          <TextField
+            testID="product-promo-price"
+            label={t("promo.price_label")}
+            value={props.price}
+            onChangeText={(v) => props.onPrice(v.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            placeholder="900"
+          />
+          <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", marginTop: 4 }}>{t("promo.until")}</AppText>
+          <ChipGroup<PromoLength | "">
+            value={length ?? ""}
+            onChange={(l) => props.onUntil(l ? promoUntilFor(l, today) : props.until)}
+            options={PROMO_LENGTHS.map((l) => ({ value: l, label: t(`promo.length_${l}`) }))}
+          />
+          {problem ? (
+            <Notice tone="accentSoft" color="accentText">{t(`product.${problem}`)}</Notice>
+          ) : ended ? (
+            <Notice tone="accentSoft" color="accentText">{t("promo.ended", { date: formatDay(props.until!) })}</Notice>
+          ) : price > 0 && props.sellPrice > 0 ? (
+            <Notice>
+              {props.until
+                ? t("promo.summary", { percent, price: formatAmount(price), regular: formatAmount(props.sellPrice), date: formatDay(props.until) })
+                : t("promo.summary_forever", { percent, price: formatAmount(price), regular: formatAmount(props.sellPrice) })}
+            </Notice>
+          ) : null}
+        </>
+      ) : (
+        <Button testID="product-promo-add" variant="secondary" size="md" icon={Plus} label={t("promo.add")} onPress={() => props.onToggle(true)} />
       )}
     </Card>
   );

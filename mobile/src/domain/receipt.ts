@@ -4,7 +4,8 @@
  */
 import { formatAmount, formatPhone } from "@/lib/format";
 
-export type ReceiptLine = { label: string; qty: number; unitPrice: number };
+/** originalPrice : prix normal barré quand une promotion a baissé le prix. */
+export type ReceiptLine = { label: string; qty: number; unitPrice: number; originalPrice?: number | null };
 
 export type ReceiptModel = {
   shopName: string;
@@ -18,6 +19,8 @@ export type ReceiptModel = {
   date: string; // ISO
   lines: ReceiptLine[];
   total: number;
+  /** Remise accordée sur la vente (F) : total = sous-total − remise. */
+  discount?: number;
   paid: number;
   remaining: number;
   method: "cash" | "wave" | "orange_money" | "credit" | "mixed";
@@ -45,6 +48,16 @@ export function receiptLines(model: Pick<ReceiptModel, "lines" | "total">): Rece
   return model.lines.length > 0 ? model.lines : [{ label: "Vente", qty: 1, unitPrice: model.total }];
 }
 
+const hasPromo = (l: ReceiptLine): l is ReceiptLine & { originalPrice: number } => l.originalPrice != null && l.originalPrice > l.unitPrice;
+
+/** Sous-total avant remise (articles aux prix payés). */
+export const receiptSubtotal = (m: Pick<ReceiptModel, "total" | "discount">): number => m.total + (m.discount ?? 0);
+
+/** Économies du client : promotions + remise. */
+export function receiptSavings(m: Pick<ReceiptModel, "lines" | "discount">): number {
+  return m.lines.reduce((sum, l) => sum + (hasPromo(l) ? (l.originalPrice - l.unitPrice) * l.qty : 0), 0) + (m.discount ?? 0);
+}
+
 export function paymentLine(model: ReceiptModel): string {
   if (model.cancelled) return "VENTE ANNULÉE";
   if (model.remaining === 0 && model.method === "mixed") return "Payé en plusieurs moyens";
@@ -54,14 +67,21 @@ export function paymentLine(model: ReceiptModel): string {
 
 /** Texte court pour WhatsApp ou SMS. */
 export function receiptText(m: ReceiptModel): string {
-  const lines = receiptLines(m).map((l) =>
-    l.qty === 1 ? `- ${l.label} : ${formatAmount(l.unitPrice)}` : `- ${l.label} : ${l.qty} × ${formatAmount(l.unitPrice)} = ${formatAmount(l.qty * l.unitPrice)}`,
-  );
+  const lines = receiptLines(m).map((l) => {
+    const promo = hasPromo(l) ? ` (au lieu de ${formatAmount(l.originalPrice)})` : "";
+    return l.qty === 1
+      ? `- ${l.label} : ${formatAmount(l.unitPrice)}${promo}`
+      : `- ${l.label} : ${l.qty} × ${formatAmount(l.unitPrice)}${promo} = ${formatAmount(l.qty * l.unitPrice)}`;
+  });
+  const discount = m.discount ?? 0;
+  const savings = receiptSavings(m);
   return [
     `${m.shopName} — Reçu n° ${m.number}`,
     receiptDate(m.date),
     ...lines,
+    ...(discount > 0 ? [`Sous-total : ${formatAmount(receiptSubtotal(m))}`, `Remise : −${formatAmount(discount)}`] : []),
     `Total : ${formatAmount(m.total)}`,
+    ...(savings > 0 && !m.cancelled ? [`Vous économisez ${formatAmount(savings)}`] : []),
     ...(m.method === "mixed" ? (m.parts ?? []).map((p) => `${METHOD_NAME[p.method]} : ${formatAmount(p.amount)}`) : []),
     ...(m.remaining > 0 ? [`Déjà payé : ${formatAmount(m.paid)}`, `Reste à payer : ${formatAmount(m.remaining)}`] : []),
     paymentLine(m),
@@ -79,9 +99,15 @@ export function receiptHtml(m: ReceiptModel): string {
   const rows = receiptLines(m)
     .map(
       (l) =>
-        `<tr><td>${esc(l.label)}<br><small>${l.qty} × ${esc(formatAmount(l.unitPrice))}</small></td><td class="r">${esc(formatAmount(l.qty * l.unitPrice))}</td></tr>`,
+        `<tr><td>${esc(l.label)}<br><small>${l.qty} × ${hasPromo(l) ? `<s>${esc(formatAmount(l.originalPrice))}</s> <b class="promo">${esc(formatAmount(l.unitPrice))}</b>` : esc(formatAmount(l.unitPrice))}</small></td><td class="r">${esc(formatAmount(l.qty * l.unitPrice))}</td></tr>`,
     )
     .join("");
+  const discount = m.discount ?? 0;
+  const savings = receiptSavings(m);
+  const before =
+    discount > 0
+      ? `<tr><td class="muted">Sous-total</td><td class="r">${esc(formatAmount(receiptSubtotal(m)))}</td></tr><tr><td class="promo">Remise</td><td class="r promo">−${esc(formatAmount(discount))}</td></tr>`
+      : "";
   const extra =
     m.remaining > 0
       ? `<tr><td class="muted">Déjà payé</td><td class="r">${esc(formatAmount(m.paid))}</td></tr><tr class="strong"><td>Reste à payer</td><td class="r">${esc(formatAmount(m.remaining))}</td></tr>`
@@ -107,6 +133,8 @@ export function receiptHtml(m: ReceiptModel): string {
   .r { text-align: right; white-space: nowrap; } .strong td { font-weight: bold; font-size: 14px; }
   .method { background: #EDF0EE; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
   .thanks { text-align: center; color: #6B746F; margin: 10px 0 0; }
+  .promo { color: #C8372D; } s { color: #6B746F; }
+  .saved { text-align: center; color: #C8372D; font-weight: bold; margin: 8px 0 0; }
 </style></head><body><div class="ticket">
   <div class="head">
     ${logo}
@@ -126,7 +154,8 @@ export function receiptHtml(m: ReceiptModel): string {
   <div class="label" style="margin-top:10px">Articles</div>
   <table>${rows}</table>
   <div class="cut"></div>
-  <table><tr class="strong"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
+  <table>${before}<tr class="strong"><td>Total</td><td class="r">${esc(formatAmount(m.total))}</td></tr>${extra}</table>
+  ${savings > 0 && !m.cancelled ? `<p class="saved">Vous économisez ${esc(formatAmount(savings))}</p>` : ""}
   <div class="method"><div class="label">Payé avec</div>${
     m.method === "mixed"
       ? `<table>${(m.parts ?? []).map((p) => `<tr><td>${esc(METHOD_NAME[p.method])}</td><td class="r"><b>${esc(formatAmount(p.amount))}</b></td></tr>`).join("")}</table>`

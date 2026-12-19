@@ -7,7 +7,7 @@ import { Image, Linking, Platform, StyleSheet, View } from "react-native";
 
 import { AppText, BrandIcon, Button, PaymentIcon, Screen } from "@/components";
 import { customerPhoneOfSale, ensureReceipt, useReceipt } from "@/data/receipts";
-import { paymentLine, receiptDate, receiptHtml, receiptLines, receiptText } from "@/domain/receipt";
+import { paymentLine, receiptDate, receiptHtml, receiptLines, receiptSavings, receiptSubtotal, receiptText } from "@/domain/receipt";
 import { useTranslation } from "@/i18n";
 import { formatAmount, formatPhone } from "@/lib/format";
 import { useTheme } from "@/theme";
@@ -111,7 +111,14 @@ export default function ReceiptScreen() {
             <View key={i} style={{ flexDirection: "row", gap: 12 }}>
               <View style={{ flex: 1 }}>
                 <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{l.label}</AppText>
-                <AppText variant="caption" color="textSecondary">{l.qty} × {formatAmount(l.unitPrice)}</AppText>
+                {l.originalPrice != null && l.originalPrice > l.unitPrice ? (
+                  <AppText variant="caption" color="textSecondary">
+                    {l.qty} × <AppText variant="caption" color="textSecondary" style={{ textDecorationLine: "line-through" }}>{formatAmount(l.originalPrice)}</AppText>{" "}
+                    <AppText variant="caption" color="danger" style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(l.unitPrice)}</AppText>
+                  </AppText>
+                ) : (
+                  <AppText variant="caption" color="textSecondary">{l.qty} × {formatAmount(l.unitPrice)}</AppText>
+                )}
               </View>
               <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{formatAmount(l.qty * l.unitPrice)}</AppText>
             </View>
@@ -121,7 +128,18 @@ export default function ReceiptScreen() {
         <Perforation />
 
         <View style={[styles.section, { paddingBottom: 28 }]}>
+          {(m.discount ?? 0) > 0 ? (
+            <View testID="receipt-discount" style={{ gap: 6 }}>
+              <Amount label={t("receipt.subtotal")} value={receiptSubtotal(m)} />
+              <Amount label={t("receipt.discount")} value={-(m.discount ?? 0)} danger />
+            </View>
+          ) : null}
           <Amount label={t("receipt.total")} value={m.total} strong />
+          {receiptSavings(m) > 0 && !m.cancelled ? (
+            <AppText testID="receipt-savings" variant="bodySm" color="danger" align="center" style={{ fontFamily: "Inter_700Bold" }}>
+              {t("receipt.savings", { amount: formatAmount(receiptSavings(m)) })}
+            </AppText>
+          ) : null}
           {m.remaining > 0 ? (
             <>
               <Amount label={t("receipt.paid")} value={m.paid} />
@@ -198,13 +216,15 @@ function Info({ label, value, right }: { label: string; value: string; right?: b
   );
 }
 
-function Amount({ label, value, strong }: { label: string; value: number; strong?: boolean }) {
+function Amount({ label, value, strong, danger }: { label: string; value: number; strong?: boolean; danger?: boolean }) {
   return (
     <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
-      <AppText variant={strong ? "bodyLg" : "bodyMd"} color={strong ? "text" : "textSecondary"} style={strong ? { fontFamily: "Inter_700Bold" } : undefined}>
+      <AppText variant={strong ? "bodyLg" : "bodyMd"} color={danger ? "danger" : strong ? "text" : "textSecondary"} style={strong ? { fontFamily: "Inter_700Bold" } : undefined}>
         {label}
       </AppText>
-      <AppText variant={strong ? "bodyLg" : "bodyMd"} style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(value)}</AppText>
+      <AppText variant={strong ? "bodyLg" : "bodyMd"} color={danger ? "danger" : "text"} style={{ fontFamily: "Inter_700Bold" }}>
+        {value < 0 ? `−${formatAmount(-value)}` : formatAmount(value)}
+      </AppText>
     </View>
   );
 }

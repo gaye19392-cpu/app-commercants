@@ -531,7 +531,9 @@
     "barcode_placeholder": "Scanner walla bind",
     "barcode_scan": "Scanner code-barres bi",
     "barcode_taken": "Code bii, « {{name}} » moo ko am ba pare.",
-    "barcode_check": "Seet code bi : am na benn numero bu mel ni dafa juum."
+    "barcode_check": "Seet code bi : am na benn numero bu mel ni dafa juum.",
+    "promo_price": "Joxal njëg gu wàññiku gi.",
+    "promo_not_lower": "Njëg gu wàññiku dafa wara yomb njëgu jaay bi."
   },
   "receipt": {
     "title": "Kayitu njaay",
@@ -554,7 +556,10 @@
     "paid_with": "Fey ak",
     "credit_label": "Ci bor",
     "sms_short": "SMS",
-    "pdf_short": "PDF"
+    "pdf_short": "PDF",
+    "subtotal": "Njëgu yi",
+    "discount": "Wàññi",
+    "savings": "Denc nga {{amount}}"
   },
   "online": {
     "title": "Sama boutik ci internet",
@@ -1060,7 +1065,9 @@
     "excel": "Yónne lépp ci Excel",
     "error": "Mënul a defar kayit bi. Jéemaatal.",
     "speech": "Rapoor yi. Tànnal diir bi, te imprime walla yónne kayit bi : bilaa, njaay, dépense, bor, kees walla stock.",
-    "d_stock_losses": "Njëg {{amount}} · Ñàkk {{losses}}"
+    "d_stock_losses": "Njëg {{amount}} · Ñàkk {{losses}}",
+    "discounts": "Wàññi yi nga def",
+    "discounts_detail": "Promo {{promos}} · wàññi ci jaay yi {{discounts}}. Wàññi nañu ko ba noppi ci jaay yi."
   },
   "shop_profile": {
     "title": "Mbirum bitik bi",
@@ -1592,5 +1599,35 @@
     "limit_value_block": "{{limit}} · bor tere na su ëppee",
     "credit_notified": "Su ëppee {{limit}} : dinañu yégal patron bi bor bii.",
     "credit_blocked": "Su ëppee {{limit}}, patron bi mooy def bor bi. Wàññil xaalis bi walla laaj ko."
+  },
+  "promo": {
+    "badge": "Promo -{{percent}} %",
+    "title": "Wàññi njëg (bu la neexee)",
+    "hint": "Njëg gu wàññiku ay fan, mu dugg boppam ci jaay bi.",
+    "add": "Tàmbali wàññi njëg",
+    "remove": "Taxawal wàññi njëg",
+    "price_label": "Njëg gu wàññiku (F CFA)",
+    "until": "Diirub",
+    "length_1w": "1 ayu-bés",
+    "length_2w": "2 ayu-bés",
+    "length_1m": "1 weer",
+    "length_none": "Amul jeexiit",
+    "ended": "Wàññi njëg bii jeex na ci {{date}}. Taneel beneen diir ngir delloo ko.",
+    "summary": "Promo -{{percent}} % : {{price}} te du {{regular}}, ba {{date}}.",
+    "summary_forever": "Promo -{{percent}} % : {{price}} te du {{regular}}, amul jeexiit."
+  },
+  "discount": {
+    "open": "Wàññi",
+    "title": "Wàññi",
+    "percent": "Ci %",
+    "amount": "Ci F",
+    "amount_label": "Lu ngay wàññi",
+    "subtotal": "Njëgu yi",
+    "to_pay": "Lu muy fey",
+    "discount_too_big": "Wàññi bi dafa wara gënn tuuti lépp.",
+    "apply": "Def ko",
+    "remove": "Far",
+    "applied": "Wàññi −{{amount}}",
+    "applied_percent": "Wàññi {{percent}} % · −{{amount}}"
   }
 }

@@ -71,6 +71,11 @@ function summaryBody(d: ReportData): string {
     i.margin.cost > 0
       ? note(`Marge sur les produits vendus (prix de vente − prix d'achat) : ${formatAmount(i.margin.margin)} sur ${formatAmount(i.margin.revenue)} de ventes par produit.`)
       : "",
+    i.discounts.total > 0
+      ? note(
+          `Remises accordées aux clients : ${formatAmount(i.discounts.total)} (promotions ${formatAmount(i.discounts.promos)}, remises sur les ventes ${formatAmount(i.discounts.discounts)}). Les ventes sont comptées au prix payé.`,
+        )
+      : "",
     i.personal > 0 ? note(`Argent pris pour la maison (non compté dans le bénéfice) : ${formatAmount(i.personal)}.`) : "",
     h2("Ventes par moyen de paiement"),
     table([{ label: "Moyen" }, { label: "Montant", right: true }], methodRows, ["<b>Total</b>", `<b>${F(i.revenue)}</b>`]),
@@ -334,6 +339,7 @@ export function reportSheets(d: ReportData, periodLabel: string): Sheet[] {
         [null, null],
         ["Argent pris pour la maison", i.personal],
         ["Marge sur produits vendus", i.margin.margin],
+        ["Remises accordées (promotions et remises, déjà déduites des ventes)", i.discounts.total],
         ["Dettes clients à encaisser (à ce jour)", d.debts.totalOutstanding],
         ["Stock au prix d'achat (à ce jour)", d.stock.costValue],
         ["Stock au prix de vente (à ce jour)", d.stock.sellValue],

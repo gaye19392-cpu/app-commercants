@@ -53,6 +53,9 @@ class Product(SyncMixin, Base):
             name="wholesale_valid",
         ),
         CheckConstraint("barcode <> ''", name="barcode_not_empty"),
+        # Promotion : un prix promo, avec ou sans date de fin.
+        CheckConstraint("promo_price IS NULL OR promo_price >= 0", name="promo_valid"),
+        CheckConstraint("promo_until IS NULL OR promo_price IS NOT NULL", name="promo_until_price"),
         Index("ix_products_shop_seq", "shop_id", "server_seq"),
         # Recherche au scan. Pas d'unicité : deux téléphones hors ligne pourraient donner le
         # même code à deux produits ; l'application prévient au lieu de refuser la synchro.
@@ -73,6 +76,9 @@ class Product(SyncMixin, Base):
     # Prix unitaire appliqué dès wholesale_min_qty unités dans une vente (revendeurs).
     wholesale_price: Mapped[int | None] = mapped_column(BigInteger)
     wholesale_min_qty: Mapped[int | None] = mapped_column(Integer)
+    # Promotion : prix appliqué jusqu'au promo_until inclus (heure de Dakar), ou sans fin.
+    promo_price: Mapped[int | None] = mapped_column(BigInteger)
+    promo_until: Mapped[date | None] = mapped_column(Date)
     # Code-barres imprimé sur l'emballage (EAN-13, EAN-8, Code 128…) ou QR code.
     barcode: Mapped[str | None] = mapped_column(String(32))
     photo_url: Mapped[str | None] = mapped_column(Text)  # chemin dans Supabase Storage
@@ -132,6 +138,7 @@ class Sale(SyncMixin, Base):
     __table_args__ = (
         check_in("payment_method", PaymentMethod),
         CheckConstraint("total >= 0", name="total_positive"),
+        CheckConstraint("discount >= 0", name="discount_positive"),
         Index("ix_sales_shop_seq", "shop_id", "server_seq"),
         Index("ix_sales_shop_sold_at", "shop_id", "sold_at"),
     )
@@ -140,6 +147,9 @@ class Sale(SyncMixin, Base):
         UUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL")
     )
     total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    # Remise accordée sur la vente (F) : total = articles − remise. Les ventes au montant
+    # libre n'en ont pas (le commerçant tape directement le prix).
+    discount: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
     payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
     sold_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(200))
@@ -156,6 +166,9 @@ class SaleItem(SyncMixin, Base):
     __tablename__ = "sale_items"
     __table_args__ = (
         CheckConstraint("qty > 0 AND unit_price >= 0", name="qty_price_positive"),
+        CheckConstraint(
+            "original_price IS NULL OR original_price >= 0", name="original_price_positive"
+        ),
         Index("ix_sale_items_shop_seq", "shop_id", "server_seq"),
     )
 
@@ -169,6 +182,8 @@ class SaleItem(SyncMixin, Base):
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     unit_price: Mapped[int] = mapped_column(BigInteger, nullable=False)
     unit_cost: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # Prix normal quand une promotion a baissé unit_price (affiché barré sur le reçu).
+    original_price: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class SalePayment(SyncMixin, Base):

@@ -11,12 +11,14 @@ Confidentialité :
 import math
 import uuid
 from dataclasses import dataclass
+from datetime import date
 
 from sqlalchemy import func, literal, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import not_found
 from app.models import Product, Shop
+from app.services.debts import today_in_dakar
 
 ACTIVITY_LABELS = {
     "food": "Alimentation",
@@ -36,6 +38,28 @@ class PublicProduct:
     available: bool
     wholesale_price: int | None = None
     wholesale_min_qty: int | None = None
+    # Promotion en cours : price est le prix promo, regular_price le prix normal (barré).
+    regular_price: int | None = None
+
+
+def promo_active(p: Product, today: date) -> bool:
+    return (
+        p.promo_price is not None
+        and p.promo_price < p.sell_price
+        and (p.promo_until is None or p.promo_until >= today)
+    )
+
+
+def public_product(p: Product, today: date) -> PublicProduct:
+    promo = promo_active(p, today)
+    return PublicProduct(
+        p.name,
+        p.promo_price if promo and p.promo_price is not None else p.sell_price,
+        p.stock_qty > 0,
+        p.wholesale_price,
+        p.wholesale_min_qty,
+        regular_price=p.sell_price if promo else None,
+    )
 
 
 @dataclass
@@ -69,12 +93,7 @@ async def get_public_shop(session: AsyncSession, slug: str) -> PublicShop:
         activity_label=ACTIVITY_LABELS.get(shop.activity_type, "Commerce"),
         place=", ".join(p for p in (shop.zone, shop.city) if p) or None,
         phone=shop.phone,
-        products=[
-            PublicProduct(
-                p.name, p.sell_price, p.stock_qty > 0, p.wholesale_price, p.wholesale_min_qty
-            )
-            for p in rows
-        ],
+        products=[public_product(p, today_in_dakar()) for p in rows],
     )
 
 

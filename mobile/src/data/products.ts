@@ -10,6 +10,7 @@ import { db } from "@/db/client";
 import { deleteLocal, saveLocal } from "@/db/local";
 import { products } from "@/db/schema";
 import { normalizeBarcode } from "@/domain/barcode";
+import { promoError } from "@/domain/promo";
 import { wholesaleError } from "@/domain/wholesale";
 import { newId } from "@/lib/ids";
 import { deletePhoto } from "@/lib/photos";
@@ -41,6 +42,9 @@ export type ProductInput = {
   /** Prix de gros et quantité minimum : les deux ou aucun (null). */
   wholesalePrice?: number | null;
   wholesaleMinQty?: number | null;
+  /** Promotion : prix promo et dernier jour (AAAA-MM-JJ, null : sans fin). */
+  promoPrice?: number | null;
+  promoUntil?: string | null;
   /** Code-barres (normalisé à l'enregistrement) ; null : aucun. */
   barcode?: string | null;
   localPhotoUri?: string | null;
@@ -52,6 +56,8 @@ function validate(input: ProductInput) {
   if (input.buyPrice < 0 || input.lowStockThreshold < 0) throw new Error("invalid");
   const wholesale = wholesaleError(input.sellPrice, input.wholesalePrice ?? null, input.wholesaleMinQty ?? null);
   if (wholesale) throw new Error(wholesale);
+  const promo = promoError(input.sellPrice, input.promoPrice ?? null);
+  if (promo) throw new Error(promo);
 }
 
 export function createProduct(shopId: string, input: ProductInput): string {
@@ -69,6 +75,8 @@ export function createProduct(shopId: string, input: ProductInput): string {
     unit: input.unit ?? null,
     wholesalePrice: input.wholesalePrice ?? null,
     wholesaleMinQty: input.wholesaleMinQty ?? null,
+    promoPrice: input.promoPrice ?? null,
+    promoUntil: input.promoPrice != null ? (input.promoUntil ?? null) : null,
     barcode,
     localPhotoUri: input.localPhotoUri ?? null,
     deviceId: deviceId(),
@@ -81,6 +89,7 @@ export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "sto
   const current = db.select().from(products).where(eq(products.id, id)).get();
   if (!current) return;
   if (patch.barcode !== undefined) patch = { ...patch, barcode: normalizeBarcode(patch.barcode) };
+  if (patch.promoPrice === null) patch = { ...patch, promoUntil: null }; // pas de date sans promotion
   const next = { ...current, ...patch, name: (patch.name ?? current.name).trim() };
   validate({ ...next, stockQty: current.stockQty });
   if (patch.localPhotoUri !== undefined && patch.localPhotoUri !== current.localPhotoUri) deletePhoto(current.localPhotoUri);
@@ -88,6 +97,10 @@ export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "sto
   // Prix et quantité de gros vont ensemble : un autre téléphone ne doit jamais garder l'un sans l'autre.
   if (changed.includes("wholesalePrice") !== changed.includes("wholesaleMinQty")) {
     changed.push(changed.includes("wholesalePrice") ? "wholesaleMinQty" : "wholesalePrice");
+  }
+  // Promotion : prix et date de fin ensemble (relancer une promotion change souvent les deux).
+  if (changed.includes("promoPrice") !== changed.includes("promoUntil")) {
+    changed.push(changed.includes("promoPrice") ? "promoUntil" : "promoPrice");
   }
   // Photo seule : changement local uniquement (la photo ne part pas encore au serveur).
   if (changed.length === 0) {

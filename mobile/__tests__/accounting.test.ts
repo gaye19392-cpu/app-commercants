@@ -68,6 +68,21 @@ describe("compte de résultat", () => {
     expect(r.expenses).toEqual([{ category: "goods", amount: 6000 }, { category: "transport", amount: 2500 }]);
     expect(r.margin).toEqual({ revenue: 5000, cost: 4000, margin: 1000 });
   });
+
+  it("compte les remises et les retire de la marge", () => {
+    const r = incomeStatement(
+      [{ ...sale("a", 2600, "cash"), discount: 400 }, sale("b", 900, "cash")],
+      [],
+      [
+        { label: "Riz", qty: 2, unitPrice: 900, unitCost: 700, saleId: "a", originalPrice: 1000 },
+        { label: "Huile", qty: 1, unitPrice: 1200, unitCost: 1000, saleId: "a" },
+        { label: "Riz", qty: 1, unitPrice: 900, unitCost: 700, saleId: "b", originalPrice: 1000 },
+      ],
+    );
+    expect(r.discounts).toEqual({ promos: 300, discounts: 400, total: 700 });
+    // 3 900 F d'articles − 400 F de remise = 3 500 F encaissés ; coût 3 100 F.
+    expect(r.margin).toEqual({ revenue: 3500, cost: 3100, margin: 400 });
+  });
 });
 
 describe("journal de caisse", () => {

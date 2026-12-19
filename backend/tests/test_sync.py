@@ -1,6 +1,7 @@
 """Synchronisation hors ligne : idempotence, immuabilité, conflits, stock, dettes, isolation."""
 
 import uuid
+from typing import Any
 
 import httpx
 
@@ -744,6 +745,79 @@ async def test_wholesale_price_is_synced_and_checked(client: httpx.AsyncClient) 
         shop,
         [change("products", uuid.uuid4(), name="Sucre", sell_price=700, **b) for b in bad],
     )
+    assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * len(bad)
+
+
+async def test_promotion_and_discount_are_synced_and_checked(
+    client: httpx.AsyncClient,
+) -> None:
+    shop = await onboard(client)
+    rice = uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change(
+                "products",
+                rice,
+                name="Riz",
+                sell_price=1000,
+                promo_price=900,
+                promo_until="2026-12-31",
+            )
+        ],
+    )
+    data = await row(client, shop, "products", rice)
+    assert (data["promo_price"], data["promo_until"]) == (900, "2026-12-31")
+    # Promotion sans fin, puis retirée.
+    await push(
+        client,
+        shop,
+        [change("products", rice, promo_until=None, base_version=1, fields=["promo_until"])],
+    )
+    assert (await row(client, shop, "products", rice))["promo_until"] is None
+    await push(
+        client,
+        shop,
+        [change("products", rice, promo_price=None, base_version=2, fields=["promo_price"])],
+    )
+    assert (await row(client, shop, "products", rice))["promo_price"] is None
+
+    # Vente : 2 riz en promo (prix normal 1000) puis 100 F de remise sur le total.
+    sale, item = uuid.uuid4(), uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("sales", sale, total=1700, discount=100, payment_method="cash", sold_at=NOW),
+            change(
+                "sale_items",
+                item,
+                sale_id=str(sale),
+                product_id=str(rice),
+                label="Riz",
+                qty=2,
+                unit_price=900,
+                original_price=1000,
+            ),
+        ],
+    )
+    assert (await row(client, shop, "sales", sale))["discount"] == 100
+    assert (await row(client, shop, "sale_items", item))["original_price"] == 1000
+    # Une vente envoyée par une ancienne version de l'application : remise 0.
+    old = uuid.uuid4()
+    await push(client, shop, [change("sales", old, total=500, payment_method="cash", sold_at=NOW)])
+    assert (await row(client, shop, "sales", old))["discount"] == 0
+
+    bad: list[tuple[str, dict[str, Any]]] = [
+        ("products", {"name": "Sucre", "sell_price": 700, "promo_price": -1}),
+        ("products", {"name": "Sucre", "sell_price": 700, "promo_until": "2026-12-31"}),
+        (
+            "sales",
+            {"total": 500, "discount": -5, "payment_method": "cash", "sold_at": NOW},
+        ),
+    ]
+    result = await push(client, shop, [change(t, uuid.uuid4(), **b) for t, b in bad])
     assert [r["code"] for r in result["rejected"]] == ["invalid_data"] * len(bad)
 
 

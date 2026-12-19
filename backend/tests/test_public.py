@@ -73,13 +73,22 @@ async def test_public_page_shows_catalog_without_private_data(
                 wholesale_price=2400,
                 wholesale_min_qty=10,
             ),
-            change("products", name="Huile 2 L", buy_price=3000, sell_price=3500, stock_qty=0),
+            change(
+                "products",
+                name="Huile 2 L",
+                buy_price=3000,
+                sell_price=3500,
+                stock_qty=0,
+                promo_price=3200,  # promotion sans fin
+            ),
             change(
                 "products",
                 name="<script>alert(1)</script>",
                 buy_price=1,
                 sell_price=999,
                 stock_qty=1,
+                promo_price=500,
+                promo_until="2020-01-31",  # promotion terminée : prix normal
             ),
         ],
     )
@@ -93,6 +102,8 @@ async def test_public_page_shows_catalog_without_private_data(
     assert "Riz parfumé 5 kg" in html and "2 500 F" in html
     assert "Gros : 2\u202f400\u00a0F dès 10" in html  # espaces insécables
     assert "Rupture de stock" in html  # l'huile n'est plus disponible
+    assert '3\u202f200\u00a0F <s class="was">3\u202f500\u00a0F</s>' in html
+    assert html.count("Promo</span>") == 1
     assert "https://wa.me/221771234567?text=" in html
     assert "2350" not in html and "2 350" not in html  # jamais le prix d'achat
     assert "12 en stock" not in html  # jamais les quantités

@@ -95,6 +95,9 @@ export const products = sqliteTable(
     /** Prix unitaire appliqué dès wholesaleMinQty unités dans une vente (les deux ou aucun). */
     wholesalePrice: integer("wholesale_price"),
     wholesaleMinQty: integer("wholesale_min_qty"),
+    /** Promotion : prix appliqué à la vente jusqu'au promoUntil inclus (AAAA-MM-JJ), ou sans fin. */
+    promoPrice: integer("promo_price"),
+    promoUntil: text("promo_until"),
     /** Code-barres de l'emballage (EAN-13 normalisé, Code 128, QR…). */
     barcode: text("barcode"),
     photoUrl: text("photo_url"),
@@ -155,6 +158,8 @@ export const sales = sqliteTable(
     ...syncColumns,
     customerId: text("customer_id"),
     total: integer("total").notNull(),
+    /** Remise sur la vente (F) : total = articles − remise. Patron et gérant seulement. */
+    discount: integer("discount").notNull().default(0),
     paymentMethod: text("payment_method", {
       // « mixed » : plusieurs moyens, détail dans sale_payments (+ dette pour la part à crédit).
       enum: ["cash", "wave", "orange_money", "credit", "mixed"],
@@ -181,6 +186,8 @@ export const saleItems = sqliteTable(
     qty: integer("qty").notNull(),
     unitPrice: integer("unit_price").notNull(),
     unitCost: integer("unit_cost").notNull().default(0),
+    /** Prix normal quand une promotion a baissé unitPrice (barré sur le reçu). */
+    originalPrice: integer("original_price"),
   },
   (t) => [index("ix_sale_items_sale").on(t.saleId)],
 );

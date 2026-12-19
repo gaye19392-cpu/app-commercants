@@ -531,7 +531,9 @@
     "barcode_placeholder": "Scannez ou tapez",
     "barcode_scan": "Scanner le code-barres",
     "barcode_taken": "Ce code est déjà celui de « {{name}} ».",
-    "barcode_check": "Vérifiez le code : un chiffre semble faux."
+    "barcode_check": "Vérifiez le code : un chiffre semble faux.",
+    "promo_price": "Donnez le prix promo.",
+    "promo_not_lower": "Le prix promo doit être plus bas que le prix de vente."
   },
   "receipt": {
     "title": "Reçu de vente",
@@ -554,7 +556,10 @@
     "paid_with": "Payé avec",
     "credit_label": "À crédit",
     "sms_short": "SMS",
-    "pdf_short": "PDF"
+    "pdf_short": "PDF",
+    "subtotal": "Sous-total",
+    "discount": "Remise",
+    "savings": "Vous économisez {{amount}}"
   },
   "online": {
     "title": "Ma boutique en ligne",
@@ -1060,7 +1065,9 @@
     "excel": "Tout exporter en Excel",
     "error": "Impossible de préparer le document. Réessayez.",
     "speech": "Rapports. Choisissez la période, puis imprimez ou partagez le document : bilan, ventes, dépenses, dettes, caisse ou stock.",
-    "d_stock_losses": "Valeur {{amount}} · Pertes {{losses}}"
+    "d_stock_losses": "Valeur {{amount}} · Pertes {{losses}}",
+    "discounts": "Remises accordées",
+    "discounts_detail": "Promotions {{promos}} · remises sur les ventes {{discounts}}. Déjà déduites des ventes."
   },
   "shop_profile": {
     "title": "Profil de la boutique",
@@ -1592,5 +1599,35 @@
     "limit_value_block": "{{limit}} · crédit bloqué au-dessus",
     "credit_notified": "Au-dessus de {{limit}} : le patron sera prévenu de ce crédit.",
     "credit_blocked": "Au-dessus de {{limit}}, le crédit doit être fait par le patron. Baissez le montant ou demandez-lui."
+  },
+  "promo": {
+    "badge": "Promo -{{percent}} %",
+    "title": "Promotion (facultatif)",
+    "hint": "Un prix réduit pendant quelques jours, appliqué tout seul à la vente.",
+    "add": "Lancer une promotion",
+    "remove": "Arrêter la promotion",
+    "price_label": "Prix promo (F CFA)",
+    "until": "Pendant",
+    "length_1w": "1 semaine",
+    "length_2w": "2 semaines",
+    "length_1m": "1 mois",
+    "length_none": "Sans fin",
+    "ended": "Cette promotion s'est terminée le {{date}}. Choisissez une nouvelle durée pour la relancer.",
+    "summary": "Promo -{{percent}} % : {{price}} au lieu de {{regular}}, jusqu'au {{date}} inclus.",
+    "summary_forever": "Promo -{{percent}} % : {{price}} au lieu de {{regular}}, sans date de fin."
+  },
+  "discount": {
+    "open": "Remise",
+    "title": "Remise",
+    "percent": "En %",
+    "amount": "En F",
+    "amount_label": "Montant de la remise",
+    "subtotal": "Articles",
+    "to_pay": "À payer",
+    "discount_too_big": "La remise doit être plus petite que le total.",
+    "apply": "Appliquer",
+    "remove": "Retirer",
+    "applied": "Remise −{{amount}}",
+    "applied_percent": "Remise {{percent}} % · −{{amount}}"
   }
 }

@@ -260,7 +260,8 @@ async def _after_insert(
 
 def _check_role(role: str, change: Change) -> None:
     """Le vendeur vend, fait crédit, encaisse et ferme la caisse ; il n'annule rien, ne
-    supprime rien, ne touche ni aux produits, ni au stock, ni aux fournisseurs."""
+    supprime rien, ne fait pas de remise, ne touche ni aux produits, ni au stock, ni aux
+    fournisseurs."""
     if role != "seller":
         return
     if (
@@ -270,6 +271,12 @@ def _check_role(role: str, change: Change) -> None:
     ):
         raise ChangeRejectedError(
             "forbidden_role", "Un vendeur ne peut pas faire cela : demandez au patron."
+        )
+    # Les promotions des produits s'appliquent toutes seules ; une remise sur la vente,
+    # elle, est réservée au patron et au gérant.
+    if change.table == "sales" and (change.data.get("discount") or 0) > 0:
+        raise ChangeRejectedError(
+            "forbidden_role", "Seul le patron ou le gérant peut faire une remise."
         )
 
 

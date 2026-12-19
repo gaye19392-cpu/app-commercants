@@ -161,6 +161,26 @@ async def test_seller_sells_but_cannot_cancel_or_touch_stock(
     assert product["sell_price"] == 2500 and product["stock_qty"] == 8
 
 
+async def test_only_owner_and_manager_give_discounts(
+    client: httpx.AsyncClient, employee: httpx.AsyncClient
+) -> None:
+    shop = await onboard(client)
+    await hire(client, employee, shop)
+    sale: dict[str, Any] = {"total": 900, "payment_method": "cash", "sold_at": NOW}
+    result = await push(
+        employee,
+        shop,
+        [
+            change("sales", **sale, discount=100),
+            change("sales", **sale, discount=0),  # sans remise : accepté
+        ],
+    )
+    assert [r["code"] for r in result["rejected"]] == ["forbidden_role"]
+    assert len(result["accepted"]) == 1
+    result = await push(client, shop, [change("sales", **sale, discount=100)])
+    assert len(result["accepted"]) == 1
+
+
 async def test_seller_never_receives_costs_suppliers_or_tontine(
     client: httpx.AsyncClient, employee: httpx.AsyncClient
 ) -> None:

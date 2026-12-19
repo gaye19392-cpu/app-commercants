@@ -83,6 +83,7 @@ export function loadReport(shopId: string, range: Range) {
       at: sales.soldAt,
       total: sales.total,
       method: sales.paymentMethod,
+      discount: sales.discount,
       customer: customers.name,
       items: sql<string | null>`(SELECT group_concat(CASE WHEN qty > 1 THEN qty || ' × ' || label ELSE label END, ', ') FROM sale_items WHERE sale_id = ${sales.id})`,
     })
@@ -103,7 +104,14 @@ export function loadReport(shopId: string, range: Range) {
   }
 
   const itemRows: ItemRow[] = db
-    .select({ label: saleItems.label, qty: saleItems.qty, unitPrice: saleItems.unitPrice, unitCost: saleItems.unitCost })
+    .select({
+      label: saleItems.label,
+      qty: saleItems.qty,
+      unitPrice: saleItems.unitPrice,
+      unitCost: saleItems.unitCost,
+      saleId: saleItems.saleId,
+      originalPrice: saleItems.originalPrice,
+    })
     .from(saleItems)
     .innerJoin(sales, eq(sales.id, saleItems.saleId))
     .where(and(eq(sales.shopId, shopId), gte(sales.soldAt, range.start), lt(sales.soldAt, range.end), notReversed(sales)))

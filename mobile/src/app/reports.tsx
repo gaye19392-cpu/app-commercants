@@ -232,6 +232,17 @@ export default function ReportsScreen() {
             {figure(t("reports.expenses"), data.income.totalExpenses)}
             {figure(good ? t("reports.profit") : t("reports.loss"), data.income.result, good ? "primary" : "danger")}
           </Card>
+          {data.income.discounts.total > 0 ? (
+            <Card testID="report-discounts" style={{ gap: 2 }}>
+              <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+                <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("reports.discounts")}</AppText>
+                <AppText variant="bodyLg" color="danger" style={{ fontFamily: "Inter_700Bold" }}>−{formatAmount(data.income.discounts.total)}</AppText>
+              </View>
+              <AppText variant="caption" color="textSecondary">
+                {t("reports.discounts_detail", { promos: formatAmount(data.income.discounts.promos), discounts: formatAmount(data.income.discounts.discounts) })}
+              </AppText>
+            </Card>
+          ) : null}
 
           <Card style={{ paddingVertical: 4 }}>
             <AppText variant="caption" color="textSecondary" style={{ paddingTop: 12, textTransform: "uppercase", letterSpacing: 0.6 }}>

@@ -53,7 +53,9 @@ async def receipt_pdf(session: AsyncSession, shop: Shop, sale_id: uuid.UUID) -> 
     )
     credit_part = sale.total - sum(p.amount for p in parts)
 
-    lines = [(i.label, i.qty, i.unit_price) for i in items] or [("Vente", 1, sale.total)]
+    lines = [(i.label, i.qty, i.unit_price, i.original_price) for i in items] or [
+        ("Vente", 1, sale.total, None)
+    ]
     buffer = io.BytesIO()
     width, height = A6
     pdf = Canvas(buffer, pagesize=A6)
@@ -88,15 +90,23 @@ async def receipt_pdf(session: AsyncSession, shop: Shop, sale_id: uuid.UUID) -> 
     if customer:
         text(f"Client : {customer.name}", 8, MUTED)
         y -= 5 * mm
-    for label, qty, price in lines:
+    for label, qty, price, original in lines:
         text(label[:38], 9)
         text(fcfa(qty * price), 9, align="right")
         y -= 3.8 * mm
-        text(f"{qty} × {fcfa(price)}", 7, MUTED)
+        promo = f" (au lieu de {fcfa(original)})" if original and original > price else ""
+        text(f"{qty} × {fcfa(price)}{promo}", 7, MUTED)
         y -= 5 * mm
     pdf.setStrokeColor(HexColor("#E6E1D8"))
     pdf.line(x, y + 2 * mm, right, y + 2 * mm)
     y -= 3 * mm
+    if sale.discount > 0:
+        text("Sous-total", 9, MUTED)
+        text(fcfa(sale.total + sale.discount), 9, MUTED, align="right")
+        y -= 5 * mm
+        text("Remise", 9, RED)
+        text(f"−{fcfa(sale.discount)}", 9, RED, align="right")
+        y -= 5 * mm
     text("Total", 11, GREEN, bold=True)
     text(fcfa(sale.total), 11, GREEN, bold=True, align="right")
     if remaining > 0:

@@ -159,18 +159,27 @@ function PaymentTile({ method, label, active, onPress }: { method: PaymentMethod
 }
 
 /** Lien « Payer avec plusieurs moyens » : bien lisible, gris tant qu'il n'y a rien à payer. */
-export function SplitLink({ label, enabled, onPress, icon: Icon }: { label: string; enabled: boolean; onPress: () => void; icon: LucideIcon }) {
+export function SplitLink({ label, enabled, onPress, icon: Icon, testID = "sale-split", tone = "primary" }: {
+  label: string;
+  enabled: boolean;
+  onPress: () => void;
+  icon: LucideIcon;
+  testID?: string;
+  /** « danger » : remise accordée (rouge). */
+  tone?: "primary" | "danger";
+}) {
   const theme = useTheme();
-  const color = enabled ? "primary" : "textSecondary";
+  const color = enabled ? tone : "textSecondary";
+  const soft = tone === "danger" ? theme.colors.dangerSoft : theme.colors.primarySoft;
   return (
     <Tap
-      testID="sale-split"
+      testID={testID}
       accessibilityRole="button"
       accessibilityState={{ disabled: !enabled }}
       disabled={!enabled}
       onPress={onPress}
       hitSlop={8}
-      style={({ pressed }) => [styles.splitLink, { backgroundColor: enabled ? theme.colors.primarySoft : theme.colors.surfaceMuted, opacity: pressed ? 0.7 : 1 }]}
+      style={({ pressed }) => [styles.splitLink, { backgroundColor: enabled ? soft : theme.colors.surfaceMuted, opacity: pressed ? 0.7 : 1 }]}
     >
       <Icon size={17} color={theme.colors[color]} strokeWidth={2.2} />
       <AppText variant="bodySm" color={color} style={{ fontFamily: "Inter_600SemiBold" }}>{label}</AppText>
@@ -240,11 +249,13 @@ export function QuantityStepper({ value, onChange, label }: {
 }
 
 /** Carte produit de « Vente par produit » (maquette 11). */
-export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockLabel, lowLabel, photo, regularPrice, wholesaleLabel, wholesaleHint }: {
+export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockLabel, lowLabel, photo, regularPrice, wholesaleLabel, wholesaleHint, promoLabel }: {
   photo?: string | null;
-  /** Prix de gros appliqué : l'ancien prix barré à côté, et le badge « Gros ». */
+  /** Prix de gros ou promotion appliqués : l'ancien prix barré à côté, et le badge. */
   regularPrice?: number;
   wholesaleLabel?: string;
+  /** Promotion en cours (ex. « Promo -10 % ») : prix en rouge, badge rouge. */
+  promoLabel?: string;
   /** Ex. « Gros : 850 F dès 10 » (prix de gros pas encore atteint). */
   wholesaleHint?: string;
   /** Épuisé : badge rouge (lowLabel porte alors « Épuisé »). */
@@ -278,12 +289,16 @@ export function ProductTile({ name, price, lowStock, soldOut, qty, onQty, stockL
       <View style={{ padding: 10, gap: 2 }}>
         <AppText variant="bodySm" numberOfLines={2} style={{ fontFamily: "Inter_600SemiBold", minHeight: 40 }}>{name}</AppText>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <AppText variant="bodyMd" color={regularPrice ? "primary" : "text"} style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
+          <AppText variant="bodyMd" color={promoLabel ? "danger" : regularPrice ? "primary" : "text"} style={{ fontFamily: "Inter_700Bold" }}>{formatAmount(price)}</AppText>
           {regularPrice ? (
             <AppText variant="caption" color="textSecondary" style={{ textDecorationLine: "line-through" }}>{formatAmount(regularPrice)}</AppText>
           ) : null}
         </View>
-        {regularPrice && wholesaleLabel ? (
+        {regularPrice && promoLabel ? (
+          <View testID="tile-promo" style={[styles.wholesaleBadge, { backgroundColor: theme.colors.danger }]}>
+            <AppText variant="caption" color="onPrimary" style={{ fontFamily: "Inter_700Bold", fontSize: 11, lineHeight: 14 }}>{promoLabel}</AppText>
+          </View>
+        ) : regularPrice && wholesaleLabel ? (
           <View style={[styles.wholesaleBadge, { backgroundColor: theme.colors.primarySoft }]}>
             <AppText variant="caption" color="primary" style={{ fontFamily: "Inter_700Bold", fontSize: 11, lineHeight: 14 }}>{wholesaleLabel}</AppText>
           </View>

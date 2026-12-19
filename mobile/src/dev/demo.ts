@@ -6,6 +6,7 @@
 import { db } from "@/db/client";
 import { contributions, customers, debts, expenses, goals, payments, products, profile, saleItems, sales, shops, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
+import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
@@ -81,7 +82,7 @@ export function seedDemo(): void {
         { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5 },
         { ...base, id: "p2", name: "Huile 2 L", buyPrice: 3000, sellPrice: 3500, stockQty: 1, lowStockThreshold: 3 },
         { ...base, id: "p3", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3, wholesalePrice: 2400, wholesaleMinQty: 5, barcode: "6111245591234" },
-        { ...base, id: "p4", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781" },
+        { ...base, id: "p4", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781", promoPrice: 1350, promoUntil: promoUntilFor("1w", todayIso()) },
         { ...base, id: "p5", name: "Savon de Marseille", buyPrice: 400, sellPrice: 500, stockQty: 0, lowStockThreshold: 6 },
       ])
       .onConflictDoNothing()

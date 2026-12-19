@@ -77,8 +77,16 @@ export function recordCreditSale(input: {
   amount: number;
   dueDate: string | null;
   lines?: CartLine[];
+  discount?: number;
 }): { saleId: string; debtId: string } {
-  const sale = buildSale({ shopId: input.shopId, total: input.amount, method: "credit", lines: input.lines, customerId: input.customerId });
+  const sale = buildSale({
+    shopId: input.shopId,
+    total: input.amount,
+    method: "credit",
+    lines: input.lines,
+    customerId: input.customerId,
+    discount: input.discount,
+  });
   const debtId = newId();
   const debt: LocalWrite = {
     table: "debts",
@@ -113,9 +121,11 @@ export function recordSplitSale(input: {
   lines?: CartLine[];
   customerId?: string | null;
   dueDate?: string | null;
+  discount?: number;
 }): { saleId: string; debtId: string | null } {
   const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
-  const total = lines.length ? cartTotal(lines) : input.total;
+  const discount = lines.length ? (input.discount ?? 0) : 0;
+  const total = lines.length ? cartTotal(lines) - discount : input.total;
   const state = splitState(total, input.amounts);
   if (!state.complete) throw new Error("La somme des parts doit être égale au total");
   if (state.needsCustomer && !input.customerId) throw new Error("Client obligatoire pour la part à crédit");
@@ -124,13 +134,13 @@ export function recordSplitSale(input: {
   if (parts.length === 1) {
     const only = parts[0]!;
     if (only.method === "credit") {
-      return recordCreditSale({ shopId: input.shopId, customerId: input.customerId!, amount: total, dueDate: input.dueDate ?? null, lines });
+      return recordCreditSale({ shopId: input.shopId, customerId: input.customerId!, amount: total, dueDate: input.dueDate ?? null, lines, discount });
     }
-    const saleId = recordSale({ shopId: input.shopId, total, method: only.method, lines, customerId: input.customerId ?? null });
+    const saleId = recordSale({ shopId: input.shopId, total, method: only.method, lines, customerId: input.customerId ?? null, discount });
     return { saleId, debtId: null };
   }
 
-  const sale = buildSale({ shopId: input.shopId, total, method: "mixed", lines, customerId: input.customerId ?? null });
+  const sale = buildSale({ shopId: input.shopId, total, method: "mixed", lines, customerId: input.customerId ?? null, discount });
   const device = deviceId();
   const writes: LocalWrite[] = [
     ...sale.writes,

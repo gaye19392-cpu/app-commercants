@@ -37,6 +37,29 @@ async def test_receipt_pdf_for_a_product_sale(client: httpx.AsyncClient) -> None
     assert len(r.content) > 1000
 
 
+async def test_receipt_pdf_with_a_promotion_and_a_discount(client: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    sale = uuid.uuid4()
+    await push(
+        client,
+        shop,
+        [
+            change("sales", sale, total=1700, discount=100, payment_method="cash", sold_at=NOW),
+            change(
+                "sale_items",
+                sale_id=str(sale),
+                label="Riz",
+                qty=2,
+                unit_price=900,
+                original_price=1000,
+            ),
+            change("receipts", sale_id=str(sale), number="0049"),
+        ],
+    )
+    r = await client.get(f"/receipts/{sale}/pdf", params={"shop_id": str(shop)})
+    assert r.status_code == 200 and r.content.startswith(b"%PDF")
+
+
 async def test_receipt_pdf_for_a_credit_sale(client: httpx.AsyncClient) -> None:
     shop = await onboard(client)
     customer, sale = uuid.uuid4(), uuid.uuid4()

@@ -78,6 +78,13 @@
       "when": 1797667856168,
       "tag": "0010_plafond_credit",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1797670017172,
+      "tag": "0011_promotions",
+      "breakpoints": true
     }
   ]
 }

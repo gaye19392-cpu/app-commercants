@@ -75,6 +75,31 @@ describe("vente par produit", () => {
   });
 });
 
+describe("promotion et remise", () => {
+  it("enregistre le prix normal, la remise et le total payé", () => {
+    seedProduct("riz", 12, 1000, 700);
+    const id = recordSale({
+      shopId: SHOP,
+      total: 0,
+      method: "cash",
+      discount: 300,
+      lines: [{ productId: "riz", label: "Riz", qty: 3, unitPrice: 900, unitCost: 700, originalPrice: 1000 }],
+    });
+    expect(db.select().from(sales).where(eq(sales.id, id)).get()).toMatchObject({ total: 2400, discount: 300 });
+    expect(db.select().from(saleItems).where(eq(saleItems.saleId, id)).get()).toMatchObject({ unitPrice: 900, originalPrice: 1000 });
+    const queued = db.select().from(outbox).all();
+    expect(queued[0]!.payload).toMatchObject({ total: 2400, discount: 300 });
+    expect(queued[1]!.payload).toMatchObject({ unit_price: 900, original_price: 1000 });
+  });
+
+  it("refuse une remise de tout le panier", () => {
+    seedProduct("riz", 12, 1000, 700);
+    const lines = [{ productId: "riz", label: "Riz", qty: 1, unitPrice: 1000, unitCost: 700 }];
+    expect(() => recordSale({ shopId: SHOP, total: 0, method: "cash", discount: 1000, lines })).toThrow();
+    expect(db.select().from(sales).all()).toHaveLength(0);
+  });
+});
+
 describe("annuler la dernière action", () => {
   it("crée une écriture d'annulation, remet le stock, ne s'applique qu'une fois", () => {
     seedProduct("sucre", 5, 1500);

@@ -1298,5 +1298,25 @@ ALTER TABLE shops ADD COLUMN credit_limit_block BOOLEAN DEFAULT false NOT NULL;
 
 UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
 
+-- Running upgrade 0015 -> 0016
+
+ALTER TABLE products ADD COLUMN promo_price BIGINT;
+
+ALTER TABLE products ADD COLUMN promo_until DATE;
+
+ALTER TABLE products ADD CONSTRAINT ck_products_promo_valid CHECK (promo_price IS NULL OR promo_price >= 0);
+
+ALTER TABLE products ADD CONSTRAINT ck_products_promo_until_price CHECK (promo_until IS NULL OR promo_price IS NOT NULL);
+
+ALTER TABLE sales ADD COLUMN discount BIGINT DEFAULT 0 NOT NULL;
+
+ALTER TABLE sales ADD CONSTRAINT ck_sales_discount_positive CHECK (discount >= 0);
+
+ALTER TABLE sale_items ADD COLUMN original_price BIGINT;
+
+ALTER TABLE sale_items ADD CONSTRAINT ck_sale_items_original_price_positive CHECK (original_price IS NULL OR original_price >= 0);
+
+UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
+
 COMMIT;
 

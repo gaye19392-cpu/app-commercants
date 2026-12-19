@@ -6,6 +6,8 @@
  * résultat = ventes − dépenses du commerce. L'argent de la maison est à part.
  * Dates ISO en UTC = heure de Dakar (UTC+0 toute l'année).
  */
+import { discountsGiven } from "./promo";
+
 export type ReportKind = "day" | "week" | "month" | "year" | "custom";
 export type Range = { start: string; end: string };
 export type Method = "cash" | "wave" | "orange_money";
@@ -96,6 +98,8 @@ export type SaleRow = {
   customer: string | null;
   items: string | null;
   parts?: { method: Method; amount: number }[];
+  /** Remise accordée sur la vente (F). */
+  discount?: number;
 };
 
 /** Répartition d'une vente par moyen : les parts payées, puis le reste à crédit. */
@@ -108,7 +112,16 @@ export function saleShares(s: SaleRow): { method: SaleMethod; amount: number }[]
 export type ExpenseRow = { id: string; at: string; amount: number; category: string; wallet: "business" | "personal"; note: string | null; method?: Method | null };
 export type PaymentRow = { id: string; at: string; amount: number; method: Method; customer: string };
 /** Ligne d'article vendu : coût connu seulement pour les ventes par produit. */
-export type ItemRow = { label: string; qty: number; unitPrice: number; unitCost: number };
+export type ItemRow = {
+  label: string;
+  qty: number;
+  unitPrice: number;
+  unitCost: number;
+  /** Vente de la ligne : la remise du panier est répartie sur ses articles pour la marge. */
+  saleId?: string;
+  /** Prix normal quand une promotion a baissé le prix. */
+  originalPrice?: number | null;
+};
 
 export type IncomeStatement = {
   revenue: number;
@@ -122,6 +135,8 @@ export type IncomeStatement = {
   personal: number;
   /** Marge sur les ventes par produit (prix de vente − prix d'achat), quand le coût est connu. */
   margin: { revenue: number; cost: number; margin: number };
+  /** Remises accordées : promotions (prix normal − prix payé) et remises sur les ventes. */
+  discounts: { promos: number; discounts: number; total: number };
 };
 
 export function incomeStatement(sales: SaleRow[], expenses: ExpenseRow[], items: ItemRow[]): IncomeStatement {
@@ -137,7 +152,15 @@ export function incomeStatement(sales: SaleRow[], expenses: ExpenseRow[], items:
   const list = [...cats.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
   const totalExpenses = list.reduce((a, e) => a + e.amount, 0);
   const costed = items.filter((i) => i.unitCost > 0);
-  const mRevenue = costed.reduce((a, i) => a + i.qty * i.unitPrice, 0);
+  // Remise du panier : retirée du chiffre des articles au prorata de leur montant.
+  const discountOf = new Map(sales.filter((s) => (s.discount ?? 0) > 0).map((s) => [s.id, s.discount!]));
+  const saleItemsTotal = new Map<string, number>();
+  for (const i of items) if (i.saleId && discountOf.has(i.saleId)) saleItemsTotal.set(i.saleId, (saleItemsTotal.get(i.saleId) ?? 0) + i.qty * i.unitPrice);
+  const share = (i: ItemRow) => {
+    const total = i.saleId ? saleItemsTotal.get(i.saleId) : undefined;
+    return total ? (discountOf.get(i.saleId!)! * i.qty * i.unitPrice) / total : 0;
+  };
+  const mRevenue = Math.round(costed.reduce((a, i) => a + i.qty * i.unitPrice - share(i), 0));
   const mCost = costed.reduce((a, i) => a + i.qty * i.unitCost, 0);
   return {
     revenue,
@@ -148,6 +171,10 @@ export function incomeStatement(sales: SaleRow[], expenses: ExpenseRow[], items:
     result: revenue - totalExpenses,
     personal,
     margin: { revenue: mRevenue, cost: mCost, margin: mRevenue - mCost },
+    discounts: discountsGiven(
+      sales.map((s) => ({ discount: s.discount ?? 0 })),
+      items.map((i) => ({ qty: i.qty, unitPrice: i.unitPrice, originalPrice: i.originalPrice ?? null })),
+    ),
   };
 }
 

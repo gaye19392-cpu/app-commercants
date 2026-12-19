@@ -5,6 +5,8 @@ import { StyleSheet, View } from "react-native";
 
 import { AppText, Button, EmptyState, FilterPills, ProductVisual, ProgressBar, RoundIconButton, Screen, SearchBar, Tap, useCountUp } from "@/components";
 import { stockLevel, unitMargin, useStock, type Product, type StockLevel } from "@/data/products";
+import { todayIso } from "@/domain/debts";
+import { promoActive, promoPercent } from "@/domain/promo";
 import { hasWholesale } from "@/domain/wholesale";
 import { useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
@@ -170,12 +172,40 @@ function LevelBadge({ level }: { level: StockLevel }) {
   );
 }
 
+/** Prix de vente du jour : le prix promo pendant une promotion. */
+const currentPrice = (p: Product) => (promoActive(p, todayIso()) ? p.promoPrice! : p.sellPrice);
+
+/** Pastille rouge « Promo -10 % » : promotion en cours. */
+function PromoBadge({ product: p }: { product: Product }) {
+  const theme = useTheme();
+  const { t } = useTranslation();
+  if (!promoActive(p, todayIso())) return null;
+  return (
+    <View testID={`promo-${p.name}`} style={[styles.badge, { backgroundColor: theme.colors.danger }]}>
+      <AppText variant="caption" style={[styles.bold, { color: "#FFFFFF", fontSize: 11, lineHeight: 14 }]}>
+        {t("promo.badge", { percent: promoPercent(p.sellPrice, p.promoPrice!) })}
+      </AppText>
+    </View>
+  );
+}
+
+/** Prix de vente, ou prix promo en rouge avec le prix normal barré. */
+function Price({ product: p, variant }: { product: Product; variant: "bodyLg" | "bodyMd" }) {
+  if (!promoActive(p, todayIso())) return <AppText variant={variant} style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>;
+  return (
+    <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6, flexWrap: "wrap" }}>
+      <AppText variant={variant} color="danger" style={styles.bold}>{formatAmount(p.promoPrice!)}</AppText>
+      <AppText variant="caption" color="textSecondary" style={{ textDecorationLine: "line-through" }}>{formatAmount(p.sellPrice)}</AppText>
+    </View>
+  );
+}
+
 function Photo({ product, size }: { product: Product; size?: number }) {
   return <ProductVisual name={product.name} photo={product.localPhotoUri} size={size} fontSize={size ? undefined : 38} />;
 }
 
 function a11y(t: ReturnType<typeof useTranslation>["t"], { product: p, level }: Item) {
-  return `${p.name}, ${t("stock.in_stock", { count: p.stockQty })}, ${t(`stock.level_${level}`)}, ${formatAmount(p.sellPrice)}`;
+  return `${p.name}, ${t("stock.in_stock", { count: p.stockQty })}, ${t(`stock.level_${level}`)}, ${formatAmount(currentPrice(p))}`;
 }
 
 /** Carte produit de la grille : grande photo, badge, nom, prix, niveau de stock. */
@@ -185,7 +215,7 @@ function ProductCard({ item, onPress }: { item: Item; onPress?: () => void }) {
   const { t } = useTranslation();
   const { product: p, level } = item;
   const max = Math.max(p.lowStockThreshold * 4, p.stockQty, 1);
-  const margin = unitMargin(p.buyPrice, p.sellPrice);
+  const margin = unitMargin(p.buyPrice, currentPrice(p));
   return (
     <Tap
       testID={`product-${p.name}`}
@@ -200,10 +230,13 @@ function ProductCard({ item, onPress }: { item: Item; onPress?: () => void }) {
         <View style={styles.badgeSpot}>
           <LevelBadge level={level} />
         </View>
+        <View style={styles.promoSpot}>
+          <PromoBadge product={p} />
+        </View>
       </View>
       <View style={{ padding: 12, gap: 6 }}>
         <AppText variant="bodySm" numberOfLines={2} style={[styles.semi, { minHeight: 40 }]}>{p.name}</AppText>
-        <AppText variant="bodyLg" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
+        <Price product={p} variant="bodyLg" />
         <WholesaleLine product={p} />
         <ProgressBar value={Math.max(p.stockQty, 0) / max} color={LEVEL_COLOR[level]} />
         <AppText variant="caption" color={LEVEL_TEXT[level]}>{t("stock.in_stock", { count: p.stockQty })}</AppText>
@@ -233,7 +266,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress?: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { product: p, level } = item;
-  const margin = unitMargin(p.buyPrice, p.sellPrice);
+  const margin = unitMargin(p.buyPrice, currentPrice(p));
   return (
     <Tap
       testID={`product-${p.name}`}
@@ -251,6 +284,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress?: () => void }) {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
           <AppText variant="caption" color={LEVEL_TEXT[level]}>{t("stock.in_stock", { count: p.stockQty })}</AppText>
           <LevelBadge level={level} />
+          <PromoBadge product={p} />
         </View>
         {onPress ? (
           <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={1}>
@@ -259,7 +293,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress?: () => void }) {
         ) : null}
       </View>
       <View style={{ alignItems: "flex-end", gap: 2 }}>
-        <AppText variant="bodyMd" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>
+        <Price product={p} variant="bodyMd" />
         <WholesaleLine product={p} />
       </View>
     </Tap>
@@ -278,6 +312,7 @@ const styles = StyleSheet.create({
   card: { width: "48%", flexGrow: 1, maxWidth: "50%", borderRadius: 20, overflow: "hidden" },
   cardPhoto: { height: 128, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   badgeSpot: { position: "absolute", top: 8, left: 8 },
+  promoSpot: { position: "absolute", bottom: 8, left: 8 },
   badge: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
   line: { flexDirection: "row", alignItems: "center", gap: 12, padding: 10, borderRadius: 20 },
   thumb: { width: 60, height: 60, borderRadius: 14, alignItems: "center", justifyContent: "center", overflow: "hidden" },

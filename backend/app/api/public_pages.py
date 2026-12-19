@@ -76,6 +76,7 @@ class PublicProductOut(BaseModel):
     available: bool
     wholesale_price: int | None = None
     wholesale_min_qty: int | None = None
+    regular_price: int | None = None
 
 
 class PublicShopOut(BaseModel):
@@ -109,6 +110,7 @@ async def public_shop(slug: str, session: SessionDep) -> PublicShopOut:
                 available=p.available,
                 wholesale_price=p.wholesale_price,
                 wholesale_min_qty=p.wholesale_min_qty,
+                regular_price=p.regular_price,
             )
             for p in shop.products
         ],

@@ -51,6 +51,24 @@ describe("numérotation", () => {
     expect(db.select().from(receipts).where(eq(receipts.shopId, "s1")).all()).toHaveLength(2);
     expect(db.select().from(outbox).all().filter((o) => o.tableName === "receipts")).toHaveLength(3);
   });
+  it("affiche le prix normal barré, la remise et l'économie", () => {
+    const promo: ReceiptModel = {
+      ...model,
+      lines: [{ label: "Riz", qty: 2, unitPrice: 900, originalPrice: 1000 }],
+      total: 1700,
+      paid: 1700,
+      discount: 100,
+    };
+    const text = receiptText(promo);
+    expect(text).toContain(`- Riz : 2 × 900${NBSP}F (au lieu de 1${NBSP}000${NBSP}F) = 1${NBSP}800${NBSP}F`);
+    expect(text).toContain(`Sous-total : 1${NBSP}800${NBSP}F`);
+    expect(text).toContain(`Remise : −100${NBSP}F`);
+    expect(text).toContain(`Vous économisez 300${NBSP}F`);
+    const html = receiptHtml(promo);
+    expect(html).toContain(`<s>1${NBSP}000${NBSP}F</s>`);
+    expect(html).toContain("Remise");
+  });
+
   it("format sur 4 chiffres", () => {
     expect(formatReceiptNumber(48)).toBe("0048");
     expect(formatReceiptNumber(12345)).toBe("12345");
