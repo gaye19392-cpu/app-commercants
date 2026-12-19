@@ -51,6 +51,7 @@ from app.models.marketplace import (
     UserBlock,
     UserReport,
 )
+from app.models.orders import ShopOrder
 from app.models.payments import OnlinePayment
 
 # Tables synchronisées avec le téléphone (ordre = ordre d'application des changements,
@@ -78,6 +79,7 @@ SYNCED_MODELS = [
 
 __all__ = [
     "OnlinePayment",
+    "ShopOrder",
     "Order",
     "Message",
     "ListingReport",

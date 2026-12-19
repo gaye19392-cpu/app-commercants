@@ -14,6 +14,7 @@ import {
   MapPin,
   RefreshCw,
   Settings,
+  ClipboardList,
   ShoppingBag,
   Store,
   Truck,
@@ -27,6 +28,7 @@ import { AppText, Card, ListRow, MenuGrid, MenuList, Screen, Tap } from "@/compo
 import { useShops } from "@/data/shops";
 import { isPremium } from "@/domain/subscription";
 import { useTranslation } from "@/i18n";
+import { useNewOrdersCount } from "@/data/shopOrders";
 import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
@@ -50,6 +52,7 @@ export default function MoreScreen() {
   const role = useRole();
   const owner = role === "owner";
   const seesReports = useCan("reports");
+  const newOrders = useNewOrdersCount();
   const go = (href: Parameters<typeof router.push>[0]) => () => router.push(href);
 
   const provider = profile?.authProviders[0] ?? "phone";
@@ -169,6 +172,15 @@ export default function MoreScreen() {
             onPress: go("/online-shop"),
             badge: shop?.isPublic ? t("more.on") : undefined,
             hidden: !owner,
+          },
+          {
+            key: "orders",
+            icon: ClipboardList,
+            label: t("more.tile_orders"),
+            tone: "orange",
+            onPress: go("/orders"),
+            badge: newOrders > 0 ? String(newOrders) : shop?.acceptsOrders && shop.isPublic ? t("more.on") : undefined,
+            hidden: !owner && !(shop?.acceptsOrders && shop.isPublic),
           },
           {
             key: "loyalty",

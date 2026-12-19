@@ -128,6 +128,7 @@ function saveShop(shop: ShopOut, ownerId: string) {
     loyaltyReward: shop.loyalty_reward ?? null,
     loyaltyMinAmount: shop.loyalty_min_amount ?? 0,
     isPublic: shop.is_public,
+    acceptsOrders: shop.accepts_orders ?? false,
     slug: shop.slug,
     currency: shop.currency,
     version: shop.version,

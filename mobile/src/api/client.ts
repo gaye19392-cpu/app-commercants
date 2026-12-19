@@ -16,6 +16,8 @@ import type {
   OnlinePayment,
   OrderInput,
   OrderStatus,
+  ShopOrder,
+  ShopOrderStatus,
   Thread,
   BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut, MembersOut, InviteOut, MemberRole } from "./types";
 
@@ -109,6 +111,15 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
       remove: (shopId: string, userId: string) =>
         request<void>("DELETE", `/shops/${encodeURIComponent(shopId)}/members/${encodeURIComponent(userId)}`),
       join: (code: string) => request<ShopOut>("POST", "/invites/join", { code }),
+    },
+    orders: {
+      list: (shopId: string, done = false) =>
+        request<ShopOrder[]>("GET", `/shops/${encodeURIComponent(shopId)}/orders${done ? "?done=true" : ""}`),
+      update: (shopId: string, orderId: string, status: ShopOrderStatus, saleId?: string) =>
+        request<ShopOrder>("PATCH", `/shops/${encodeURIComponent(shopId)}/orders/${encodeURIComponent(orderId)}`, {
+          status,
+          ...(saleId ? { sale_id: saleId } : {}),
+        }),
     },
     computeTrustScore: (shopId: string) =>
       request<TrustScore>("POST", `/reports/trust-score?shop_id=${encodeURIComponent(shopId)}`),

@@ -28,6 +28,7 @@ from app.models import (
     Order,
     Shop,
     ShopBadge,
+    ShopOrder,
     Subscription,
     TrustScore,
     User,
@@ -98,6 +99,7 @@ async def export_user(session: AsyncSession, user: User) -> dict[str, Any]:
             session, GroupOrderParticipant, GroupOrderParticipant.shop_id == shop.id
         )
         data["badges"] = await _rows(session, ShopBadge, ShopBadge.shop_id == shop.id)
+        data["online_orders"] = await _rows(session, ShopOrder, ShopOrder.shop_id == shop.id)
         out["shops"].append(data)
     await audit(session, user.id, "data_exported", shops=len(shops))
     return out

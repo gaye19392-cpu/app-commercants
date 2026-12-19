@@ -198,7 +198,10 @@
     "todo_late_other": "{{count}} kiliyaan yu yéex ci fey",
     "todo_late_hint": "Yónnee leen fàttali",
     "todo_stock_hint": "Bul fàtte jëndaat",
-    "health_short": "Wér-gu-yaram"
+    "health_short": "Wér-gu-yaram",
+    "todo_orders_one": "{{count}} komand ngir defar",
+    "todo_orders_other": "{{count}} komand ngir defar",
+    "todo_orders_hint": "Yónnee nañu ko ci sa xët ci internet"
   },
   "comingSoon": {
     "title": "Dina ñëw",
@@ -264,7 +267,8 @@
     "display": "Wone",
     "phone_section": "Telefon bii",
     "data_section": "Sama done yi",
-    "tile_loyalty": "Kiliyaan yu wóor"
+    "tile_loyalty": "Kiliyaan yu wóor",
+    "tile_orders": "Komand yi"
   },
   "privacy": {
     "title": "Sutura",
@@ -588,7 +592,9 @@
     "need_internet": "Internet laa soxla ngir réglage bii. Jéemaatal bu internet amee.",
     "location_denied": "Nanguwul localisation ngir ñu mën laa gis ci annuaire bi.",
     "saved": "Denc nañu ko",
-    "speech": "Sama boutik ci internet. Ubbil ko ngir séddoo sa xët ak say kiliyaan."
+    "speech": "Sama boutik ci internet. Ubbil ko ngir séddoo sa xët ak say kiliyaan.",
+    "accept_orders": "Jot komand yi",
+    "accept_orders_text": "Sa kiliyaan yi dañuy tànn njëgg yi ci sa xët te yónnee seen komand. Dinga ko jot fii, ak ab yëgle."
   },
   "directory": {
     "title": "Annuaire",
@@ -1670,5 +1676,39 @@
     "sale_use": "Jëfandikoo {{reward}}",
     "sale_used": "{{reward}} wàññi nañu ko",
     "sale_too_small": "Neexal bi ({{reward}}) mu ngi jëfandikoo ci jënd bu gëna mag."
+  },
+  "orders": {
+    "title": "Komand yi",
+    "speech": "Komandu sa kiliyaan yi ñoo fi ñëw. Defar leen, te jot xaalis bi ci benn yoon.",
+    "off_title": "Komand yu ci internet taxaw nañu",
+    "off_text": "Sa kiliyaan yi mën nañu komande ci xëtu sa bitig. Tàmbalil ko ci « Sama bitig ci internet ».",
+    "off_text_staff": "Boroom bitig bi tàmbaliwul komand yu ci internet.",
+    "enable": "Tàmbali komand yi",
+    "tab_open_one": "Ñu ngi dox ({{count}})",
+    "tab_open_other": "Ñu ngi dox ({{count}})",
+    "tab_done": "Jeex nañu",
+    "need_internet": "Soxla nga internet ngir gis komand yi.",
+    "empty": "Amul benn komand bu ngi dox",
+    "empty_done": "Amul benn komand bu jeex",
+    "empty_text": "Yónnee lënku sa bitig ci WhatsApp : sa kiliyaan yi dinañu komande ci ay saa.",
+    "hint": "Komand bu bees ? Wooal kiliyaan bi, defar ko, te jot xaalis bi.",
+    "number": "N° {{number}}",
+    "status_new": "Bu bees",
+    "status_ready": "Pare na",
+    "status_done": "Jot nañu ko",
+    "status_cancelled": "Neenal nañu ko",
+    "delivery": "Yóbbu ko",
+    "pickup": "Dina ñëw jël ko ci bitig bi",
+    "items_one": "{{count}} njëgg",
+    "items_other": "{{count}} njëgg",
+    "call": "Woo",
+    "whatsapp": "WhatsApp",
+    "mark_ready": "Komand bi pare na",
+    "paid_with": "Fey nañu ko ak",
+    "credit_hint": "Komand bi dina dugg ci bor yu kiliyaan bi.",
+    "cash": "Jot {{amount}}",
+    "cancel": "Neenal komand bi",
+    "cancel_confirm": "Waaw, neenal komand bi",
+    "not_found": "Gisuñu komand bi"
   }
 }

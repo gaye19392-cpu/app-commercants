@@ -44,6 +44,8 @@ export type ShopOut = {
   loyalty_every?: number | null;
   loyalty_reward?: number | null;
   loyalty_min_amount?: number;
+  /** Commandes en ligne ; absent des anciennes réponses. */
+  accepts_orders?: boolean;
   employees_count: number;
   is_public: boolean;
   slug: string | null;
@@ -88,9 +90,29 @@ export type ShopUpdate = Partial<{
   loyalty_reward: number | null;
   loyalty_min_amount: number;
   is_public: boolean;
+  accepts_orders: boolean;
   latitude: number | null;
   longitude: number | null;
 }>;
+
+export type ShopOrderStatus = "new" | "ready" | "done" | "cancelled";
+export type ShopOrderItem = { product_id: string; name: string; qty: number; unit_price: number; original_price: number | null };
+/** Commande d'un client depuis la page publique (prix figés par le serveur). */
+export type ShopOrder = {
+  id: string;
+  number: number;
+  customer_name: string;
+  customer_phone: string;
+  delivery: boolean;
+  address: string | null;
+  note: string | null;
+  items: ShopOrderItem[];
+  total: number;
+  status: ShopOrderStatus;
+  sale_id: string | null;
+  created_at: string;
+  done_at: string | null;
+};
 
 export type DirectoryEntry = {
   name: string;

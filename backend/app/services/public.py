@@ -40,6 +40,7 @@ class PublicProduct:
     wholesale_min_qty: int | None = None
     # Promotion en cours : price est le prix promo, regular_price le prix normal (barré).
     regular_price: int | None = None
+    id: uuid.UUID | None = None  # pour le formulaire de commande
 
 
 def promo_active(p: Product, today: date) -> bool:
@@ -59,6 +60,7 @@ def public_product(p: Product, today: date) -> PublicProduct:
         p.wholesale_price,
         p.wholesale_min_qty,
         regular_price=p.sell_price if promo else None,
+        id=p.id,
     )
 
 
@@ -72,6 +74,7 @@ class PublicShop:
     place: str | None
     phone: str | None
     products: list[PublicProduct]
+    accepts_orders: bool = False
 
 
 async def get_public_shop(session: AsyncSession, slug: str) -> PublicShop:
@@ -94,6 +97,7 @@ async def get_public_shop(session: AsyncSession, slug: str) -> PublicShop:
         place=", ".join(p for p in (shop.zone, shop.city) if p) or None,
         phone=shop.phone,
         products=[public_product(p, today_in_dakar()) for p in rows],
+        accepts_orders=shop.accepts_orders,
     )
 
 

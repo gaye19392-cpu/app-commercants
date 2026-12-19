@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # Adresse publique de l'API : sert aux liens des boutiques en ligne (https://…/s/<slug>).
     public_base_url: str = "http://localhost:8000"
     rate_limit_public: str = "60/minute"
+    rate_limit_orders: str = "20/hour"  # pages de commande, par adresse IP
 
     # Rappels SMS (Phase 4). "log" : écrit le SMS dans les journaux sans l'envoyer (dév.).
     sms_provider: str = "log"  # log | twilio | orange

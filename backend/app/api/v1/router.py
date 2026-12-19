@@ -6,6 +6,7 @@ from app.api.v1 import (
     marketplace,
     me,
     members,
+    orders,
     payments,
     receipts,
     reports,
@@ -19,6 +20,7 @@ api_router.include_router(me.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(shops.router)
 api_router.include_router(members.router)
+api_router.include_router(orders.router)
 api_router.include_router(sync.router)
 api_router.include_router(reports.router)
 api_router.include_router(receipts.router)

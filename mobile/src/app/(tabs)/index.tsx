@@ -1,4 +1,4 @@
-import { router, type Href } from "expo-router";
+import { router, useFocusEffect, type Href } from "expo-router";
 import {
   CheckCircle2,
   ChevronDown,
@@ -10,6 +10,7 @@ import {
   HandCoins,
   Plus,
   Receipt,
+  ShoppingBag,
   Sparkles,
   Store,
   TrendingDown,
@@ -18,7 +19,7 @@ import {
   Wallet,
   type LucideIcon,
 } from "lucide-react-native";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
@@ -27,6 +28,7 @@ import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
+import { useShopOrders, useNewOrdersCount } from "@/data/shopOrders";
 import { useShops } from "@/data/shops";
 import type { RecentSale } from "@/data/reports";
 import { todayClosing } from "@/domain/cashClosing";
@@ -72,6 +74,14 @@ function HomeContent() {
   const marketItems = useMarketPreview();
   const closings = useClosings(shop.id);
   const health = useShopHealth(shop.id);
+  // Commandes en ligne à préparer (relues à chaque retour sur l'accueil).
+  const newOrders = useNewOrdersCount();
+  const takesOrders = shop.acceptsOrders && shop.isPublic;
+  useFocusEffect(
+    useCallback(() => {
+      if (takesOrders) void useShopOrders.getState().refresh();
+    }, [takesOrders]),
+  );
   // Le soir (à partir de 17 h, heure de Dakar), s'il y a eu des ventes : rappel de compter la caisse.
   const closingDue = new Date().getUTCHours() >= 17 && today.count > 0 && !todayClosing(closings, dayStartIso());
 
@@ -132,7 +142,7 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
-    todo: <TodoCard closingDue={closingDue} late={debts.late} lowStock={lowStock} health={seesProfit ? health : null} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} health={seesProfit ? health : null} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -391,10 +401,12 @@ type Todo = { key: string; icon: LucideIcon; tone: keyof Colors; soft: keyof Col
  * « À faire aujourd'hui » : les alertes de la journée réunies dans une seule carte (caisse à
  * fermer, clients en retard, stock bas, le conseil santé le plus urgent). Rien à faire : on le dit.
  */
-function TodoCard({ closingDue, late, lowStock, health }: { closingDue: boolean; late: number; lowStock: number; health: Health | null }) {
+function TodoCard({ orders, closingDue, late, lowStock, health }: { orders: number; closingDue: boolean; late: number; lowStock: number; health: Health | null }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const items: Todo[] = [];
+  if (orders > 0)
+    items.push({ key: "orders", icon: ShoppingBag, tone: "danger", soft: "dangerSoft", title: t("home.todo_orders", { count: orders }), hint: t("home.todo_orders_hint"), href: "/orders" });
   if (closingDue)
     items.push({ key: "closing", icon: Vault, tone: "primary", soft: "primarySoft", title: t("closing.home_reminder"), hint: t("closing.home_reminder_hint"), href: "/cash-closing" });
   if (late > 0)

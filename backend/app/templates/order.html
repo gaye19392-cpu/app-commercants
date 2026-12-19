@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>{% if order %}Commande n° {{ order.number }}{% else %}Ma commande{% endif %} · {{ shop.name }}</title>
+<meta name="theme-color" content="#1B7F4C">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,Roboto,"Segoe UI",Arial,sans-serif;background:#FBF8F3;color:#1F2421;font-size:16px;line-height:1.45}
+header{background:#1B7F4C;color:#fff;padding:20px 16px}h1{margin:0;font-size:22px}header p{margin:2px 0 0;opacity:.9}
+main{max-width:560px;margin:0 auto;padding:16px}.card{background:#fff;border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 2px 8px rgba(31,36,33,.08)}
+.row{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.muted{color:#5E6660;font-size:14px}.total{font-weight:700;font-size:18px;border-top:1px dashed #D6D2CA;margin-top:6px;padding-top:10px}
+.was{color:#8A918C;font-size:13px}label{display:block;font-weight:600;margin:14px 0 6px}input[type=text],input[type=tel],textarea{width:100%;font-size:16px;padding:12px;border:1.5px solid #D6D2CA;border-radius:12px;background:#fff;color:#1F2421;font-family:inherit}
+.choice{display:flex;gap:8px}.choice label{flex:1;margin:0;font-weight:600;border:1.5px solid #D6D2CA;border-radius:12px;padding:12px;background:#fff}
+.btn{display:block;width:100%;text-align:center;background:#1B7F4C;color:#fff;text-decoration:none;font-weight:600;padding:14px;border-radius:12px;border:0;font-size:16px;margin-top:16px;cursor:pointer}
+.btn.soft{background:#E6F4EC;color:#1B7F4C}.error{background:#FDECEA;color:#C8372D;border-radius:12px;padding:12px;font-weight:600}.ok{font-size:44px;text-align:center;margin:8px 0 0}
+.hp{position:absolute;left:-9999px}
+@media (prefers-color-scheme:dark){body{background:#121614;color:#F2EFEA}.card{background:#1C211E;box-shadow:none}.muted{color:#A9B0AB}input[type=text],input[type=tel],textarea,.choice label{background:#1C211E;color:#F2EFEA;border-color:#39413C}.btn.soft{background:#183A28;color:#3FB57A}}
+</style>
+</head>
+<body>
+<header><h1>{{ shop.name }}</h1><p>{% if order %}Commande envoyée{% else %}Ma commande{% endif %}</p></header>
+<main>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if items %}
+<div class="card">
+  {% for i in items %}
+  <div class="row"><div>{{ i.name }}<div class="muted">{{ i.qty }} × {{ fcfa(i.unit_price) }}{% if i.original_price %} <s class="was">{{ fcfa(i.original_price) }}</s>{% endif %}</div></div><div>{{ fcfa(i.qty * i.unit_price) }}</div></div>
+  {% endfor %}
+  <div class="row total"><div>Total</div><div>{{ fcfa(total) }}</div></div>
+</div>
+{% endif %}
+{% if order %}
+<p class="ok">✅</p>
+<p style="text-align:center"><b>Commande n° {{ order.number }}</b> envoyée à {{ shop.name }}.<br>La boutique vous appelle au {{ phone }} pour confirmer. Vous payez à la livraison ou au retrait.</p>
+{% if whatsapp %}<a class="btn" href="{{ whatsapp }}" rel="nofollow">💬 Prévenir la boutique sur WhatsApp</a>{% endif %}
+<a class="btn soft" href="/s/{{ shop.slug }}">Retour à la boutique</a>
+{% elif items %}
+<form method="post" action="/s/{{ shop.slug }}/commande">
+  <input type="hidden" name="step" value="send">
+  {% for i in items %}<input type="hidden" name="q-{{ i.product_id }}" value="{{ i.qty }}">{% endfor %}
+  <input class="hp" type="text" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <label for="name">Votre nom</label>
+  <input id="name" type="text" name="name" maxlength="60" required autocomplete="name" value="{{ form.name }}">
+  <label for="phone">Votre téléphone</label>
+  <input id="phone" type="tel" name="phone" maxlength="20" required autocomplete="tel" placeholder="77 123 45 67" value="{{ form.phone }}">
+  <label>Comment récupérer la commande ?</label>
+  <div class="choice">
+    <label><input type="radio" name="delivery" value="0" {% if not form.delivery %}checked{% endif %}> Je passe la chercher</label>
+    <label><input type="radio" name="delivery" value="1" {% if form.delivery %}checked{% endif %}> Livraison</label>
+  </div>
+  <label for="address">Adresse de livraison <span class="muted">(si livraison)</span></label>
+  <input id="address" type="text" name="address" maxlength="160" autocomplete="street-address" value="{{ form.address }}">
+  <label for="note">Message pour la boutique <span class="muted">(facultatif)</span></label>
+  <textarea id="note" name="note" maxlength="300" rows="2">{{ form.note }}</textarea>
+  <button class="btn" type="submit">Envoyer la commande · {{ fcfa(total) }}</button>
+</form>
+<a class="btn soft" href="/s/{{ shop.slug }}">Modifier</a>
+{% else %}
+<a class="btn soft" href="/s/{{ shop.slug }}">Retour à la boutique</a>
+{% endif %}
+</main>
+</body>
+</html>

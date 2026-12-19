@@ -73,6 +73,8 @@ export const shops = sqliteTable("shops", {
   loyaltyReward: integer("loyalty_reward"),
   loyaltyMinAmount: integer("loyalty_min_amount").notNull().default(0),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
+  /** Commandes en ligne : les clients commandent depuis la page publique. */
+  acceptsOrders: integer("accepts_orders", { mode: "boolean" }).notNull().default(false),
   slug: text("slug"),
   currency: text("currency").notNull().default("XOF"),
   version: integer("version").notNull().default(1),

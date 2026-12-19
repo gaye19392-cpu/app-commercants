@@ -123,6 +123,10 @@ class Shop(TimestampMixin, Base):
     loyalty_min_amount: Mapped[int] = mapped_column(
         BigInteger, nullable=False, server_default=text("0")
     )
+    # Commandes en ligne : les clients commandent depuis la page publique (si elle est visible).
+    accepts_orders: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

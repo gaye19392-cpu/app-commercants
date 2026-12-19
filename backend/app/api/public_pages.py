@@ -2,18 +2,21 @@
 
 import uuid
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
+from urllib.parse import parse_qs
 
-from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
 from app.api.deps import SessionDep
 from app.core.config import get_settings
 from app.core.errors import AppError
+from app.core.middleware import SecurityHeadersMiddleware
 from app.core.rate_limit import rate_limit_ip
 from app.models import Shop, TrustScore
+from app.services import orders
 from app.services.debts import DAKAR
 from app.services.public import PublicProduct, directory, get_public_shop, whatsapp_link
 
@@ -67,6 +70,85 @@ async def shop_page(slug: str, request: Request, session: SessionDep) -> HTMLRes
         },
     )
     response.headers["Cache-Control"] = "public, max-age=300"
+    if shop.accepts_orders:
+        response.headers["Content-Security-Policy"] = ORDER_CSP
+    return response
+
+
+# Pages de commande : même politique stricte, mais le formulaire peut s'envoyer à ce site.
+ORDER_CSP = SecurityHeadersMiddleware.CSP.replace("form-action 'none'", "form-action 'self'")
+MAX_FORM_BYTES = 16_000
+
+
+def _form_quantities(form: dict[str, str]) -> dict[uuid.UUID, int]:
+    quantities: dict[uuid.UUID, int] = {}
+    for key, value in form.items():
+        if not key.startswith("q-"):
+            continue
+        try:
+            pid, qty = uuid.UUID(key[2:]), int(value or 0)
+        except ValueError:
+            continue
+        if qty > 0:
+            quantities[pid] = qty
+    return quantities
+
+
+@pages.post(
+    "/s/{slug}/commande",
+    response_class=HTMLResponse,
+    summary="Commande d'un client (récapitulatif, puis envoi)",
+    include_in_schema=False,
+    dependencies=[Depends(rate_limit_ip(settings.rate_limit_orders, "order"))],
+)
+async def order_page(slug: str, request: Request, session: SessionDep) -> Response:
+    body = await request.body()
+    if len(body) > MAX_FORM_BYTES:
+        raise AppError(413, "payload_too_large", "Envoi trop volumineux.")
+    form = {k: v[0] for k, v in parse_qs(body.decode("utf-8", "replace")).items()}
+    try:
+        shop = await orders.accepting_shop(session, slug)
+    except AppError as exc:
+        if exc.status_code == 404:
+            return templates.TemplateResponse(request, "not_found.html", status_code=404)
+        return RedirectResponse(f"/s/{slug}", status_code=303)
+    data = orders.OrderInput(
+        name=form.get("name", "")[:60],
+        phone=form.get("phone", "")[:20],
+        delivery=form.get("delivery") == "1",
+        address=form.get("address", "")[:160],
+        note=form.get("note", "")[:300],
+        quantities=_form_quantities(form),
+    )
+    context: dict[str, Any] = {"shop": shop, "fcfa": fcfa, "form": data, "items": []}
+    status = 200
+    try:
+        wanted = orders.check_quantities(data.quantities)
+        items = await orders.price_items(session, shop, wanted)
+        context |= {"items": items, "total": sum(i["qty"] * i["unit_price"] for i in items)}
+        if form.get("step") == "send":
+            if form.get("website"):  # champ caché rempli : robot
+                raise orders.order_error("refused", "Commande refusée.")
+            order = await orders.place_order(session, slug, data)
+            await session.commit()
+            lines = ", ".join(f"{i['qty']} × {i['name']}" for i in order.items)
+            context |= {
+                "order": order,
+                "items": order.items,
+                "total": order.total,
+                "phone": order.customer_phone,
+                "whatsapp": whatsapp_link(
+                    shop.phone,
+                    f"Bonjour {shop.name}, je viens d'envoyer la commande n° {order.number} "
+                    f"({lines}, total {fcfa(order.total)}).",
+                ),
+            }
+    except AppError as exc:
+        context["error"] = exc.message
+        status = 422
+    response = templates.TemplateResponse(request, "order.html", context, status_code=status)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Content-Security-Policy"] = ORDER_CSP
     return response
 
 

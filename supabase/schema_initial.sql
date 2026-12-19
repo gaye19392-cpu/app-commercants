@@ -1336,5 +1336,39 @@ ALTER TABLE sales ADD COLUMN loyalty_reward BOOLEAN DEFAULT false NOT NULL;
 
 UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
 
+-- Running upgrade 0017 -> 0018
+
+ALTER TABLE shops ADD COLUMN accepts_orders BOOLEAN DEFAULT false NOT NULL;
+
+CREATE TABLE shop_orders (
+    id UUID NOT NULL, 
+    shop_id UUID NOT NULL, 
+    number INTEGER NOT NULL, 
+    customer_name VARCHAR(60) NOT NULL, 
+    customer_phone VARCHAR(16) NOT NULL, 
+    delivery BOOLEAN NOT NULL, 
+    address VARCHAR(160), 
+    note VARCHAR(300), 
+    items JSONB NOT NULL, 
+    total BIGINT NOT NULL, 
+    status VARCHAR(10) DEFAULT 'new' NOT NULL, 
+    sale_id UUID, 
+    done_at TIMESTAMP WITH TIME ZONE, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_shop_orders PRIMARY KEY (id), 
+    CONSTRAINT ck_shop_orders_status_valid CHECK (status IN ('new', 'ready', 'done', 'cancelled')), 
+    CONSTRAINT ck_shop_orders_total_positive CHECK (total > 0), 
+    CONSTRAINT ck_shop_orders_delivery_address CHECK (NOT delivery OR address IS NOT NULL), 
+    CONSTRAINT fk_shop_orders_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE, 
+    CONSTRAINT uq_shop_orders_shop_id_number UNIQUE (shop_id, number)
+);
+
+CREATE INDEX ix_shop_orders_shop_status ON shop_orders (shop_id, status);
+
+ALTER TABLE shop_orders ENABLE ROW LEVEL SECURITY;
+
+UPDATE alembic_version SET version_num='0018' WHERE alembic_version.version_num = '0017';
+
 COMMIT;
 

@@ -108,6 +108,9 @@ class ShopBase(StrictModel):
     loyalty_min_amount: int | None = Field(
         default=None, ge=0, le=10_000_000, description="Achat minimum (F) pour gagner un tampon"
     )
+    accepts_orders: bool | None = Field(
+        default=None, description="Les clients commandent depuis la page de la boutique"
+    )
 
     @model_validator(mode="after")
     def loyalty_pair(self) -> "ShopBase":
@@ -152,6 +155,7 @@ class ShopOut(BaseModel):
     loyalty_every: int | None = None
     loyalty_reward: int | None = None
     loyalty_min_amount: int = 0
+    accepts_orders: bool = False
     employees_count: int
     is_public: bool
     slug: str | None

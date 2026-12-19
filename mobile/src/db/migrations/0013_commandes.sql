@@ -1,0 +1,1 @@
+ALTER TABLE `shops` ADD `accepts_orders` integer DEFAULT false NOT NULL;

@@ -41,3 +41,4 @@ export { MenuGrid, MenuList, type MenuItem, type TileTone } from "./Menu";
 export { DiscountSheet } from "./Promo";
 export { LoyaltyCardView, LoyaltySaleBanner, LoyaltyStamps } from "./Loyalty";
 export { CustomerSheet } from "./CustomerSheet";
+export { OrderCard, OrderStatusPill } from "./Orders";

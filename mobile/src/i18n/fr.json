@@ -198,7 +198,10 @@
     "todo_late_other": "{{count}} clients en retard de paiement",
     "todo_late_hint": "Envoyez-leur un rappel",
     "todo_stock_hint": "Pensez à recommander",
-    "health_short": "Santé"
+    "health_short": "Santé",
+    "todo_orders_one": "{{count}} commande à préparer",
+    "todo_orders_other": "{{count}} commandes à préparer",
+    "todo_orders_hint": "Envoyée depuis votre page en ligne"
   },
   "comingSoon": {
     "title": "Bientôt disponible",
@@ -264,7 +267,8 @@
     "display": "Affichage",
     "phone_section": "Ce téléphone",
     "data_section": "Mes données",
-    "tile_loyalty": "Fidélité"
+    "tile_loyalty": "Fidélité",
+    "tile_orders": "Commandes"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -588,7 +592,9 @@
     "need_internet": "Il faut internet pour ce réglage. Réessayez quand vous êtes connecté.",
     "location_denied": "Autorisez la localisation pour être trouvé dans l'annuaire.",
     "saved": "Enregistré",
-    "speech": "Ma boutique en ligne. Activez la visibilité pour partager votre page avec vos clients."
+    "speech": "Ma boutique en ligne. Activez la visibilité pour partager votre page avec vos clients.",
+    "accept_orders": "Recevoir les commandes",
+    "accept_orders_text": "Vos clients choisissent les produits sur votre page et envoient leur commande. Vous la recevez ici, avec une notification."
   },
   "directory": {
     "title": "Annuaire",
@@ -1670,5 +1676,39 @@
     "sale_use": "Utiliser {{reward}}",
     "sale_used": "{{reward}} déduits",
     "sale_too_small": "La récompense ({{reward}}) s'utilise sur un achat plus grand."
+  },
+  "orders": {
+    "title": "Commandes",
+    "speech": "Les commandes de vos clients arrivent ici. Préparez-les, puis encaissez-les en un geste.",
+    "off_title": "Commandes en ligne arrêtées",
+    "off_text": "Vos clients peuvent commander depuis la page de votre boutique. Activez-le dans « Ma boutique en ligne ».",
+    "off_text_staff": "Le patron n'a pas activé les commandes en ligne.",
+    "enable": "Activer les commandes",
+    "tab_open_one": "En cours ({{count}})",
+    "tab_open_other": "En cours ({{count}})",
+    "tab_done": "Terminées",
+    "need_internet": "Connexion internet nécessaire pour voir les commandes.",
+    "empty": "Aucune commande en cours",
+    "empty_done": "Aucune commande terminée",
+    "empty_text": "Partagez le lien de votre boutique sur WhatsApp : vos clients commandent en quelques secondes.",
+    "hint": "Une nouvelle commande ? Appelez le client, préparez-la, puis encaissez.",
+    "number": "N° {{number}}",
+    "status_new": "Nouvelle",
+    "status_ready": "Prête",
+    "status_done": "Encaissée",
+    "status_cancelled": "Annulée",
+    "delivery": "Livraison",
+    "pickup": "Retrait à la boutique",
+    "items_one": "{{count}} article",
+    "items_other": "{{count}} articles",
+    "call": "Appeler",
+    "whatsapp": "WhatsApp",
+    "mark_ready": "Commande prête",
+    "paid_with": "Payée avec",
+    "credit_hint": "La commande sera ajoutée aux dettes du client.",
+    "cash": "Encaisser {{amount}}",
+    "cancel": "Annuler la commande",
+    "cancel_confirm": "Oui, annuler la commande",
+    "not_found": "Commande introuvable"
   }
 }

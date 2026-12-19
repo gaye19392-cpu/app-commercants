@@ -28,7 +28,7 @@ export function seedDemo(): void {
       .onConflictDoNothing()
       .run();
     tx.insert(shops)
-      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true, loyaltyEvery: 10, loyaltyReward: 1000, loyaltyMinAmount: 1000 })
+      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true, loyaltyEvery: 10, loyaltyReward: 1000, loyaltyMinAmount: 1000, isPublic: true, acceptsOrders: true, slug: "boutique-moussa" })
       .onConflictDoNothing()
       .run();
     const base = { shopId: SHOP, serverSeq: 1 };

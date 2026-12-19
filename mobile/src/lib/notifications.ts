@@ -86,6 +86,7 @@ export function routeFor(data: PushData): { pathname: string; params?: Record<st
     return { pathname: "/marketplace/chat/[id]", params: { id: data.conversation_id } };
   }
   if (data.type === "order") return { pathname: "/marketplace/orders" };
+  if (data.type === "shop_order") return { pathname: "/orders" };
   if (data.type === "subscription") return { pathname: "/subscription" };
   if (data.type === "staff_summary") return { pathname: "/employees/summary" };
   if (data.type === "big_credit" && data.customer_id) return { pathname: "/customer/[id]", params: { id: data.customer_id } };

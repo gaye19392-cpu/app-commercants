@@ -64,6 +64,17 @@ export default function OnlineShopScreen() {
         <AppText variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>{t("online.consent")}</AppText>
       </Card>
 
+      {shop.isPublic ? (
+        <Card testID="online-orders">
+          <ListRow
+            testID="online-accept-orders"
+            label={t("online.accept_orders")}
+            toggle={{ value: shop.acceptsOrders, onChange: (v) => void run(() => useSession.getState().updateShop({ accepts_orders: v })) }}
+          />
+          <AppText variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>{t("online.accept_orders_text")}</AppText>
+        </Card>
+      ) : null}
+
       {shop.isPublic && url ? (
         <Card tone="primarySoft" testID="online-link">
           <AppText variant="bodySm" color="primary">{t("online.link")}</AppText>
