@@ -85,6 +85,13 @@
       "when": 1797670017172,
       "tag": "0011_promotions",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1797674744956,
+      "tag": "0012_fidelite",
+      "breakpoints": true
     }
   ]
 }

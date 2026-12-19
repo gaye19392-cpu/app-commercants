@@ -104,7 +104,7 @@ async def receipt_pdf(session: AsyncSession, shop: Shop, sale_id: uuid.UUID) -> 
         text("Sous-total", 9, MUTED)
         text(fcfa(sale.total + sale.discount), 9, MUTED, align="right")
         y -= 5 * mm
-        text("Remise", 9, RED)
+        text("Remise fidélité" if sale.loyalty_reward else "Remise", 9, RED)
         text(f"−{fcfa(sale.discount)}", 9, RED, align="right")
         y -= 5 * mm
     text("Total", 11, GREEN, bold=True)

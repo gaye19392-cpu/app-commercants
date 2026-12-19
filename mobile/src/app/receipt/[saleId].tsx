@@ -1,7 +1,7 @@
 import * as Print from "expo-print";
 import { useLocalSearchParams } from "expo-router";
 import * as Sharing from "expo-sharing";
-import { Check, FileDown, X } from "lucide-react-native";
+import { Check, FileDown, Gift, X } from "lucide-react-native";
 import { useState } from "react";
 import { Image, Linking, Platform, StyleSheet, View } from "react-native";
 
@@ -131,7 +131,7 @@ export default function ReceiptScreen() {
           {(m.discount ?? 0) > 0 ? (
             <View testID="receipt-discount" style={{ gap: 6 }}>
               <Amount label={t("receipt.subtotal")} value={receiptSubtotal(m)} />
-              <Amount label={t("receipt.discount")} value={-(m.discount ?? 0)} danger />
+              <Amount label={t(m.loyaltyReward ? "receipt.discount_loyalty" : "receipt.discount")} value={-(m.discount ?? 0)} danger />
             </View>
           ) : null}
           <Amount label={t("receipt.total")} value={m.total} strong />
@@ -170,6 +170,16 @@ export default function ReceiptScreen() {
               </View>
             </View>
           )}
+          {m.loyalty && !m.cancelled ? (
+            <View testID="receipt-loyalty" style={[styles.loyalty, { backgroundColor: theme.colors.dangerSoft, borderRadius: theme.radius.md }]}>
+              <Gift size={18} color={theme.colors.danger} />
+              <AppText variant="bodySm" color="danger" style={{ flex: 1, fontFamily: "Inter_700Bold" }}>
+                {m.loyalty.rewards > 0
+                  ? t("receipt.loyalty_ready", { stamps: m.loyalty.stamps, every: m.loyalty.every, reward: formatAmount(m.loyalty.reward) })
+                  : t("receipt.loyalty", { stamps: m.loyalty.stamps, every: m.loyalty.every })}
+              </AppText>
+            </View>
+          ) : null}
           <AppText variant="bodySm" color="textSecondary" align="center" style={{ marginTop: 4 }}>{t("receipt.thanks")}</AppText>
         </View>
 
@@ -243,6 +253,7 @@ const styles = StyleSheet.create({
   section: { paddingHorizontal: 20, paddingVertical: 16, gap: 12 },
   label: { textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 2 },
   methodBox: { flexDirection: "row", alignItems: "center", gap: 12, padding: 12, borderRadius: 16, marginTop: 4 },
+  loyalty: { flexDirection: "row", alignItems: "center", gap: 8, padding: 10, marginTop: 4 },
   partsBox: { flexDirection: "column", alignItems: "stretch", gap: 8 },
   partRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   scallops: { position: "absolute", left: 10, right: 10, bottom: -10, flexDirection: "row", justifyContent: "space-between" },

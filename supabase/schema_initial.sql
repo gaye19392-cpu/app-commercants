@@ -1318,5 +1318,23 @@ ALTER TABLE sale_items ADD CONSTRAINT ck_sale_items_original_price_positive CHEC
 
 UPDATE alembic_version SET version_num='0016' WHERE alembic_version.version_num = '0015';
 
+-- Running upgrade 0016 -> 0017
+
+ALTER TABLE shops ADD COLUMN loyalty_every INTEGER;
+
+ALTER TABLE shops ADD COLUMN loyalty_reward BIGINT;
+
+ALTER TABLE shops ADD COLUMN loyalty_min_amount BIGINT DEFAULT 0 NOT NULL;
+
+ALTER TABLE shops ADD CONSTRAINT ck_shops_loyalty_pair CHECK ((loyalty_every IS NULL) = (loyalty_reward IS NULL));
+
+ALTER TABLE shops ADD CONSTRAINT ck_shops_loyalty_valid CHECK (loyalty_every IS NULL OR (loyalty_every BETWEEN 2 AND 100 AND loyalty_reward > 0));
+
+ALTER TABLE shops ADD CONSTRAINT ck_shops_loyalty_min_positive CHECK (loyalty_min_amount >= 0);
+
+ALTER TABLE sales ADD COLUMN loyalty_reward BOOLEAN DEFAULT false NOT NULL;
+
+UPDATE alembic_version SET version_num='0017' WHERE alembic_version.version_num = '0016';
+
 COMMIT;
 

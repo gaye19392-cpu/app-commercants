@@ -78,6 +78,7 @@ export function recordCreditSale(input: {
   dueDate: string | null;
   lines?: CartLine[];
   discount?: number;
+  loyaltyReward?: boolean;
 }): { saleId: string; debtId: string } {
   const sale = buildSale({
     shopId: input.shopId,
@@ -86,6 +87,7 @@ export function recordCreditSale(input: {
     lines: input.lines,
     customerId: input.customerId,
     discount: input.discount,
+    loyaltyReward: input.loyaltyReward,
   });
   const debtId = newId();
   const debt: LocalWrite = {
@@ -116,16 +118,20 @@ export function recordCreditSale(input: {
  */
 export function recordSplitSale(input: {
   shopId: string;
+  /** Montant tapé (vente au montant libre), avant la remise. */
   total: number;
   amounts: SplitAmounts;
   lines?: CartLine[];
   customerId?: string | null;
   dueDate?: string | null;
   discount?: number;
+  loyaltyReward?: boolean;
 }): { saleId: string; debtId: string | null } {
   const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
-  const discount = lines.length ? (input.discount ?? 0) : 0;
-  const total = lines.length ? cartTotal(lines) - discount : input.total;
+  const discount = lines.length || input.loyaltyReward ? (input.discount ?? 0) : 0;
+  const loyaltyReward = input.loyaltyReward;
+  // Montant à payer (après remise) : c'est lui que se partagent les moyens de paiement.
+  const total = (lines.length ? cartTotal(lines) : input.total) - discount;
   const state = splitState(total, input.amounts);
   if (!state.complete) throw new Error("La somme des parts doit être égale au total");
   if (state.needsCustomer && !input.customerId) throw new Error("Client obligatoire pour la part à crédit");
@@ -134,13 +140,13 @@ export function recordSplitSale(input: {
   if (parts.length === 1) {
     const only = parts[0]!;
     if (only.method === "credit") {
-      return recordCreditSale({ shopId: input.shopId, customerId: input.customerId!, amount: total, dueDate: input.dueDate ?? null, lines, discount });
+      return recordCreditSale({ shopId: input.shopId, customerId: input.customerId!, amount: input.total, dueDate: input.dueDate ?? null, lines, discount, loyaltyReward });
     }
-    const saleId = recordSale({ shopId: input.shopId, total, method: only.method, lines, customerId: input.customerId ?? null, discount });
+    const saleId = recordSale({ shopId: input.shopId, total: input.total, method: only.method, lines, customerId: input.customerId ?? null, discount, loyaltyReward });
     return { saleId, debtId: null };
   }
 
-  const sale = buildSale({ shopId: input.shopId, total, method: "mixed", lines, customerId: input.customerId ?? null, discount });
+  const sale = buildSale({ shopId: input.shopId, total: input.total, method: "mixed", lines, customerId: input.customerId ?? null, discount, loyaltyReward });
   const device = deviceId();
   const writes: LocalWrite[] = [
     ...sale.writes,

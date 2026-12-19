@@ -263,7 +263,8 @@
     "synced_at": "à {{time}}",
     "display": "Affichage",
     "phone_section": "Ce téléphone",
-    "data_section": "Mes données"
+    "data_section": "Mes données",
+    "tile_loyalty": "Fidélité"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -312,7 +313,12 @@
     "wholesale_missing_other": "Encore {{count}} pour le prix de gros",
     "cancel_sale": "Annuler cette vente",
     "items_one": "{{count}} article",
-    "items_other": "{{count}} articles"
+    "items_other": "{{count}} articles",
+    "customer_add": "Client",
+    "customer_title": "Client de la vente",
+    "customer_hint": "Son achat compte sur sa carte de fidélité.",
+    "customer_remove": "Vente sans client",
+    "save_amount": "Encaisser {{amount}}"
   },
   "expense": {
     "title": "Nouvelle dépense",
@@ -559,7 +565,10 @@
     "pdf_short": "PDF",
     "subtotal": "Sous-total",
     "discount": "Remise",
-    "savings": "Vous économisez {{amount}}"
+    "savings": "Vous économisez {{amount}}",
+    "discount_loyalty": "Remise fidélité",
+    "loyalty": "Carte fidélité : {{stamps}}/{{every}} achats",
+    "loyalty_ready": "Carte fidélité : {{reward}} offerts au prochain achat"
   },
   "online": {
     "title": "Ma boutique en ligne",
@@ -1629,5 +1638,37 @@
     "remove": "Retirer",
     "applied": "Remise −{{amount}}",
     "applied_percent": "Remise {{percent}} % · −{{amount}}"
+  },
+  "loyalty": {
+    "title": "Carte de fidélité",
+    "speech": "Récompensez vos clients fidèles : après plusieurs achats, ils ont une remise.",
+    "intro": "Chaque achat d'un client choisi à la vente compte un tampon. Quand la carte est pleine, il a droit à une remise sur son prochain achat.",
+    "start": "Lancer la carte de fidélité",
+    "save": "Enregistrer",
+    "stop": "Arrêter la carte de fidélité",
+    "error": "Impossible d'enregistrer. Vérifiez la connexion et réessayez.",
+    "card_title": "Carte de fidélité",
+    "rule_short_one": "{{count}} achat = {{reward}} offerts",
+    "rule_short_other": "{{count}} achats = {{reward}} offerts",
+    "reward_ready_one": "{{reward}} offerts à utiliser",
+    "reward_ready_other": "{{count}} récompenses de {{reward}} à utiliser",
+    "to_next_one": "Encore {{count}} achat pour gagner {{reward}}",
+    "to_next_other": "Encore {{count}} achats pour gagner {{reward}}",
+    "every_label": "Nombre d'achats",
+    "purchases_one": "{{count}} achat",
+    "purchases_other": "{{count}} achats",
+    "reward_label": "Récompense",
+    "reward_hint": "Remise sur l'achat suivant, en francs.",
+    "min_label": "Achat minimum",
+    "min_hint": "Les petits achats ne comptent pas.",
+    "min_any": "Tous les achats",
+    "summary": "Après {{count}} achats de {{min}} ou plus, le client a {{reward}} offerts.",
+    "summary_any": "Après {{count}} achats, le client a {{reward}} offerts.",
+    "sale_ready": "{{name}} a gagné {{reward}} !",
+    "sale_progress_one": "{{name}} : {{stamps}}/{{every}} · encore {{count}} achat",
+    "sale_progress_other": "{{name}} : {{stamps}}/{{every}} · encore {{count}} achats",
+    "sale_use": "Utiliser {{reward}}",
+    "sale_used": "{{reward}} déduits",
+    "sale_too_small": "La récompense ({{reward}}) s'utilise sur un achat plus grand."
   }
 }

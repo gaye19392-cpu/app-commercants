@@ -45,13 +45,16 @@ export function buildSale(input: {
   method: SaleMethod;
   lines?: CartLine[];
   customerId?: string | null;
-  /** Remise sur le panier (F), patron et gérant seulement. */
+  /** Remise (F) : sur le panier (patron et gérant), ou récompense de fidélité. */
   discount?: number;
+  /** La remise contient la récompense de la carte de fidélité du client. */
+  loyaltyReward?: boolean;
 }): { saleId: string; total: number; writes: LocalWrite[]; updateStock: (tx: Tx) => void } {
   const lines = input.lines?.filter((l) => l.qty > 0) ?? [];
-  const discount = lines.length ? (input.discount ?? 0) : 0;
+  // Vente au montant libre : seule la récompense de fidélité est déduite du montant tapé.
+  const discount = lines.length || input.loyaltyReward ? (input.discount ?? 0) : 0;
   if (!Number.isInteger(discount) || discount < 0) throw new Error("Remise invalide");
-  const total = lines.length ? cartTotal(lines) - discount : input.total;
+  const total = (lines.length ? cartTotal(lines) : input.total) - discount;
   if (!Number.isInteger(total) || total <= 0) throw new Error("Montant invalide");
   const saleId = newId();
   const device = deviceId();
@@ -63,6 +66,7 @@ export function buildSale(input: {
         shopId: input.shopId,
         total,
         discount,
+        loyaltyReward: Boolean(input.loyaltyReward && discount > 0),
         paymentMethod: input.method,
         soldAt: nowIso(),
         customerId: input.customerId ?? null,
@@ -103,6 +107,7 @@ export function recordSale(input: {
   lines?: CartLine[];
   customerId?: string | null;
   discount?: number;
+  loyaltyReward?: boolean;
 }): string {
   const sale = buildSale(input);
   saveManyLocal(sale.writes, sale.updateStock);

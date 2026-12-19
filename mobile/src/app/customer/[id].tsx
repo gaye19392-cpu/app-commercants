@@ -3,7 +3,8 @@ import { BellRing, ChevronRight, Crown, HandCoins, MessageSquareText, Plus, Shop
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 
-import { AppText, Avatar, BrandIcon, Button, Card, ListRow, Notice, ProgressBar, Screen, Tap } from "@/components";
+import { AppText, Avatar, BrandIcon, Button, Card, ListRow, LoyaltyCardView, Notice, ProgressBar, Screen, Tap } from "@/components";
+import { useLoyaltyCard } from "@/data/loyalty";
 import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
 import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
 import { reminderText, whatsappLink } from "@/domain/debts";
@@ -30,6 +31,8 @@ export default function CustomerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const shop = useSession((s) => s.shop!);
   const card = useCustomerCard(id);
+  // Carte de fidélité du client (si la boutique en a une).
+  const loyalty = useLoyaltyCard(id);
   const [smsRequested, setSmsRequested] = useState(false);
   const premium = useSubscription((st) => isPremium(st.sub));
   const c = card.customer;
@@ -75,6 +78,8 @@ export default function CustomerScreen() {
           ) : null}
         </View>
       </Card>
+
+      {loyalty ? <LoyaltyCardView program={loyalty.program} card={loyalty.card} /> : null}
 
       <Card tone="accentSoft" testID="customer-remaining">
         <AppText variant="bodyMd">{t("customer.remaining")}</AppText>

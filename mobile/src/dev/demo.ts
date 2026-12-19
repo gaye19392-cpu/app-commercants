@@ -28,7 +28,7 @@ export function seedDemo(): void {
       .onConflictDoNothing()
       .run();
     tx.insert(shops)
-      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true })
+      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true, loyaltyEvery: 10, loyaltyReward: 1000, loyaltyMinAmount: 1000 })
       .onConflictDoNothing()
       .run();
     const base = { shopId: SHOP, serverSeq: 1 };
@@ -77,6 +77,20 @@ export function seedDemo(): void {
           .run();
       }
     }
+    // Carte de fidélité (10 achats de 1 000 F ou plus = 1 000 F offerts) :
+    // Aïda Sarr a rempli sa carte, Awa Ndiaye en est à 6 achats sur 10.
+    tx.insert(customers)
+      .values({ ...base, id: "c6", name: "Aïda Sarr", phone: null })
+      .onConflictDoNothing()
+      .run();
+    const loyal = [
+      ...Array.from({ length: 10 }, (_, i) => ({ customerId: "c6", n: i })),
+      ...Array.from({ length: 6 }, (_, i) => ({ customerId: "c1", n: i })),
+    ];
+    tx.insert(sales)
+      .values(loyal.map(({ customerId, n }) => ({ ...base, id: `sl-${customerId}-${n}`, customerId, total: 1500 + 500 * (n % 3), paymentMethod: "cash" as const, soldAt: today(11, 3 + n * 2) })))
+      .onConflictDoNothing()
+      .run();
     tx.insert(products)
       .values([
         { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5 },

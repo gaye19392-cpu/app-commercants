@@ -6,9 +6,12 @@ import { useMemo } from "react";
 import { db } from "@/db/client";
 import { saveLocal } from "@/db/local";
 import { customers, debts, receipts, saleItems, salePayments, sales, shops } from "@/db/schema";
+import { loyaltyCard, loyaltyProgram } from "@/domain/loyalty";
 import { formatReceiptNumber, type ReceiptModel } from "@/domain/receipt";
 import { newId } from "@/lib/ids";
 import { deviceId } from "@/store/session";
+
+import { loyaltySalesQuery } from "./loyalty";
 
 /** Reçu existant de la vente, ou nouveau reçu avec le numéro suivant de la boutique. */
 export function ensureReceipt(saleId: string): string {
@@ -36,10 +39,14 @@ export function useReceipt(saleId: string): ReceiptModel | null {
   const debt = useLiveQuery(db.select().from(debts).where(eq(debts.saleId, saleId)), [saleId]).data[0];
   const customer = useLiveQuery(db.select().from(customers).where(eq(customers.id, sale?.customerId ?? "")), [sale?.customerId]).data[0];
   const parts = useLiveQuery(db.select().from(salePayments).where(eq(salePayments.saleId, saleId)), [saleId]).data;
+  // Carte de fidélité du client (achats non annulés dans la boutique).
+  const history = useLiveQuery(loyaltySalesQuery(sale?.shopId ?? "", sale?.customerId ?? ""), [sale?.shopId, sale?.customerId]).data;
   const reversal = useLiveQuery(db.select({ id: sales.id }).from(sales).where(and(eq(sales.reversesId, saleId))), [saleId]).data[0];
   return useMemo(() => {
     if (!sale || !shop || !receipt) return null;
     const remaining = debt && !debt.deletedAt ? debt.amountRemaining : 0;
+    const program = sale.customerId ? loyaltyProgram(shop) : null;
+    const card = program ? loyaltyCard(history, program) : null;
     return {
       shopName: shop.name,
       shopPlace: [shop.zone, shop.city].filter(Boolean).join(", ") || null,
@@ -52,6 +59,8 @@ export function useReceipt(saleId: string): ReceiptModel | null {
       lines: lines.map((l) => ({ label: l.label, qty: l.qty, unitPrice: l.unitPrice, originalPrice: l.originalPrice })),
       total: sale.total,
       discount: sale.discount,
+      loyaltyReward: sale.loyaltyReward,
+      loyalty: program && card ? { stamps: card.stamps, every: program.every, rewards: card.rewards, reward: program.reward } : null,
       paid: sale.total - remaining,
       remaining,
       method: sale.paymentMethod,
@@ -59,7 +68,7 @@ export function useReceipt(saleId: string): ReceiptModel | null {
       customerName: customer?.name ?? null,
       cancelled: Boolean(reversal),
     };
-  }, [sale, shop, receipt, debt, customer, lines, reversal, parts]);
+  }, [sale, shop, receipt, debt, customer, lines, reversal, parts, history]);
 }
 
 /** Parts d'une vente en plusieurs moyens, dans l'ordre espèces, Wave, Orange Money, puis crédit. */

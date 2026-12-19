@@ -4,7 +4,7 @@ import uuid
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 Language = Literal["fr", "wo", "both"]
 UsageMode = Literal["icons", "voice", "text"]
@@ -96,6 +96,27 @@ class ShopBase(StrictModel):
     credit_limit_block: bool | None = Field(
         default=None, description="Bloquer les crédits au-dessus du plafond (sinon : prévenir)"
     )
+    loyalty_every: int | None = Field(
+        default=None,
+        ge=2,
+        le=100,
+        description="Carte de fidélité : nombre d'achats (vide = pas de carte)",
+    )
+    loyalty_reward: int | None = Field(
+        default=None, ge=1, le=10_000_000, description="Récompense en F après ces achats"
+    )
+    loyalty_min_amount: int | None = Field(
+        default=None, ge=0, le=10_000_000, description="Achat minimum (F) pour gagner un tampon"
+    )
+
+    @model_validator(mode="after")
+    def loyalty_pair(self) -> "ShopBase":
+        fields = self.model_fields_set
+        if ("loyalty_every" in fields) != ("loyalty_reward" in fields) or (
+            (self.loyalty_every is None) != (self.loyalty_reward is None)
+        ):
+            raise ValueError("loyalty_every et loyalty_reward vont ensemble")
+        return self
 
     @field_validator("zone", "city", "address", "email", "ninea", "rccm", "logo")
     @classmethod
@@ -128,6 +149,9 @@ class ShopOut(BaseModel):
     logo: str | None = None
     credit_limit: int | None = None
     credit_limit_block: bool = False
+    loyalty_every: int | None = None
+    loyalty_reward: int | None = None
+    loyalty_min_amount: int = 0
     employees_count: int
     is_public: bool
     slug: str | None

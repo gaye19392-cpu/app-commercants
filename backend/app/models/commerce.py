@@ -150,6 +150,11 @@ class Sale(SyncMixin, Base):
     # Remise accordée sur la vente (F) : total = articles − remise. Les ventes au montant
     # libre n'en ont pas (le commerçant tape directement le prix).
     discount: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # La remise est (ou contient) la récompense de la carte de fidélité du client : le
+    # vendeur peut l'accorder, dans la limite de la récompense prévue par le patron.
+    loyalty_reward: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     payment_method: Mapped[str] = mapped_column(String(16), nullable=False)
     sold_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     note: Mapped[str | None] = mapped_column(String(200))

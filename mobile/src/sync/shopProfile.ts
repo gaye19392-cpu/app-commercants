@@ -18,5 +18,8 @@ export function shopProfilePatch(s: ShopRow): ShopUpdate {
     logo: s.logo,
     credit_limit: s.creditLimit,
     credit_limit_block: s.creditLimitBlock,
+    loyalty_every: s.loyaltyEvery,
+    loyalty_reward: s.loyaltyReward,
+    loyalty_min_amount: s.loyaltyMinAmount,
   };
 }

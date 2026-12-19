@@ -21,6 +21,10 @@ export type ReceiptModel = {
   total: number;
   /** Remise accordée sur la vente (F) : total = sous-total − remise. */
   discount?: number;
+  /** La remise vient (au moins en partie) de la récompense de la carte de fidélité. */
+  loyaltyReward?: boolean;
+  /** Carte de fidélité du client, aujourd'hui : tampons sur N et récompenses à utiliser. */
+  loyalty?: { stamps: number; every: number; rewards: number; reward: number } | null;
   paid: number;
   remaining: number;
   method: "cash" | "wave" | "orange_money" | "credit" | "mixed";
@@ -58,6 +62,16 @@ export function receiptSavings(m: Pick<ReceiptModel, "lines" | "discount">): num
   return m.lines.reduce((sum, l) => sum + (hasPromo(l) ? (l.originalPrice - l.unitPrice) * l.qty : 0), 0) + (m.discount ?? 0);
 }
 
+export const discountLabel = (m: Pick<ReceiptModel, "loyaltyReward">) => (m.loyaltyReward ? "Remise fidélité" : "Remise");
+
+/** « Carte fidélité : 7/10 achats » (et la récompense quand elle est gagnée). */
+export function loyaltyLine(m: Pick<ReceiptModel, "loyalty">): string | null {
+  const l = m.loyalty;
+  if (!l) return null;
+  const card = `Carte fidélité : ${l.stamps}/${l.every} achats`;
+  return l.rewards > 0 ? `${card} · ${formatAmount(l.reward)} offerts au prochain achat` : card;
+}
+
 export function paymentLine(model: ReceiptModel): string {
   if (model.cancelled) return "VENTE ANNULÉE";
   if (model.remaining === 0 && model.method === "mixed") return "Payé en plusieurs moyens";
@@ -79,12 +93,13 @@ export function receiptText(m: ReceiptModel): string {
     `${m.shopName} — Reçu n° ${m.number}`,
     receiptDate(m.date),
     ...lines,
-    ...(discount > 0 ? [`Sous-total : ${formatAmount(receiptSubtotal(m))}`, `Remise : −${formatAmount(discount)}`] : []),
+    ...(discount > 0 ? [`Sous-total : ${formatAmount(receiptSubtotal(m))}`, `${discountLabel(m)} : −${formatAmount(discount)}`] : []),
     `Total : ${formatAmount(m.total)}`,
     ...(savings > 0 && !m.cancelled ? [`Vous économisez ${formatAmount(savings)}`] : []),
     ...(m.method === "mixed" ? (m.parts ?? []).map((p) => `${METHOD_NAME[p.method]} : ${formatAmount(p.amount)}`) : []),
     ...(m.remaining > 0 ? [`Déjà payé : ${formatAmount(m.paid)}`, `Reste à payer : ${formatAmount(m.remaining)}`] : []),
     paymentLine(m),
+    ...(loyaltyLine(m) && !m.cancelled ? [loyaltyLine(m)!] : []),
     "Merci pour votre confiance !",
   ].join("\n");
 }
@@ -106,7 +121,7 @@ export function receiptHtml(m: ReceiptModel): string {
   const savings = receiptSavings(m);
   const before =
     discount > 0
-      ? `<tr><td class="muted">Sous-total</td><td class="r">${esc(formatAmount(receiptSubtotal(m)))}</td></tr><tr><td class="promo">Remise</td><td class="r promo">−${esc(formatAmount(discount))}</td></tr>`
+      ? `<tr><td class="muted">Sous-total</td><td class="r">${esc(formatAmount(receiptSubtotal(m)))}</td></tr><tr><td class="promo">${discountLabel(m)}</td><td class="r promo">−${esc(formatAmount(discount))}</td></tr>`
       : "";
   const extra =
     m.remaining > 0
@@ -134,6 +149,7 @@ export function receiptHtml(m: ReceiptModel): string {
   .method { background: #EDF0EE; border-radius: 10px; padding: 8px 10px; margin-top: 8px; }
   .thanks { text-align: center; color: #6B746F; margin: 10px 0 0; }
   .promo { color: #C8372D; } s { color: #6B746F; }
+  .loyalty { text-align: center; background: #FDECEA; color: #C8372D; border-radius: 10px; padding: 6px 8px; margin: 8px 0 0; font-weight: bold; }
   .saved { text-align: center; color: #C8372D; font-weight: bold; margin: 8px 0 0; }
 </style></head><body><div class="ticket">
   <div class="head">
@@ -161,6 +177,7 @@ export function receiptHtml(m: ReceiptModel): string {
       ? `<table>${(m.parts ?? []).map((p) => `<tr><td>${esc(METHOD_NAME[p.method])}</td><td class="r"><b>${esc(formatAmount(p.amount))}</b></td></tr>`).join("")}</table>`
       : `<b>${esc(METHOD_NAME[m.method])}</b>`
   }</div>
+  ${loyaltyLine(m) && !m.cancelled ? `<p class="loyalty">${esc(loyaltyLine(m)!)}</p>` : ""}
   <p class="thanks">Merci pour votre confiance !</p>
 </div></body></html>`;
 }

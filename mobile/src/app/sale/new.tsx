@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from "expo-router";
-import { Check, Layers, Percent, Plus, ScanBarcode, ShoppingBasket, Users } from "lucide-react-native";
+import { Check, Layers, Percent, Plus, ScanBarcode, ShoppingBasket, UserRound, Users } from "lucide-react-native";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -7,8 +7,10 @@ import {
   AmountCard,
   AppText,
   Button,
+  CustomerSheet,
   DiscountSheet,
   EmptyState,
+  LoyaltySaleBanner,
   NumPad,
   PaymentPicker,
   ProductTile,
@@ -20,10 +22,12 @@ import {
   SplitLink,
   UndoBanner,
 } from "@/components";
+import { useLoyaltyCard } from "@/data/loyalty";
 import { useSellableProducts } from "@/data/reports";
 import { cancelSale, cartTotal, recordSale, type CartLine, type PaymentMethod } from "@/data/sales";
 import { normalizeBarcode } from "@/domain/barcode";
 import { todayIso } from "@/domain/debts";
+import { rewardError } from "@/domain/loyalty";
 import { discountAmount, discountError, linePrice, promoPercent, type Discount } from "@/domain/promo";
 import { hasWholesale, unitsToWholesale } from "@/domain/wholesale";
 import { useBilingual, useTranslation } from "@/i18n";
@@ -56,6 +60,10 @@ export default function NewSaleScreen() {
   // Remise sur le panier (patron et gérant) : en % ou en F.
   const [discount, setDiscount] = useState<Discount | null>(null);
   const [discountOpen, setDiscountOpen] = useState(false);
+  // Client de la vente (facultatif) : sa carte de fidélité et sa récompense.
+  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
+  const [customerOpen, setCustomerOpen] = useState(false);
+  const [useReward, setUseReward] = useState(false);
   const [lastSale, setLastSale] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   // Feuille « Vente enregistrée » : montant et détail (moyen de paiement · heure).
@@ -104,6 +112,17 @@ export default function NewSaleScreen() {
   const cartToPay = subtotal - discountF;
   const canDiscount = useCan("discount");
 
+  // Récompense fidélité : déduite du montant (après remise), si le client y a droit.
+  const loyalty = useLoyaltyCard(customer?.id);
+  const gross = mode === "amount" ? amount : cartToPay;
+  const rewardUsable = Boolean(loyalty && loyalty.card.rewards > 0 && !rewardError(gross, loyalty.program));
+  const rewardF = useReward && rewardUsable && loyalty ? loyalty.program.reward : 0;
+  const toPay = gross - rewardF;
+  const resetCustomer = () => {
+    setCustomer(null);
+    setUseReward(false);
+  };
+
   const chooseMethod = (m: PaymentMethod) => {
     if (m === "credit") {
       // Vente à crédit : on garde le montant déjà tapé et on choisit le client.
@@ -134,30 +153,65 @@ export default function NewSaleScreen() {
       setCart({});
       setWholesaleSale(false);
       setDiscount(null);
+      setCustomer(null);
+      setUseReward(false);
     }, [t]),
   );
 
-  const openSplit = () =>
+  const openSplit = () => {
+    const who = customer ? { customerId: customer.id, customerName: customer.name } : {};
+    const reward = rewardF > 0 ? { loyalty: "1" } : {};
     router.push({
       pathname: "/sale/split",
-      params: mode === "amount" ? { total: String(amount) } : { lines: JSON.stringify(lines), discount: String(discountF) },
+      params:
+        mode === "amount"
+          ? { total: String(amount), discount: String(rewardF), ...who, ...reward }
+          : { lines: JSON.stringify(lines), discount: String(discountF + rewardF), ...who, ...reward },
     });
+  };
   const canSplit = mode === "amount" ? amount > 0 : cartCount > 0;
   const splitButton = (
     <SplitLink icon={Layers} label={t("split.open")} enabled={canSplit} onPress={openSplit} />
   );
 
+  const customerLink = (
+    <SplitLink
+      testID="sale-customer"
+      icon={UserRound}
+      label={customer ? customer.name : t("sale.customer_add")}
+      enabled
+      onPress={() => setCustomerOpen(true)}
+    />
+  );
+  const loyaltyBanner =
+    loyalty && customer ? (
+      <LoyaltySaleBanner
+        name={customer.name}
+        program={loyalty.program}
+        card={loyalty.card}
+        using={rewardF > 0}
+        usable={rewardUsable}
+        onToggle={() => setUseReward((u) => !u)}
+      />
+    ) : null;
+
   const save = () => {
-    const id = mode === "amount" ? recordSale({ shopId, total: amount, method }) : recordSale({ shopId, total: 0, method, lines, discount: discountF });
+    const customerId = customer?.id ?? null;
+    const loyaltyReward = rewardF > 0;
+    const id =
+      mode === "amount"
+        ? recordSale({ shopId, total: amount, method, customerId, discount: rewardF, loyaltyReward })
+        : recordSale({ shopId, total: 0, method, lines, customerId, discount: discountF + rewardF, loyaltyReward });
     haptic.success();
     setLastSale(id);
-    const total = mode === "amount" ? amount : cartToPay;
+    const total = toPay;
     const what = mode === "product" ? `${t("sale.items", { count: cartCount })} · ` : "";
     setSuccess({ total, detail: `${what}${t(`payment.${method}`)} · ${clock()}` });
     setDigits("");
     setCart({});
     setWholesaleSale(false);
     setDiscount(null);
+    resetCustomer();
   };
 
   // Le vendeur n'annule pas : il demande au patron ou au gérant.
@@ -198,11 +252,16 @@ export default function NewSaleScreen() {
       speech={t("sale.speech")}
       footer={
         mode === "amount" ? (
-          <Button testID="sale-save" label={t("sale.save")} disabled={amount <= 0} onPress={save} />
+          <Button
+            testID="sale-save"
+            label={rewardF > 0 ? t("sale.save_amount", { amount: formatAmount(toPay) }) : t("sale.save")}
+            disabled={amount <= 0}
+            onPress={save}
+          />
         ) : (
           <View style={styles.cartBar}>
             <AppText variant="bodyMd" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
-              {t("sale.cart", { count: cartCount, total: formatAmount(cartToPay) })}
+              {t("sale.cart", { count: cartCount, total: formatAmount(toPay) })}
             </AppText>
             <View style={{ minWidth: 120 }}>
               <Button testID="cart-validate" size="md" label={t("sale.validate")} disabled={cartCount === 0} onPress={save} />
@@ -223,7 +282,11 @@ export default function NewSaleScreen() {
         <>
           <AmountCard testID="sale-amount" label={label.primary} secondary={label.secondary} amount={amount} />
           <PaymentPicker value={method} methods={METHODS} labelOf={(m) => t(`payment.${m}`)} onChange={chooseMethod} />
-          {splitButton}
+          <View style={styles.links}>
+            {splitButton}
+            {customerLink}
+          </View>
+          {loyaltyBanner}
           {banner}
           <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
         </>
@@ -262,7 +325,9 @@ export default function NewSaleScreen() {
                 onPress={() => setDiscountOpen(true)}
               />
             ) : null}
+            {customerLink}
           </View>
+          {loyaltyBanner}
           {banner}
           {allProducts.length === 0 && !search ? (
             <EmptyState
@@ -320,6 +385,18 @@ export default function NewSaleScreen() {
           )}
         </>
       )}
+      {customerOpen ? (
+        <CustomerSheet
+          shopId={shopId}
+          hasCustomer={customer !== null}
+          onPick={(id, name) => {
+            setCustomer({ id, name });
+            setUseReward(false);
+          }}
+          onRemove={resetCustomer}
+          onClose={() => setCustomerOpen(false)}
+        />
+      ) : null}
       {discountOpen ? (
         <DiscountSheet
           visible

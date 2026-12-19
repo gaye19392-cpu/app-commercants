@@ -131,6 +131,9 @@ async def shops_out(
             logo=s.logo,
             credit_limit=s.credit_limit,
             credit_limit_block=s.credit_limit_block,
+            loyalty_every=s.loyalty_every,
+            loyalty_reward=s.loyalty_reward,
+            loyalty_min_amount=s.loyalty_min_amount,
             employees_count=s.employees_count,
             is_public=s.is_public,
             slug=s.slug,
@@ -212,6 +215,7 @@ async def update_shop(session: AsyncSession, shop: Shop, data: ShopUpdate) -> Sh
             "is_public",
             "employees_count",
             "credit_limit_block",
+            "loyalty_min_amount",
         ):
             continue  # champs obligatoires : None ignoré
         setattr(shop, key, value)

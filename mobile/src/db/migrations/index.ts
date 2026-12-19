@@ -16,5 +16,6 @@ export default {
     m0009: "ALTER TABLE `sales` ADD `created_by` text;--> statement-breakpoint\nALTER TABLE `shops` ADD `role` text DEFAULT 'owner' NOT NULL;",
     m0010: "ALTER TABLE `shops` ADD `credit_limit` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `credit_limit_block` integer DEFAULT false NOT NULL;",
     m0011: "ALTER TABLE `products` ADD `promo_price` integer;--> statement-breakpoint\nALTER TABLE `products` ADD `promo_until` text;--> statement-breakpoint\nALTER TABLE `sale_items` ADD `original_price` integer;--> statement-breakpoint\nALTER TABLE `sales` ADD `discount` integer DEFAULT 0 NOT NULL;",
+    m0012: "ALTER TABLE `sales` ADD `loyalty_reward` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_every` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_reward` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_min_amount` integer DEFAULT 0 NOT NULL;",
   },
 };

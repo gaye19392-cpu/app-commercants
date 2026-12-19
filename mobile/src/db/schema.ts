@@ -68,6 +68,10 @@ export const shops = sqliteTable("shops", {
   /** Plafond de crédit des employés (F) : au-dessus, le patron est prévenu, ou le crédit bloqué. */
   creditLimit: integer("credit_limit"),
   creditLimitBlock: integer("credit_limit_block", { mode: "boolean" }).notNull().default(false),
+  /** Carte de fidélité : après loyaltyEvery achats (≥ loyaltyMinAmount F), loyaltyReward F de remise. */
+  loyaltyEvery: integer("loyalty_every"),
+  loyaltyReward: integer("loyalty_reward"),
+  loyaltyMinAmount: integer("loyalty_min_amount").notNull().default(0),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
   slug: text("slug"),
   currency: text("currency").notNull().default("XOF"),
@@ -160,6 +164,8 @@ export const sales = sqliteTable(
     total: integer("total").notNull(),
     /** Remise sur la vente (F) : total = articles − remise. Patron et gérant seulement. */
     discount: integer("discount").notNull().default(0),
+    /** La remise est la récompense de fidélité du client (le vendeur peut l'accorder). */
+    loyaltyReward: integer("loyalty_reward", { mode: "boolean" }).notNull().default(false),
     paymentMethod: text("payment_method", {
       // « mixed » : plusieurs moyens, détail dans sale_payments (+ dette pour la part à crédit).
       enum: ["cash", "wave", "orange_money", "credit", "mixed"],

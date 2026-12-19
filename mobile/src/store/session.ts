@@ -27,7 +27,7 @@ export type LocalProfile = typeof profile.$inferSelect;
 export type LocalShop = typeof shops.$inferSelect;
 export type ShopProfile = Pick<
   LocalShop,
-  "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo" | "creditLimit" | "creditLimitBlock"
+  "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo" | "creditLimit" | "creditLimitBlock" | "loyaltyEvery" | "loyaltyReward" | "loyaltyMinAmount"
 >;
 
 export type NewShop = { name: string; activityType: LocalShop["activityType"]; zone: string | null };
@@ -124,6 +124,9 @@ function saveShop(shop: ShopOut, ownerId: string) {
     logo: shop.logo ?? null,
     creditLimit: shop.credit_limit ?? null,
     creditLimitBlock: shop.credit_limit_block ?? false,
+    loyaltyEvery: shop.loyalty_every ?? null,
+    loyaltyReward: shop.loyalty_reward ?? null,
+    loyaltyMinAmount: shop.loyalty_min_amount ?? 0,
     isPublic: shop.is_public,
     slug: shop.slug,
     currency: shop.currency,

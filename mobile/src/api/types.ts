@@ -40,6 +40,10 @@ export type ShopOut = {
   /** Plafond de crédit des employés (F) ; absent des anciennes réponses. */
   credit_limit?: number | null;
   credit_limit_block?: boolean;
+  /** Carte de fidélité ; absente des anciennes réponses. */
+  loyalty_every?: number | null;
+  loyalty_reward?: number | null;
+  loyalty_min_amount?: number;
   employees_count: number;
   is_public: boolean;
   slug: string | null;
@@ -80,6 +84,9 @@ export type ShopUpdate = Partial<{
   logo: string | null;
   credit_limit: number | null;
   credit_limit_block: boolean;
+  loyalty_every: number | null;
+  loyalty_reward: number | null;
+  loyalty_min_amount: number;
   is_public: boolean;
   latitude: number | null;
   longitude: number | null;

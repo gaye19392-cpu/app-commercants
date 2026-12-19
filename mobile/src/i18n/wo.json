@@ -263,7 +263,8 @@
     "synced_at": "ci {{time}}",
     "display": "Wone",
     "phone_section": "Telefon bii",
-    "data_section": "Sama done yi"
+    "data_section": "Sama done yi",
+    "tile_loyalty": "Kiliyaan yu wóor"
   },
   "privacy": {
     "title": "Sutura",
@@ -312,7 +313,12 @@
     "wholesale_missing_other": "Des na {{count}} ngir njëgu gros",
     "cancel_sale": "Neenal njaay bii",
     "items_one": "{{count}} artikal",
-    "items_other": "{{count}} artikal"
+    "items_other": "{{count}} artikal",
+    "customer_add": "Kiliyaan",
+    "customer_title": "Kiliyaanu jaay bi",
+    "customer_hint": "Jëndam dina bokk ci kartu kiliyaan yu wóor.",
+    "customer_remove": "Jaay bu amul kiliyaan",
+    "save_amount": "Jot {{amount}}"
   },
   "expense": {
     "title": "Dépense bu bees",
@@ -559,7 +565,10 @@
     "pdf_short": "PDF",
     "subtotal": "Njëgu yi",
     "discount": "Wàññi",
-    "savings": "Denc nga {{amount}}"
+    "savings": "Denc nga {{amount}}",
+    "discount_loyalty": "Wàññi kiliyaan yu wóor",
+    "loyalty": "Kartu kiliyaan : {{stamps}}/{{every}} jënd",
+    "loyalty_ready": "Kartu kiliyaan : {{reward}} ñu may la ci jënd bi ci topp"
   },
   "online": {
     "title": "Sama boutik ci internet",
@@ -1629,5 +1638,37 @@
     "remove": "Far",
     "applied": "Wàññi −{{amount}}",
     "applied_percent": "Wàññi {{percent}} % · −{{amount}}"
+  },
+  "loyalty": {
+    "title": "Kartu kiliyaan yu wóor",
+    "speech": "Neexal sa kiliyaan yu wóor : su jëndee ay yoon, dañuy am wàññi.",
+    "intro": "Bépp jënd bu kiliyaan bu ñu tànn ci jaay bi, mu am benn tampoŋ. Su kartu bi feesee, mu am wàññi ci jënd bi ci topp.",
+    "start": "Tàmbali kartu bi",
+    "save": "Denc",
+    "stop": "Taxawal kartu bi",
+    "error": "Mënul a denc. Seetal connexion bi te jéemaat.",
+    "card_title": "Kartu kiliyaan yu wóor",
+    "rule_short_one": "{{count}} jënd = {{reward}} ñu may la",
+    "rule_short_other": "{{count}} jënd = {{reward}} ñu may la",
+    "reward_ready_one": "{{reward}} ñu may ngir jëfandikoo",
+    "reward_ready_other": "{{count}} neexal yu {{reward}} ngir jëfandikoo",
+    "to_next_one": "Des na {{count}} jënd ngir am {{reward}}",
+    "to_next_other": "Des na {{count}} jënd ngir am {{reward}}",
+    "every_label": "Limu jënd yi",
+    "purchases_one": "{{count}} jënd",
+    "purchases_other": "{{count}} jënd",
+    "reward_label": "Neexal",
+    "reward_hint": "Wàññi ci jënd bi ci topp, ci dërëm.",
+    "min_label": "Jënd bu gëna tuuti",
+    "min_hint": "Jënd yu tuuti yi duñu bokk.",
+    "min_any": "Jënd yépp",
+    "summary": "Ginaaw {{count}} jënd yu {{min}} walla lu ko ëpp, kiliyaan bi am na {{reward}} ñu ko may.",
+    "summary_any": "Ginaaw {{count}} jënd, kiliyaan bi am na {{reward}} ñu ko may.",
+    "sale_ready": "{{name}} am na {{reward}} !",
+    "sale_progress_one": "{{name}} : {{stamps}}/{{every}} · des na {{count}} jënd",
+    "sale_progress_other": "{{name}} : {{stamps}}/{{every}} · des na {{count}} jënd",
+    "sale_use": "Jëfandikoo {{reward}}",
+    "sale_used": "{{reward}} wàññi nañu ko",
+    "sale_too_small": "Neexal bi ({{reward}}) mu ngi jëfandikoo ci jënd bu gëna mag."
   }
 }

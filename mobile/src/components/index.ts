@@ -39,3 +39,5 @@ export { PaidNowPicker, paidNowAmount, SupplierRow, type PaidNow } from "./Suppl
 export { CreditLimitNotice, InviteRow, MemberRow, ROLE_ICON, RolePill } from "./Team";
 export { MenuGrid, MenuList, type MenuItem, type TileTone } from "./Menu";
 export { DiscountSheet } from "./Promo";
+export { LoyaltyCardView, LoyaltySaleBanner, LoyaltyStamps } from "./Loyalty";
+export { CustomerSheet } from "./CustomerSheet";

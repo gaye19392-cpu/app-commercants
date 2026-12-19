@@ -95,6 +95,16 @@ describe("contenu du reçu (maquette 19)", () => {
     expect(text).toContain(`Reste à payer : 5${NBSP}000${NBSP}F`);
     expect(text).toContain("Vente à crédit");
   });
+  it("fidélité : remise fidélité et carte du client", () => {
+    const m = { ...model, total: 6000, discount: 1000, loyaltyReward: true, customerName: "Aïda", loyalty: { stamps: 3, every: 10, rewards: 0, reward: 1000 } };
+    const text = receiptText(m);
+    expect(text).toContain(`Remise fidélité : −1${NBSP}000${NBSP}F`);
+    expect(text).toContain("Carte fidélité : 3/10 achats");
+    expect(receiptHtml(m)).toContain("Remise fidélité");
+    const ready = receiptText({ ...m, loyalty: { stamps: 0, every: 10, rewards: 1, reward: 1000 } });
+    expect(ready).toContain(`1${NBSP}000${NBSP}F offerts au prochain achat`);
+    expect(receiptText({ ...m, cancelled: true })).not.toContain("Carte fidélité");
+  });
   it("montant libre : une ligne « Vente »", () => {
     expect(receiptText({ ...model, lines: [], total: 2500, paid: 2500 })).toContain(`- Vente : 2${NBSP}500${NBSP}F`);
   });

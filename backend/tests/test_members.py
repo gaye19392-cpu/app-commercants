@@ -181,6 +181,53 @@ async def test_only_owner_and_manager_give_discounts(
     assert len(result["accepted"]) == 1
 
 
+async def test_loyalty_card_settings_and_reward_given_by_a_seller(
+    client: httpx.AsyncClient, employee: httpx.AsyncClient
+) -> None:
+    shop = await onboard(client)
+    await hire(client, employee, shop)
+    # Réglage du patron : 10 achats d'au moins 1 000 F = 1 000 F de remise.
+    r = await client.patch(
+        f"/shops/{shop}",
+        json={"loyalty_every": 10, "loyalty_reward": 1000, "loyalty_min_amount": 1000},
+    )
+    assert r.status_code == 200
+    seen = (await employee.get(f"/shops/{shop}")).json()
+    assert (seen["loyalty_every"], seen["loyalty_reward"], seen["loyalty_min_amount"]) == (
+        10,
+        1000,
+        1000,
+    )
+    # Les deux vont ensemble ; seul le patron règle la carte.
+    assert (await client.patch(f"/shops/{shop}", json={"loyalty_every": 5})).status_code == 422
+    assert (
+        await employee.patch(f"/shops/{shop}", json={"loyalty_every": 2, "loyalty_reward": 9})
+    ).status_code in (403, 404)
+
+    sale: dict[str, Any] = {"total": 4000, "payment_method": "cash", "sold_at": NOW}
+    result = await push(
+        employee,
+        shop,
+        [
+            change("sales", **sale, discount=1000, loyalty_reward=True),  # récompense : ok
+            change("sales", **sale, discount=1500, loyalty_reward=True),  # plus que prévu
+            change("sales", **sale, discount=1000),  # remise ordinaire
+        ],
+    )
+    assert len(result["accepted"]) == 1
+    assert [r["code"] for r in result["rejected"]] == ["forbidden_role"] * 2
+    rows = [r["data"] for r in await pull_all(client, shop) if r["table"] == "sales"]
+    assert [(r["discount"], r["loyalty_reward"]) for r in rows] == [(1000, True)]
+
+    # Carte retirée : plus de récompense possible pour le vendeur.
+    r = await client.patch(f"/shops/{shop}", json={"loyalty_every": None, "loyalty_reward": None})
+    assert r.json()["loyalty_every"] is None
+    result = await push(
+        employee, shop, [change("sales", **sale, discount=1000, loyalty_reward=True)]
+    )
+    assert [r["code"] for r in result["rejected"]] == ["forbidden_role"]
+
+
 async def test_seller_never_receives_costs_suppliers_or_tontine(
     client: httpx.AsyncClient, employee: httpx.AsyncClient
 ) -> None:

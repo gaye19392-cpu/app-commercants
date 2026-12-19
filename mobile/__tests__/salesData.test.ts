@@ -9,6 +9,8 @@ import { customers, outbox, products, saleItems, sales } from "@/db/schema";
 import { cancelExpense, cancelSale, recordExpense, recordSale } from "@/data/sales";
 import { combineSummary, recentSalesQuery, summaryQueries } from "@/data/reports";
 import { groupByCustomer } from "@/data/home";
+import { loyaltySalesQuery } from "@/data/loyalty";
+import { loyaltyCard } from "@/domain/loyalty";
 import { periodRange } from "@/domain/periods";
 
 import { clearTables } from "../test-support/memoryDb";
@@ -176,5 +178,23 @@ describe("clients qui vous doivent (pastilles de l'accueil)", () => {
       { customerId: "c", name: "Cheikh", remaining: 20000, late: false },
       { customerId: "a", name: "Awa", remaining: 15000, late: false },
     ]);
+  });
+});
+
+describe("carte de fidélité (base locale)", () => {
+  it("compte les achats du client, sans les ventes annulées, et enregistre la récompense", () => {
+    db.insert(customers).values({ id: "awa", shopId: SHOP, name: "Awa" }).run();
+    const P = { every: 2, reward: 1000, minAmount: 1000 };
+    recordSale({ shopId: SHOP, total: 1500, method: "cash", customerId: "awa" });
+    const cancelled = recordSale({ shopId: SHOP, total: 2000, method: "cash", customerId: "awa" });
+    cancelSale(cancelled);
+    recordSale({ shopId: SHOP, total: 500, method: "cash", customerId: "awa" }); // trop petit
+    recordSale({ shopId: SHOP, total: 3000, method: "wave", customerId: "awa" });
+    expect(loyaltyCard(loyaltySalesQuery(SHOP, "awa").all(), P)).toMatchObject({ rewards: 1, stamps: 0 });
+    // Récompense utilisée sur une vente au montant libre : 4 000 − 1 000 = 3 000 F payés.
+    const id = recordSale({ shopId: SHOP, total: 4000, method: "cash", customerId: "awa", discount: 1000, loyaltyReward: true });
+    expect(db.select().from(sales).where(eq(sales.id, id)).get()).toMatchObject({ total: 3000, discount: 1000, loyaltyReward: true });
+    expect(db.select().from(outbox).all().at(-1)!.payload).toMatchObject({ loyalty_reward: true, discount: 1000 });
+    expect(loyaltyCard(loyaltySalesQuery(SHOP, "awa").all(), P)).toMatchObject({ rewards: 0, stamps: 0, used: 1 });
   });
 });

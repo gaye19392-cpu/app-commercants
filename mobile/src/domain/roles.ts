@@ -3,7 +3,7 @@
  *
  * - patron (owner) : tout ;
  * - gérant (manager) : tout, sauf l'équipe, le profil et la page publique de la boutique,
- *   l'abonnement, le score de confiance et la tontine ;
+ *   l'abonnement, le score de confiance, la tontine et le réglage de la carte de fidélité ;
  * - vendeur (seller) : vend, fait crédit, encaisse, note une dépense, ferme la caisse.
  *   Il n'annule rien, ne fait pas de remise (les promotions des produits s'appliquent
  *   quand même), ne touche ni aux produits ni au stock, ne voit ni les prix d'achat,
@@ -31,9 +31,10 @@ export type Action =
   | "stockMoves"
   | "cancel"
   | "discount"
+  | "loyalty"
   | "profit";
 
-const OWNER_ONLY: ReadonlySet<Action> = new Set(["staff", "shopProfile", "onlineShop", "subscription", "trustScore", "tontine"]);
+const OWNER_ONLY: ReadonlySet<Action> = new Set(["staff", "shopProfile", "onlineShop", "subscription", "trustScore", "tontine", "loyalty"]);
 
 export function can(role: ShopRole | null | undefined, action: Action): boolean {
   const r = role ?? "owner";
@@ -52,6 +53,7 @@ const ROUTE_ACTIONS: [prefix: string, action: Action][] = [
   ["/subscription", "subscription"],
   ["/trust-score", "trustScore"],
   ["/tontine", "tontine"],
+  ["/loyalty", "loyalty"],
   ["/reports", "reports"],
   ["/sales", "profit"],
   ["/health", "health"],

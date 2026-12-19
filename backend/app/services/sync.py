@@ -258,7 +258,7 @@ async def _after_insert(
         await recompute_debt(session, values["id"])
 
 
-def _check_role(role: str, change: Change) -> None:
+def _check_role(role: str, change: Change, loyalty_reward: int | None = None) -> None:
     """Le vendeur vend, fait crédit, encaisse et ferme la caisse ; il n'annule rien, ne
     supprime rien, ne fait pas de remise, ne touche ni aux produits, ni au stock, ni aux
     fournisseurs."""
@@ -273,11 +273,20 @@ def _check_role(role: str, change: Change) -> None:
             "forbidden_role", "Un vendeur ne peut pas faire cela : demandez au patron."
         )
     # Les promotions des produits s'appliquent toutes seules ; une remise sur la vente,
-    # elle, est réservée au patron et au gérant.
-    if change.table == "sales" and (change.data.get("discount") or 0) > 0:
-        raise ChangeRejectedError(
-            "forbidden_role", "Seul le patron ou le gérant peut faire une remise."
+    # elle, est réservée au patron et au gérant. Seule exception : la récompense de la
+    # carte de fidélité, jamais plus que le montant prévu par le patron.
+    discount = change.data.get("discount") or 0
+    if change.table == "sales" and discount > 0:
+        reward_ok = (
+            change.data.get("loyalty_reward") is True
+            and loyalty_reward is not None
+            and isinstance(discount, int)
+            and discount <= loyalty_reward
         )
+        if not reward_ok:
+            raise ChangeRejectedError(
+                "forbidden_role", "Seul le patron ou le gérant peut faire une remise."
+            )
 
 
 async def _apply_immutable(
@@ -495,11 +504,17 @@ async def push(
     rejected: list[Rejected] = []
     conflicts: list[Conflict] = []
     new_debts: list[uuid.UUID] = []
+    # Récompense de fidélité en vigueur : un vendeur peut l'accorder, sans la dépasser.
+    loyalty_reward = (
+        await session.scalar(select(Shop.loyalty_reward).where(Shop.id == payload.shop_id))
+        if role == "seller"
+        else None
+    )
 
     for change in payload.changes:
         try:
             async with session.begin_nested():
-                _check_role(role, change)
+                _check_role(role, change, loyalty_reward)
                 if change.table in IMMUTABLE:
                     await _apply_immutable(
                         session,

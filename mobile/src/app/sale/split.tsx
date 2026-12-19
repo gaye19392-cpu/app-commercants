@@ -48,16 +48,28 @@ export default function SplitPaymentScreen() {
   const { t } = useTranslation();
   const theme = useTheme();
   const shopId = useSession((s) => s.shop!.id);
-  const params = useLocalSearchParams<{ total?: string; lines?: string; discount?: string }>();
+  const params = useLocalSearchParams<{
+    total?: string;
+    lines?: string;
+    discount?: string;
+    loyalty?: string;
+    customerId?: string;
+    customerName?: string;
+  }>();
   const lines = useMemo(() => parseLines(params.lines), [params.lines]);
-  // Remise du panier (déjà contrôlée sur l'écran de vente).
-  const discount = lines.length ? Math.max(Number(params.discount ?? 0) || 0, 0) : 0;
-  const total = lines.length ? cartTotal(lines) - discount : Number(params.total ?? 0);
+  // Remise du panier ou récompense de fidélité (déjà contrôlées sur l'écran de vente).
+  const loyaltyReward = params.loyalty === "1";
+  const discount = lines.length || loyaltyReward ? Math.max(Number(params.discount ?? 0) || 0, 0) : 0;
+  const typed = Number(params.total ?? 0);
+  const total = (lines.length ? cartTotal(lines) : typed) - discount;
 
   const [amounts, setAmounts] = useState(emptySplit);
   const [active, setActive] = useState<SplitMethod>("cash");
   const [step, setStep] = useState<"amounts" | "customer">("amounts");
-  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(null);
+  // Client choisi sur l'écran de vente (carte de fidélité) : déjà connu pour la part à crédit.
+  const [customer, setCustomer] = useState<{ id: string; name: string } | null>(
+    params.customerId ? { id: params.customerId, name: params.customerName ?? "" } : null,
+  );
   const [newForm, setNewForm] = useState(false);
   const [due, setDue] = useState<Due>("1w");
   const state = splitState(total, amounts);
@@ -71,9 +83,10 @@ export default function SplitPaymentScreen() {
     const days = DUE_DAYS[due];
     const { saleId } = recordSplitSale({
       shopId,
-      total,
+      total: typed,
       lines,
       discount,
+      loyaltyReward,
       amounts,
       customerId: customer?.id ?? null,
       dueDate: state.needsCustomer && days !== null ? addDays(todayIso(), days) : null,

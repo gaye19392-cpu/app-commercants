@@ -77,6 +77,12 @@ class Shop(TimestampMixin, Base):
     __table_args__ = (
         check_in("activity_type", ActivityType),
         CheckConstraint("employees_count >= 0", name="employees_count_positive"),
+        CheckConstraint("(loyalty_every IS NULL) = (loyalty_reward IS NULL)", name="loyalty_pair"),
+        CheckConstraint(
+            "loyalty_every IS NULL OR (loyalty_every BETWEEN 2 AND 100 AND loyalty_reward > 0)",
+            name="loyalty_valid",
+        ),
+        CheckConstraint("loyalty_min_amount >= 0", name="loyalty_min_positive"),
         Index("ix_shops_location", "location", postgresql_using="gist"),
     )
 
@@ -109,6 +115,13 @@ class Shop(TimestampMixin, Base):
     credit_limit: Mapped[int | None] = mapped_column(BigInteger)
     credit_limit_block: Mapped[bool] = mapped_column(
         Boolean, nullable=False, server_default=text("false")
+    )
+    # Fidélité : après `loyalty_every` achats d'au moins `loyalty_min_amount` F, le client a
+    # droit à `loyalty_reward` F de remise. NULL = pas de carte de fidélité.
+    loyalty_every: Mapped[int | None] = mapped_column(Integer)
+    loyalty_reward: Mapped[int | None] = mapped_column(BigInteger)
+    loyalty_min_amount: Mapped[int] = mapped_column(
+        BigInteger, nullable=False, server_default=text("0")
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
