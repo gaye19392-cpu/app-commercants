@@ -17,7 +17,7 @@ import type {
   OrderInput,
   OrderStatus,
   Thread,
-  BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut } from "./types";
+  BootstrapOut, DirectoryEntry, GroupOrder, SubscriptionOut, GroupOrderCreate, TrustScore, PullOut, PushIn, PushOut, ShopCreate, ShopOut, ShopUpdate, UserOut, MembersOut, InviteOut, MemberRole } from "./types";
 
 export class ApiError extends Error {
   constructor(
@@ -97,6 +97,19 @@ export function createApi(baseUrl: string, tokens: TokenSource, fetchImpl: typeo
     createShop: (shop: ShopCreate) => request<ShopOut>("POST", "/shops", shop),
     getShop: (id: string) => request<ShopOut>("GET", `/shops/${encodeURIComponent(id)}`),
     updateShop: (id: string, patch: ShopUpdate) => request<ShopOut>("PATCH", `/shops/${encodeURIComponent(id)}`, patch),
+    listShops: () => request<ShopOut[]>("GET", "/shops"),
+    members: {
+      list: (shopId: string) => request<MembersOut>("GET", `/shops/${encodeURIComponent(shopId)}/members`),
+      invite: (shopId: string, invite: { name: string; role: MemberRole }) =>
+        request<InviteOut>("POST", `/shops/${encodeURIComponent(shopId)}/invites`, invite),
+      cancelInvite: (shopId: string, inviteId: string) =>
+        request<void>("DELETE", `/shops/${encodeURIComponent(shopId)}/invites/${encodeURIComponent(inviteId)}`),
+      setRole: (shopId: string, userId: string, role: MemberRole) =>
+        request<unknown>("PATCH", `/shops/${encodeURIComponent(shopId)}/members/${encodeURIComponent(userId)}`, { role }),
+      remove: (shopId: string, userId: string) =>
+        request<void>("DELETE", `/shops/${encodeURIComponent(shopId)}/members/${encodeURIComponent(userId)}`),
+      join: (code: string) => request<ShopOut>("POST", "/invites/join", { code }),
+    },
     computeTrustScore: (shopId: string) =>
       request<TrustScore>("POST", `/reports/trust-score?shop_id=${encodeURIComponent(shopId)}`),
     setTrustConsent: (scoreId: string, shopId: string, shared: boolean) =>

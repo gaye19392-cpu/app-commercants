@@ -9,6 +9,7 @@ import { useCustomerCard } from "@/data/debtsQueries";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
+import { useCan } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -26,6 +27,7 @@ export default function PaymentScreen() {
   const [method, setMethod] = useState<PaymentMethodPaid>("cash");
   const [done, setDone] = useState<{ ids: string[]; amount: number; remaining: number } | null>(null);
   const [undone, setUndone] = useState(false);
+  const canCancel = useCan("cancel");
   const hide = useCallback(() => setUndone(true), []);
 
   if (!customerId || !card.customer) {
@@ -82,7 +84,7 @@ export default function PaymentScreen() {
         {!undone ? (
           <UndoBanner
             message={t("payment_screen.saved_local")}
-            undoLabel={t("common.cancel")}
+            undoLabel={canCancel ? t("common.cancel") : ""}
             onUndo={() => {
               cancelPayments(done.ids);
               setDone(null);

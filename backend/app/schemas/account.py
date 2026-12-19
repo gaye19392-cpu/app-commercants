@@ -10,6 +10,8 @@ Language = Literal["fr", "wo", "both"]
 UsageMode = Literal["icons", "voice", "text"]
 MainDifficulty = Literal["debts", "profit", "stock", "customers", "financing"]
 ActivityType = Literal["food", "clothing", "tailoring", "restaurant", "phones", "services", "other"]
+ShopRole = Literal["owner", "manager", "seller"]
+MemberRoleIn = Literal["manager", "seller"]
 
 PHONE_PATTERN = r"^\+[0-9]{8,15}$"
 
@@ -127,6 +129,9 @@ class ShopOut(BaseModel):
     )
     created_at: datetime
     updated_at: datetime
+    role: ShopRole = Field(
+        default="owner", description="Mon rôle : propriétaire, gérant ou vendeur"
+    )
 
 
 class BootstrapOut(BaseModel):
@@ -136,3 +141,46 @@ class BootstrapOut(BaseModel):
     consent_version: str = Field(
         description="Version en vigueur de la politique de confidentialité"
     )
+
+
+class MemberOut(BaseModel):
+    user_id: uuid.UUID
+    name: str
+    role: MemberRoleIn
+    phone: str | None
+    joined_at: datetime
+
+
+class InviteIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80, description="Prénom de l'employé")
+    role: MemberRoleIn
+
+    @field_validator("name")
+    @classmethod
+    def _strip(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Nom vide")
+        return v
+
+
+class InviteOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    name: str
+    role: MemberRoleIn
+    expires_at: datetime
+
+
+class MembersOut(BaseModel):
+    members: list[MemberOut]
+    invites: list[InviteOut]
+    max_members: int
+
+
+class MemberUpdate(BaseModel):
+    role: MemberRoleIn
+
+
+class JoinIn(BaseModel):
+    code: str = Field(min_length=4, max_length=12)

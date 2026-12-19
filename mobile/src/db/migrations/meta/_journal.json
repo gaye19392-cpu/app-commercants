@@ -64,6 +64,13 @@
       "when": 1797634127674,
       "tag": "0008_plusieurs_boutiques",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1797635480836,
+      "tag": "0009_employes",
+      "breakpoints": true
     }
   ]
 }

@@ -13,8 +13,8 @@ import { hasPin, clearPin } from "@/auth/pin";
 import { signOutEverywhere } from "@/auth/providers";
 import { supabase } from "@/auth/supabase";
 import { db } from "@/db/client";
-import { deleteState, setState, wipeLocalData } from "@/db/local";
-import { profile, shops } from "@/db/schema";
+import { deleteState, setState, wipeLocalData, wipeShopData } from "@/db/local";
+import { products, profile, shops } from "@/db/schema";
 import { config } from "@/lib/config";
 import { newId } from "@/lib/ids";
 import { shopProfilePatch } from "@/sync/shopProfile";
@@ -51,6 +51,15 @@ type SessionState = {
   addShop: (input: NewShop) => Promise<string>;
   /** Ouvre une autre boutique du compte : tous les écrans montrent ses données. */
   switchShop: (shopId: string) => void;
+  /** Employé : rejoint la boutique du patron avec son code (il faut internet). */
+  joinShop: (code: string) => Promise<LocalShop>;
+  /** Employé : quitte la boutique ; elle disparaît du téléphone. */
+  leaveShop: (shopId: string) => Promise<void>;
+  /**
+   * Boutiques du compte selon le serveur : rôle à jour, et celles dont l'employé a été
+   * retiré sont effacées du téléphone (avec leurs données).
+   */
+  refreshShops: () => Promise<void>;
   updatePreferences: (patch: { usageMode?: UsageMode; mainDifficulty?: MainDifficulty }) => void;
   /** Réglages publics de la boutique (visibilité, position) : nécessite internet. */
   updateShop: (patch: ShopUpdate) => Promise<ShopOut>;
@@ -95,7 +104,12 @@ function saveProfile(user: UserOut, authUserId: string) {
 }
 
 function saveShop(shop: ShopOut, ownerId: string) {
+  const role = shop.role ?? "owner";
+  const before = db.select({ role: shops.role }).from(shops).where(eq(shops.id, shop.id)).get();
+  // Nouveau rôle : tout est relu depuis le début (un vendeur ne recevait ni prix d'achat, ni fournisseurs).
+  if (before && before.role !== role) deleteState(`cursor:${shop.id}`);
   const row = {
+    role,
     id: shop.id,
     ownerId,
     name: shop.name,
@@ -116,6 +130,34 @@ function saveShop(shop: ShopOut, ownerId: string) {
     serverSynced: true,
   };
   db.insert(shops).values(row).onConflictDoUpdate({ target: shops.id, set: row }).run();
+}
+
+function demoJoin(userId: string, copyFrom: string | null): LocalShop {
+  const id = newId();
+  db.insert(shops)
+    .values({ id, ownerId: userId, name: "Boutique Fatou", activityType: "clothing", zone: "Sandaga", city: "Dakar", role: "seller", serverSynced: true })
+    .run();
+  if (copyFrom) {
+    const list = db.select().from(products).where(eq(products.shopId, copyFrom)).all();
+    for (const p of list) {
+      db.insert(products).values({ ...p, id: newId(), shopId: id, buyPrice: 0, localPhotoUri: null }).run();
+    }
+  }
+  return db.select().from(shops).where(eq(shops.id, id)).get()!;
+}
+
+/** Retire une boutique du téléphone ; si c'était celle ouverte, on passe à une autre. */
+function forgetShop(shopId: string) {
+  wipeShopData(shopId);
+  const state = useSession.getState();
+  if (state.shop?.id !== shopId) return;
+  const next = localShops()[0] ?? null;
+  useScan.setState({ saleCart: {}, assigned: null });
+  useLastSale.setState({ sale: null });
+  useSettings.getState().setActiveShopId(next?.id ?? null);
+  useSession.setState({ shop: next, publicInfo: null });
+  // Plus aucune boutique : on propose d'en créer une (ou de rejoindre une autre équipe).
+  if (!next) useSettings.getState().setOnboardingStep("shop");
 }
 
 const info = (s: ShopOut) => ({ url: s.public_url, hasLocation: s.latitude !== null });
@@ -228,6 +270,51 @@ export const useSession = create<SessionState>()((set, get) => ({
     useScan.setState({ saleCart: {}, assigned: null });
     useLastSale.setState({ sale: null });
     set({ shop: next, publicInfo: null });
+  },
+
+  async joinShop(code) {
+    const { profile: user, demo } = get();
+    if (!user) throw new Error("Profil absent");
+    let local: LocalShop;
+    if (demo) {
+      // Démonstration : une boutique où l'on est vendeur, avec les produits de la boutique ouverte.
+      local = demoJoin(user.id, get().shop?.id ?? null);
+    } else {
+      const joined = await api.members.join(code);
+      saveShop(joined, user.id);
+      local = db.select().from(shops).where(eq(shops.id, joined.id)).get()!;
+    }
+    if (get().shop) get().switchShop(local.id);
+    else {
+      useSettings.getState().setActiveShopId(local.id);
+      set({ shop: local, publicInfo: null });
+    }
+    // Employé sans boutique à lui : il entre directement dans celle du patron.
+    if (useSettings.getState().onboardingStep !== "done") useSettings.getState().setOnboardingStep("done");
+    return local;
+  },
+
+  async leaveShop(shopId) {
+    const user = get().profile;
+    if (!user) throw new Error("Profil absent");
+    if (!get().demo) await api.members.remove(shopId, user.id);
+    forgetShop(shopId);
+  },
+
+  async refreshShops() {
+    const { profile: user, demo } = get();
+    if (!user || demo) return;
+    const remote = await api.listShops();
+    const known = new Set(remote.map((s) => s.id));
+    for (const s of remote) saveShop(s, user.id);
+    for (const local of localShops()) {
+      // Une boutique créée hors ligne pas encore envoyée n'est pas encore connue du serveur.
+      if (local.serverSynced && !known.has(local.id)) forgetShop(local.id);
+    }
+    const current = get().shop;
+    if (current && known.has(current.id)) {
+      set({ shop: db.select().from(shops).where(eq(shops.id, current.id)).get() ?? null });
+    }
   },
 
   updatePreferences(patch) {

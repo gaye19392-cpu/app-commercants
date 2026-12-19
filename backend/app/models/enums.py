@@ -41,6 +41,13 @@ class ActivityType(StrEnum):
     OTHER = "other"
 
 
+class MemberRole(StrEnum):
+    """Rôle d'un employé dans une boutique (le propriétaire n'est pas un membre : owner_id)."""
+
+    MANAGER = "manager"  # gérant : tout le commerce, sauf les employés et l'abonnement
+    SELLER = "seller"  # vendeur : ventes, crédits, encaissements, caisse ; ni coûts ni annulations
+
+
 class PaymentMethod(StrEnum):
     CASH = "cash"
     WAVE = "wave"

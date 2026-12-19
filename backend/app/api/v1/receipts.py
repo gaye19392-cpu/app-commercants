@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import CurrentUser, SessionDep, get_owned_shop
+from app.api.deps import CurrentUser, SessionDep, get_shop_access
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit_user
 from app.services.receipts import receipt_pdf
@@ -25,7 +25,7 @@ router = APIRouter(
 async def get_receipt_pdf(
     sale_id: uuid.UUID, shop_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> Response:
-    shop = await get_owned_shop(shop_id, user, session)
+    shop, _ = await get_shop_access(shop_id, user, session)
     content = await receipt_pdf(session, shop, sale_id)
     return Response(
         content,

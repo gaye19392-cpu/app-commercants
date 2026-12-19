@@ -8,6 +8,7 @@ import { stockLevel, unitMargin, useStock, type Product, type StockLevel } from 
 import { hasWholesale } from "@/domain/wholesale";
 import { useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { useCan } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useTheme, type Colors } from "@/theme";
 
@@ -36,14 +37,16 @@ export default function StockScreen() {
   const value = products.reduce((s, p) => s + Math.max(p.stockQty, 0) * p.buyPrice, 0);
   const shownValue = useCountUp(value);
   const shown = filter === "all" ? items : items.filter((i) => i.level === filter);
-  const open = (id: string) => router.push({ pathname: "/product/[id]", params: { id } });
-  const footer = <Button testID="stock-new" icon={Plus} label={t("stock.new")} onPress={() => open("new")} />;
+  // Vendeur : il voit les quantités et les prix de vente ; fiches, réassort et pertes restent au patron.
+  const manage = useCan("products");
+  const open = manage ? (id: string) => router.push({ pathname: "/product/[id]", params: { id } }) : undefined;
+  const footer = manage ? <Button testID="stock-new" icon={Plus} label={t("stock.new")} onPress={() => open?.("new")} /> : undefined;
 
   if (products.length === 0 && !search) {
     return (
       <Screen title={t("stock.title")} speech={t("stock.empty_text")} footer={footer}>
-        <EmptyState icon={Package} title={t("stock.empty_title")} text={t("stock.empty_text")} />
-        <Button testID="stock-import" variant="secondary" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} />
+        <EmptyState icon={Package} title={t("stock.empty_title")} text={t(manage ? "stock.empty_text" : "staff.stock_empty")} />
+        {manage ? <Button testID="stock-import" variant="secondary" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} /> : null}
       </Screen>
     );
   }
@@ -52,12 +55,16 @@ export default function StockScreen() {
     <Screen title={t("stock.title")} speech={t("stock.speech", { count: products.length, low: lowCount + outCount })} footer={footer}>
       {/* Valeur du stock : carte verte (comme l'accueil et les dettes), avec les alertes en pastilles. */}
       <View testID="stock-summary" style={[styles.hero, { backgroundColor: theme.colors.primary }]}>
-        <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.8 }}>{t("stock.value")}</AppText>
-        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>{formatAmount(shownValue)}</AppText>
+        <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.8 }}>{t(manage ? "stock.value" : "stock.title")}</AppText>
+        <AppText variant="amountLg" color="onPrimary" numberOfLines={1} adjustsFontSizeToFit>
+          {manage ? formatAmount(shownValue) : t("stock.products", { count: products.length })}
+        </AppText>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 6 }} testID={lowCount + outCount > 0 ? "stock-alert" : undefined}>
-          <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
-            <AppText variant="caption" color="onPrimary">{t("stock.products", { count: products.length })}</AppText>
-          </View>
+          {manage ? (
+            <View style={[styles.heroPill, { backgroundColor: "rgba(255,255,255,0.18)" }]}>
+              <AppText variant="caption" color="onPrimary">{t("stock.products", { count: products.length })}</AppText>
+            </View>
+          ) : null}
           {lowCount > 0 ? (
             <View style={[styles.heroPill, { backgroundColor: "#FFFFFF" }]}>
               <AppText variant="caption" style={[styles.bold, { color: "#0F1613" }]}>{t("stock.alert", { count: lowCount })}</AppText>
@@ -72,12 +79,14 @@ export default function StockScreen() {
       </View>
 
       {/* Raccourcis : scanner un produit, compter le stock, noter une perte, voir l'historique. */}
+      {manage ? (
       <View style={styles.actions}>
         <QuickAction testID="stock-scan" icon={ScanBarcode} label={t("scan.short")} onPress={() => router.push({ pathname: "/scan", params: { mode: "find" } })} />
         <QuickAction testID="stock-inventory" icon={ClipboardCheck} label={t("stock_moves.actions_inventory")} onPress={() => router.push("/stock-moves/inventory")} />
         <QuickAction testID="stock-loss" icon={PackageMinus} label={t("stock_moves.actions_loss")} onPress={() => router.push("/stock-moves/loss")} />
         <QuickAction testID="stock-history" icon={History} label={t("stock_moves.actions_history")} onPress={() => router.push("/stock-moves/history")} />
       </View>
+      ) : null}
 
       <SearchBar
         testID="stock-search"
@@ -86,7 +95,9 @@ export default function StockScreen() {
         placeholder={t("stock.search")}
         trailing={
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <RoundIconButton testID="stock-import" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} />
+            {manage ? (
+              <RoundIconButton testID="stock-import" icon={FileSpreadsheet} label={t("product_import.open")} onPress={() => router.push("/product/import")} />
+            ) : null}
             <RoundIconButton
               testID="stock-view"
               icon={grid ? List : LayoutGrid}
@@ -111,13 +122,13 @@ export default function StockScreen() {
       ) : grid ? (
         <View style={styles.grid}>
           {shown.map((i) => (
-            <ProductCard key={i.product.id} item={i} onPress={() => open(i.product.id)} />
+            <ProductCard key={i.product.id} item={i} onPress={open ? () => open(i.product.id) : undefined} />
           ))}
         </View>
       ) : (
         <View style={{ gap: 10 }}>
           {shown.map((i) => (
-            <ProductLine key={i.product.id} item={i} onPress={() => open(i.product.id)} />
+            <ProductLine key={i.product.id} item={i} onPress={open ? () => open(i.product.id) : undefined} />
           ))}
         </View>
       )}
@@ -133,6 +144,7 @@ function QuickAction({ icon: Icon, label, onPress, testID }: { icon: LucideIcon;
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
+      disabled={!onPress}
       style={({ pressed }) => [styles.action, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.8 : 1, ...theme.shadow("sm") }]}
     >
       <View style={[styles.actionIcon, { backgroundColor: theme.colors.primarySoft }]}>
@@ -167,7 +179,8 @@ function a11y(t: ReturnType<typeof useTranslation>["t"], { product: p, level }: 
 }
 
 /** Carte produit de la grille : grande photo, badge, nom, prix, niveau de stock. */
-function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
+/** Sans onPress (vendeur) : ni fiche, ni marge (il ne connaît pas le prix d'achat). */
+function ProductCard({ item, onPress }: { item: Item; onPress?: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { product: p, level } = item;
@@ -179,6 +192,7 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={a11y(t, item)}
       onPress={onPress}
+      disabled={!onPress}
       style={({ pressed }) => [styles.card, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.85 : 1, ...theme.shadow("sm") }]}
     >
       <View style={[styles.cardPhoto, { backgroundColor: theme.colors.surfaceMuted }]}>
@@ -193,9 +207,11 @@ function ProductCard({ item, onPress }: { item: Item; onPress: () => void }) {
         <WholesaleLine product={p} />
         <ProgressBar value={Math.max(p.stockQty, 0) / max} color={LEVEL_COLOR[level]} />
         <AppText variant="caption" color={LEVEL_TEXT[level]}>{t("stock.in_stock", { count: p.stockQty })}</AppText>
-        <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={2}>
-          {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
-        </AppText>
+        {onPress ? (
+          <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={2}>
+            {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
+          </AppText>
+        ) : null}
       </View>
     </Tap>
   );
@@ -213,7 +229,7 @@ function WholesaleLine({ product: p }: { product: Item["product"] }) {
 }
 
 /** Ligne produit (vue liste) : vignette, nom, badge, niveau, prix. */
-function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
+function ProductLine({ item, onPress }: { item: Item; onPress?: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const { product: p, level } = item;
@@ -224,6 +240,7 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
       accessibilityRole="button"
       accessibilityLabel={a11y(t, item)}
       onPress={onPress}
+      disabled={!onPress}
       style={({ pressed }) => [styles.line, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.85 : 1, ...theme.shadow("sm") }]}
     >
       <View style={[styles.thumb, { backgroundColor: theme.colors.surfaceMuted }]}>
@@ -235,9 +252,11 @@ function ProductLine({ item, onPress }: { item: Item; onPress: () => void }) {
           <AppText variant="caption" color={LEVEL_TEXT[level]}>{t("stock.in_stock", { count: p.stockQty })}</AppText>
           <LevelBadge level={level} />
         </View>
-        <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={1}>
-          {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
-        </AppText>
+        {onPress ? (
+          <AppText variant="caption" color={margin >= 0 ? "primary" : "danger"} numberOfLines={1}>
+            {t(margin >= 0 ? "stock.margin" : "stock.loss", { amount: formatAmount(Math.abs(margin)) })}
+          </AppText>
+        ) : null}
       </View>
       <View style={{ alignItems: "flex-end", gap: 2 }}>
         <AppText variant="bodyMd" style={styles.bold}>{formatAmount(p.sellPrice)}</AppText>

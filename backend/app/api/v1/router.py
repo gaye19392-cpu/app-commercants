@@ -5,6 +5,7 @@ from app.api.v1 import (
     hooks,
     marketplace,
     me,
+    members,
     payments,
     receipts,
     reports,
@@ -17,6 +18,7 @@ api_router = APIRouter(prefix="/api/v1")
 api_router.include_router(me.router)
 api_router.include_router(subscriptions.router)
 api_router.include_router(shops.router)
+api_router.include_router(members.router)
 api_router.include_router(sync.router)
 api_router.include_router(reports.router)
 api_router.include_router(receipts.router)

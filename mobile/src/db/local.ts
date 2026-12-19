@@ -2,12 +2,12 @@
  * Écritures locales : chaque modification d'une table synchronisée est enregistrée dans
  * SQLite ET dans l'outbox, dans la même transaction. L'écran n'attend jamais le réseau.
  */
-import { eq, sql } from "drizzle-orm";
+import { eq, like, sql } from "drizzle-orm";
 
 import { nowIso } from "@/lib/ids";
 
 import { db } from "./client";
-import { outbox, SYNCED_TABLES, syncState, type SyncedTableName } from "./schema";
+import { outbox, shops, SYNCED_TABLES, syncState, type SyncedTableName } from "./schema";
 
 type Row = Record<string, unknown> & { id: string };
 
@@ -117,6 +117,19 @@ export function deleteState(key: string): void {
 
 export function pendingCount(): number {
   return db.select({ n: sql<number>`count(*)` }).from(outbox).get()?.n ?? 0;
+}
+
+/**
+ * Efface une boutique du téléphone et tout ce qui la concerne (l'employé a été retiré de
+ * l'équipe, ou il a quitté la boutique) : ses lignes, ses envois en attente, son curseur.
+ */
+export function wipeShopData(shopId: string): void {
+  db.transaction((tx) => {
+    for (const t of Object.values(SYNCED_TABLES)) tx.delete(t).where(eq(t.shopId, shopId)).run();
+    tx.delete(outbox).where(eq(outbox.shopId, shopId)).run();
+    tx.delete(syncState).where(like(syncState.key, `%:${shopId}`)).run();
+    tx.delete(shops).where(eq(shops.id, shopId)).run();
+  });
 }
 
 /** Efface toutes les données locales (changement de compte sur ce téléphone). */

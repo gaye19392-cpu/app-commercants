@@ -6,6 +6,7 @@ import {
   Building2,
   ChevronRight,
   Crown,
+  DoorOpen,
   Download,
   FileText,
   Fingerprint,
@@ -24,6 +25,7 @@ import {
   SunMoon,
   Trash2,
   Truck,
+  UserCog,
   Users,
   Vault,
   Wifi,
@@ -38,6 +40,7 @@ import { exportMyData } from "@/lib/exportData";
 import { enablePush, type PushResult } from "@/lib/notifications";
 import { isPremium } from "@/domain/subscription";
 import { useShops } from "@/data/shops";
+import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useSettings, type ColorSchemePref, type Language, type UsageMode } from "@/store/settings";
 import { useSubscription } from "@/store/subscription";
@@ -61,6 +64,9 @@ export default function MoreScreen() {
   const premium = useSubscription((s) => isPremium(s.sub));
   const [exporting, setExporting] = useState(false);
   const [pushState, setPushState] = useState<PushResult | null>(null);
+  const role = useRole();
+  const owner = role === "owner";
+  const seesReports = useCan("reports");
   const runExport = async () => {
     setExporting(true);
     try {
@@ -77,6 +83,21 @@ export default function MoreScreen() {
   const languageLabel = settings.language ? t(`language.${settings.language}`) : "";
   const themeLabel = t(`more.theme_${settings.colorScheme}`);
 
+  const confirmLeave = (shopId: string, name: string) =>
+    Alert.alert(t("staff.leave_title", { shop: name }), t("staff.leave_text"), [
+      { text: t("common.cancel"), style: "cancel" },
+      {
+        text: t("staff.leave"),
+        style: "destructive",
+        onPress: () =>
+          void useSession
+            .getState()
+            .leaveShop(shopId)
+            .then(() => router.dismissTo("/"))
+            .catch(() => Alert.alert(t("staff.leave"), t("staff.error_need_internet"))),
+      },
+    ]);
+
   const confirmSignOut = () =>
     Alert.alert(t("more.sign_out"), t("more.sign_out_confirm"), [
       { text: t("common.cancel"), style: "cancel" },
@@ -85,7 +106,7 @@ export default function MoreScreen() {
 
   return (
     <Screen title={t("more.title")} speech={t("more.title")}>
-      <Card onPress={() => router.push("/shop-profile")} accessibilityLabel={shop?.name} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
+      <Card onPress={() => router.push(owner ? "/shop-profile" : "/shops")} accessibilityLabel={shop?.name} style={{ flexDirection: "row", alignItems: "center", gap: 14 }}>
         {shop?.logo ? (
           <Image source={{ uri: shop.logo }} style={{ width: 56, height: 56, borderRadius: 28 }} />
         ) : profile?.avatarUrl ? (
@@ -102,7 +123,7 @@ export default function MoreScreen() {
             {profile?.fullName ?? profile?.phone ?? ""}
           </AppText>
           <AppText variant="bodySm" color="textSecondary" numberOfLines={1}>
-            {shop?.name}
+            {owner ? shop?.name : t("staff.role_at", { role: t(`staff.role_${role}`), shop: shop?.name ?? "" })}
           </AppText>
           <AppText variant="caption" color="textSecondary">
             {t("more.connected_with", { provider: t(`more.provider_${provider}`) })}
@@ -112,6 +133,7 @@ export default function MoreScreen() {
       </Card>
 
       {/* Abonnement : carte sombre mise en avant, comme « Passer au Pro » des maquettes. */}
+      {owner ? (
       <Tap
         testID="row-subscription"
         accessibilityRole="button"
@@ -140,6 +162,7 @@ export default function MoreScreen() {
         </View>
         <ChevronRight size={20} color={theme.colors.onPrimary} />
       </Tap>
+      ) : null}
 
       <Group title={t("more.my_business")}>
         <ListRow
@@ -149,20 +172,28 @@ export default function MoreScreen() {
           value={shopCount > 1 ? t("shops.count", { count: shopCount }) : undefined}
           onPress={() => router.push("/shops")}
         />
-        <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} />
-        <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} />
-        <ListRow testID="row-health" icon={HeartPulse} label={t("health.open")} onPress={() => router.push("/health")} />
+        {owner ? (
+          <ListRow testID="row-employees" icon={UserCog} label={t("staff.title")} onPress={() => router.push("/employees")} />
+        ) : null}
+        {owner ? <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} /> : null}
+        {seesReports ? <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} /> : null}
+        {seesReports ? <ListRow testID="row-health" icon={HeartPulse} label={t("health.open")} onPress={() => router.push("/health")} /> : null}
         <ListRow testID="row-closing" icon={Vault} label={t("closing.open")} onPress={() => router.push("/cash-closing")} />
-        <ListRow testID="row-suppliers" icon={Truck} label={t("more.suppliers")} onPress={() => router.push("/supplier")} />
-        <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
+        {!owner && shop ? <ListRow testID="row-leave" icon={DoorOpen} label={t("staff.leave")} danger onPress={() => confirmLeave(shop.id, shop.name)} /> : null}
+        {seesReports ? <ListRow testID="row-suppliers" icon={Truck} label={t("more.suppliers")} onPress={() => router.push("/supplier")} /> : null}
+        {owner ? (
+          <ListRow testID="row-online-shop" icon={Store} label={t("more.online_shop")} value={shop?.isPublic ? t("more.enabled") : undefined} onPress={() => router.push("/online-shop")} />
+        ) : null}
         <ListRow testID="row-marketplace" icon={ShoppingBag} label={t("more.marketplace")} onPress={() => router.push("/marketplace")} />
         <ListRow testID="row-directory" icon={MapPin} label={t("more.directory")} onPress={() => router.push("/directory")} last />
       </Group>
 
       <Group title={t("more.services")}>
-        <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} />
-        <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} />
-        <ListRow testID="row-group-orders" icon={Users} label={t("more.group_orders")} onPress={() => router.push("/group-orders")} />
+        {owner ? <ListRow testID="row-tontine" icon={HandCoins} label={t("more.tontine")} onPress={() => router.push("/tontine")} /> : null}
+        {owner ? <ListRow testID="row-trust" icon={Gauge} label={t("more.trust_score")} onPress={() => router.push("/trust-score")} /> : null}
+        {seesReports ? (
+          <ListRow testID="row-group-orders" icon={Users} label={t("more.group_orders")} onPress={() => router.push("/group-orders")} />
+        ) : null}
         <ListRow testID="row-trainings" icon={BookOpen} label={t("more.trainings")} onPress={() => router.push("/trainings")} />
         <ListRow testID="row-badges" icon={Award} label={t("more.badges")} onPress={() => router.push("/badges")} last />
       </Group>

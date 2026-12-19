@@ -70,6 +70,8 @@ export const shops = sqliteTable("shops", {
   currency: text("currency").notNull().default("XOF"),
   version: integer("version").notNull().default(1),
   updatedAt: text("updated_at").notNull().default(now),
+  /** Place de l'utilisateur : patron (« owner »), gérant ou vendeur d'une boutique où il travaille. */
+  role: text("role", { enum: ["owner", "manager", "seller"] }).notNull().default("owner"),
   /** Faux tant que la boutique créée hors ligne n'a pas été envoyée au serveur (POST /shops). */
   serverSynced: integer("server_synced", { mode: "boolean" }).notNull().default(false),
 });
@@ -157,6 +159,8 @@ export const sales = sqliteTable(
     soldAt: text("sold_at").notNull(),
     note: text("note"),
     reversesId: text("reverses_id"),
+    /** Compte qui a fait la vente (rempli par le serveur) : ventes par employé. */
+    createdBy: text("created_by"),
   },
   (t) => [
     index("ix_sales_shop_sold_at").on(t.shopId, t.soldAt),

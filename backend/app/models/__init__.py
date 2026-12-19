@@ -1,7 +1,17 @@
 """Import de tous les modèles : Alembic les découvre via Base.metadata."""
 
 from app.db.base import Base
-from app.models.account import AuditLog, Device, Notification, Shop, Subscription, SyncBatch, User
+from app.models.account import (
+    AuditLog,
+    Device,
+    Notification,
+    Shop,
+    ShopInvite,
+    ShopMember,
+    Subscription,
+    SyncBatch,
+    User,
+)
 from app.models.commerce import (
     CashClosing,
     Customer,
@@ -101,6 +111,8 @@ __all__ = [
     "Supplier",
     "SupplierPurchase",
     "Shop",
+    "ShopInvite",
+    "ShopMember",
     "ShopBadge",
     "Subscription",
     "SyncBatch",

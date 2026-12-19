@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.security import AuthClaims
-from app.models import AuditLog, Shop, User
+from app.models import AuditLog, Shop, ShopMember, User
 from app.schemas.account import ShopCreate, ShopOut, ShopUpdate, UserOut
 
 # Arrondi de la position à 0,005° (≈ 550 m) : jamais la position exacte du commerce.
@@ -94,9 +94,20 @@ def make_slug(name: str) -> str:
     return f"{base}-{secrets.token_hex(3)}"
 
 
-async def shops_out(session: AsyncSession, shops: list[Shop]) -> list[ShopOut]:
+async def shops_out(
+    session: AsyncSession, shops: list[Shop], user: User | None = None
+) -> list[ShopOut]:
+    """`user` donné : chaque boutique dit le rôle de cette personne (propriétaire, employé)."""
     if not shops:
         return []
+    roles: dict[uuid.UUID, str] = {}
+    if user is not None:
+        rows_roles = await session.execute(
+            select(ShopMember.shop_id, ShopMember.role).where(
+                ShopMember.user_id == user.id, ShopMember.shop_id.in_([s.id for s in shops])
+            )
+        )
+        roles = {shop_id: role for shop_id, role in rows_roles.all()}
     rows = await session.execute(
         select(
             Shop.id,
@@ -128,16 +139,19 @@ async def shops_out(session: AsyncSession, shops: list[Shop]) -> list[ShopOut]:
             public_url=public_url(s),
             created_at=s.created_at,
             updated_at=s.updated_at,
+            role="owner" if user is None or s.owner_id == user.id else roles.get(s.id, "seller"),
         )
         for s in shops
     ]
 
 
 async def list_shops(session: AsyncSession, user: User) -> list[Shop]:
+    """Mes boutiques, puis celles où je suis employé."""
+    mine = select(ShopMember.shop_id).where(ShopMember.user_id == user.id)
     result = await session.scalars(
         select(Shop)
-        .where(Shop.owner_id == user.id, Shop.deleted_at.is_(None))
-        .order_by(Shop.created_at)
+        .where((Shop.owner_id == user.id) | Shop.id.in_(mine), Shop.deleted_at.is_(None))
+        .order_by((Shop.owner_id != user.id), Shop.created_at)
     )
     return list(result)
 

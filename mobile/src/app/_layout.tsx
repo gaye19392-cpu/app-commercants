@@ -11,7 +11,7 @@ import {
   useFonts,
 } from "@expo-google-fonts/inter";
 import { useMigrations } from "drizzle-orm/expo-sqlite/migrator";
-import { Stack } from "expo-router";
+import { router, Stack, usePathname } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useRef, useState } from "react";
@@ -23,6 +23,7 @@ import { AppText } from "@/components";
 import { hasPin } from "@/auth/pin";
 import { db, migrations } from "@/db/client";
 import { applyLanguage } from "@/i18n";
+import { routeAllowed } from "@/domain/roles";
 import { useNotificationRouting } from "@/lib/notifications";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
@@ -42,6 +43,7 @@ function Navigator() {
   const step = useSettings((s) => s.onboardingStep);
   const inApp = status === "signedIn" && step === "done" && Boolean(shop);
   useNotificationRouting(inApp && !locked);
+  useRoleGuard(inApp && !locked);
 
   return (
     <>
@@ -72,6 +74,8 @@ function Navigator() {
           <Stack.Screen name="supplier/pay" />
           <Stack.Screen name="shops/index" />
           <Stack.Screen name="shops/new" />
+          <Stack.Screen name="employees/index" />
+          <Stack.Screen name="employees/invite" />
           <Stack.Screen name="product/import" />
           <Stack.Screen name="stock-moves/loss" />
           <Stack.Screen name="stock-moves/inventory" />
@@ -103,10 +107,26 @@ function Navigator() {
           <Stack.Screen name="marketplace/order/[id]" />
           <Stack.Screen name="delete-account" />
         </Stack.Protected>
+        {/* Rejoindre l'équipe d'un patron : depuis l'inscription (sans boutique) ou « Mes boutiques ». */}
+        <Stack.Protected guard={status === "signedIn" && !locked}>
+          <Stack.Screen name="join" />
+        </Stack.Protected>
         <Stack.Screen name="privacy" options={{ presentation: "modal" }} />
       </Stack>
     </>
   );
+}
+
+/**
+ * Un employé n'ouvre pas les écrans réservés (lien de notification, retour arrière, rôle
+ * changé pendant que l'écran était ouvert) : retour à l'accueil.
+ */
+function useRoleGuard(active: boolean) {
+  const role = useSession((s) => s.shop?.role ?? "owner");
+  const pathname = usePathname();
+  useEffect(() => {
+    if (active && !routeAllowed(role, pathname)) router.dismissTo("/");
+  }, [active, role, pathname]);
 }
 
 function Boot() {

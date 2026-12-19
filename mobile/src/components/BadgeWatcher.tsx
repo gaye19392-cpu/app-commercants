@@ -26,5 +26,7 @@ function Watcher({ shopId }: { shopId: string }) {
 
 export function BadgeWatcher() {
   const shopId = useSession((s) => s.shop?.id);
-  return shopId ? <Watcher shopId={shopId} /> : null;
+  // Les badges récompensent le patron : un employé ne fête pas ceux de la boutique.
+  const owner = useSession((s) => (s.shop?.role ?? "owner") === "owner");
+  return shopId && owner ? <Watcher shopId={shopId} /> : null;
 }

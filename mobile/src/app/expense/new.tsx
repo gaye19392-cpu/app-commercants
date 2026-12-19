@@ -28,6 +28,7 @@ import { cancelExpense, recordExpense, type CashMethod, type ExpenseCategory, ty
 import { useBilingual, useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits } from "@/lib/format";
+import { useCan } from "@/store/role";
 import { useSession } from "@/store/session";
 
 const CATEGORIES: { value: ExpenseCategory; icon: LucideIcon }[] = [
@@ -69,6 +70,7 @@ export default function NewExpenseScreen() {
     setCategory(null);
     setNote("");
   };
+  const canCancel = useCan("cancel");
   const undo = () => {
     if (last && cancelExpense(last)) setMessage(t("expense.cancelled"));
     setLast(null);
@@ -95,7 +97,7 @@ export default function NewExpenseScreen() {
         ]}
       />
       <AmountCard testID="expense-amount" align="left" label={label.primary} secondary={label.secondary} amount={amount} />
-      {message ? <UndoBanner message={message} undoLabel={last ? t("common.cancel") : ""} onUndo={undo} onHide={hide} /> : null}
+      {message ? <UndoBanner message={message} undoLabel={last && canCancel ? t("common.cancel") : ""} onUndo={undo} onHide={hide} /> : null}
       <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
       <AppText variant="h2">{t("expense.for_what")}</AppText>
       <CategoryGrid

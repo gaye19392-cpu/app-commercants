@@ -9,7 +9,10 @@ Règles (voir docs/architecture.md, section 4) :
   insertion seulement (immuables) ;
 - autres tables : le dernier écrit gagne champ par champ, les conflits sont signalés ;
 - stock et dettes : valeurs recalculées par le serveur, jamais recopiées du téléphone ;
-- une boutique ne peut jamais référencer les données d'une autre boutique.
+- une boutique ne peut jamais référencer les données d'une autre boutique ;
+- employés : le vendeur n'écrit que ses ventes, crédits, encaissements, clients, dépenses et
+  clôtures (jamais d'annulation ni de suppression) ; il ne reçoit ni les coûts d'achat ni les
+  fournisseurs. Le serveur note qui a fait chaque vente (sales.created_by).
 """
 
 import uuid
@@ -41,7 +44,41 @@ IMMUTABLE = {
 }
 
 # Colonnes gérées uniquement par le serveur.
-SERVER_COLUMNS = {"id", "shop_id", "server_seq", "updated_at", "version", "device_id", "deleted_at"}
+SERVER_COLUMNS = {
+    "id",
+    "shop_id",
+    "server_seq",
+    "updated_at",
+    "version",
+    "device_id",
+    "deleted_at",
+    "created_by",
+}
+
+# Vendeur : tables qu'il peut écrire (le reste est refusé, code forbidden_role).
+SELLER_WRITABLE = {
+    "sales",
+    "sale_items",
+    "sale_payments",
+    "customers",
+    "debts",
+    "payments",
+    "receipts",
+    "reminders",
+    "cash_closings",
+    "expenses",
+}
+# Vendeur : tables qu'il ne reçoit pas, et coûts d'achat remplacés par 0.
+SELLER_HIDDEN_TABLES = {
+    "suppliers",
+    "supplier_purchases",
+    "stock_movements",
+    # La tontine est l'affaire du patron, pas celle de la boutique.
+    "tontines",
+    "tontine_members",
+    "contributions",
+}
+SELLER_MASKED = {"products": ("buy_price",), "sale_items": ("unit_cost",)}
 # Colonnes calculées par le serveur : acceptées à la création seulement (ou jamais).
 DERIVED_ON_UPDATE = {
     "products": {"stock_qty"},
@@ -210,8 +247,29 @@ async def _after_insert(
         await recompute_debt(session, values["id"])
 
 
+def _check_role(role: str, change: Change) -> None:
+    """Le vendeur vend, fait crédit, encaisse et ferme la caisse ; il n'annule rien, ne
+    supprime rien, ne touche ni aux produits, ni au stock, ni aux fournisseurs."""
+    if role != "seller":
+        return
+    if (
+        change.table not in SELLER_WRITABLE
+        or change.op == "delete"
+        or change.data.get("reverses_id")
+    ):
+        raise ChangeRejectedError(
+            "forbidden_role", "Un vendeur ne peut pas faire cela : demandez au patron."
+        )
+
+
 async def _apply_immutable(
-    session: AsyncSession, change: Change, shop_id: uuid.UUID, device_id: str
+    session: AsyncSession,
+    change: Change,
+    shop_id: uuid.UUID,
+    device_id: str,
+    *,
+    user_id: uuid.UUID | None = None,
+    role: str = "owner",
 ) -> None:
     if change.op == "delete":
         raise ChangeRejectedError(
@@ -220,6 +278,18 @@ async def _apply_immutable(
     table = TABLES[change.table]
     values = _clean(change)
     await _check_references(session, change.table, shop_id, values)
+    if change.table == "sales":
+        values["created_by"] = user_id
+    if change.table == "sale_items" and role == "seller":
+        # Le vendeur ne connaît pas les prix d'achat : coût pris sur le produit du serveur.
+        cost = None
+        if values.get("product_id"):
+            cost = await session.scalar(
+                select(Product.buy_price).where(
+                    Product.id == values["product_id"], Product.shop_id == shop_id
+                )
+            )
+        values["unit_cost"] = cost or 0
     values |= {"id": change.id, "shop_id": shop_id, "device_id": device_id}
     inserted = await session.scalar(
         insert(table)
@@ -334,7 +404,13 @@ async def _lock_shop(session: AsyncSession, shop_id: uuid.UUID, *, shared: bool)
     )
 
 
-async def push(session: AsyncSession, payload: PushIn) -> PushOut:
+async def push(
+    session: AsyncSession,
+    payload: PushIn,
+    *,
+    user_id: uuid.UUID | None = None,
+    role: str = "owner",
+) -> PushOut:
     previous = await session.get(SyncBatch, payload.batch_id)
     if previous is not None:
         if previous.shop_id != payload.shop_id:
@@ -349,8 +425,16 @@ async def push(session: AsyncSession, payload: PushIn) -> PushOut:
     for change in payload.changes:
         try:
             async with session.begin_nested():
+                _check_role(role, change)
                 if change.table in IMMUTABLE:
-                    await _apply_immutable(session, change, payload.shop_id, payload.device_id)
+                    await _apply_immutable(
+                        session,
+                        change,
+                        payload.shop_id,
+                        payload.device_id,
+                        user_id=user_id,
+                        role=role,
+                    )
                 else:
                     conflict = await _apply_mutable(
                         session, change, payload.shop_id, payload.device_id
@@ -409,10 +493,15 @@ def _jsonable(value: Any) -> Any:
     return value
 
 
-async def pull(session: AsyncSession, shop_id: uuid.UUID, cursor: int, limit: int) -> PullOut:
+async def pull(
+    session: AsyncSession, shop_id: uuid.UUID, cursor: int, limit: int, *, role: str = "owner"
+) -> PullOut:
     await _lock_shop(session, shop_id, shared=True)
     rows: list[PulledRow] = []
+    seller = role == "seller"
     for name, table in TABLES.items():
+        if seller and name in SELLER_HIDDEN_TABLES:
+            continue
         result = await session.execute(
             select(table)
             .where(and_(table.c.shop_id == shop_id, table.c.server_seq > cursor))
@@ -421,6 +510,9 @@ async def pull(session: AsyncSession, shop_id: uuid.UUID, cursor: int, limit: in
         )
         for row in result.mappings():
             data = {k: _jsonable(v) for k, v in row.items()}
+            if seller:
+                for column in SELLER_MASKED.get(name, ()):
+                    data[column] = 0
             rows.append(
                 PulledRow(
                     table=name,

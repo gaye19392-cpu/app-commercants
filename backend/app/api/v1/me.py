@@ -41,7 +41,7 @@ async def bootstrap(claims: ClaimsDep, session: SessionDep, response: Response) 
     shops = await accounts.list_shops(session, user)
     out = BootstrapOut(
         user=accounts.user_out(user),
-        shops=await accounts.shops_out(session, shops),
+        shops=await accounts.shops_out(session, shops, user),
         created=created,
         consent_version=get_settings().consent_version,
     )

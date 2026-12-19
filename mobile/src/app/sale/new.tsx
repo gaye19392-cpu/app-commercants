@@ -28,6 +28,7 @@ import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useLastSale } from "@/store/lastSale";
 import { useScan } from "@/store/scan";
+import { useCan } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -141,6 +142,9 @@ export default function NewSaleScreen() {
     setWholesaleSale(false);
   };
 
+  // Le vendeur n'annule pas : il demande au patron ou au gérant.
+  const canCancel = useCan("cancel");
+  const manageProducts = useCan("products");
   const undo = () => {
     setSuccess(null);
     if (lastSale && cancelSale(lastSale)) {
@@ -230,13 +234,15 @@ export default function NewSaleScreen() {
               title={t("sale.no_products_title")}
               text={t("sale.no_products_text")}
               action={
-                <Button
-                  testID="sale-add-product"
-                  variant="secondary"
-                  icon={Plus}
-                  label={t("stock.new")}
-                  onPress={() => router.push({ pathname: "/product/[id]", params: { id: "new" } })}
-                />
+                manageProducts ? (
+                  <Button
+                    testID="sale-add-product"
+                    variant="secondary"
+                    icon={Plus}
+                    label={t("stock.new")}
+                    onPress={() => router.push({ pathname: "/product/[id]", params: { id: "new" } })}
+                  />
+                ) : undefined
               }
             />
           ) : (
@@ -282,7 +288,7 @@ export default function NewSaleScreen() {
         title={t("sale.saved")}
         newSaleLabel={t("sale.title")}
         receiptLabel={t("receipt.view")}
-        undoLabel={t("sale.cancel_sale")}
+        undoLabel={canCancel ? t("sale.cancel_sale") : ""}
         onNewSale={closeSuccess}
         onReceipt={openReceipt}
         onUndo={undo}

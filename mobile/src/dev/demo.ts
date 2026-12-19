@@ -34,7 +34,8 @@ export function seedDemo(): void {
     tx.insert(sales)
       .values([
         { ...base, id: "s1", total: 25000, paymentMethod: "cash", soldAt: today(8) },
-        { ...base, id: "s2", total: 17000, paymentMethod: "wave", soldAt: today(9) },
+        // Vendue par Awa (vendeuse de l'équipe de démonstration, voir data/team.ts).
+        { ...base, id: "s2", total: 17000, paymentMethod: "wave", soldAt: today(9), createdBy: "demo-awa" },
         // Hier : le bénéfice du jour (18 500 F) se compare à 16 000 F.
         { ...base, id: "s0", total: 16000, paymentMethod: "cash", soldAt: today(17, 1) },
       ])

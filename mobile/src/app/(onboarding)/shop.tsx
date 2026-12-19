@@ -1,4 +1,5 @@
-import { Check } from "lucide-react-native";
+import { router } from "expo-router";
+import { Check, KeyRound } from "lucide-react-native";
 import { useState } from "react";
 
 import { AppText, Button, ErrorText, Notice, OnboardingFrame, SelectField, TextField } from "@/components";
@@ -79,6 +80,8 @@ export default function ShopScreen() {
       />
       <Notice icon={Check}>{t("shop.editable")}</Notice>
       <ErrorText>{error}</ErrorText>
+      {/* Employé : pas de boutique à créer, il rejoint celle de son patron. */}
+      <Button testID="shop-join" variant="ghost" icon={KeyRound} label={t("staff.have_code")} onPress={() => router.push("/join")} />
     </OnboardingFrame>
   );
 }

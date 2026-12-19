@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends
 
-from app.api.deps import CurrentUser, SessionDep, get_owned_shop
+from app.api.deps import MANAGERS, CurrentUser, SessionDep, get_shop_access
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit_user
 from app.schemas.group_orders import GroupOrderCreate, GroupOrderOut, ParticipationIn
@@ -19,7 +19,7 @@ router = APIRouter(
 
 
 async def _list(session: SessionDep, shop_id: uuid.UUID, user: CurrentUser) -> list[GroupOrderOut]:
-    shop = await get_owned_shop(shop_id, user, session)
+    shop, _ = await get_shop_access(shop_id, user, session, MANAGERS)
     return [
         GroupOrderOut.model_validate(o)
         for o in await group_orders.listing(session, shop, today_in_dakar())
@@ -39,7 +39,7 @@ async def list_orders(
 async def create_order(
     data: GroupOrderCreate, shop_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> list[GroupOrderOut]:
-    shop = await get_owned_shop(shop_id, user, session)
+    shop, _ = await get_shop_access(shop_id, user, session, MANAGERS)
     await group_orders.create(
         session,
         shop,
@@ -67,7 +67,7 @@ async def participate(
     user: CurrentUser,
     session: SessionDep,
 ) -> list[GroupOrderOut]:
-    shop = await get_owned_shop(shop_id, user, session)
+    shop, _ = await get_shop_access(shop_id, user, session, MANAGERS)
     await group_orders.set_participation(session, shop, order_id, data.qty, today_in_dakar())
     await session.commit()
     return await _list(session, shop_id, user)
@@ -79,7 +79,7 @@ async def participate(
 async def cancel_order(
     order_id: uuid.UUID, shop_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> list[GroupOrderOut]:
-    shop = await get_owned_shop(shop_id, user, session)
+    shop, _ = await get_shop_access(shop_id, user, session, MANAGERS)
     await group_orders.cancel(session, shop, order_id)
     await session.commit()
     return await _list(session, shop_id, user)

@@ -5,7 +5,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import CurrentUser, SessionDep, get_owned_shop
+from app.api.deps import CurrentUser, SessionDep, get_shop_access
 from app.core.config import get_settings
 from app.core.errors import AppError
 from app.core.rate_limit import rate_limit_user
@@ -38,8 +38,8 @@ async def push(payload: PushIn, user: CurrentUser, session: SessionDep) -> PushO
             "Lot trop grand : envoyez moins de changements à la fois.",
             {"max_changes": settings.sync_push_max_changes},
         )
-    await get_owned_shop(payload.shop_id, user, session)
-    return await sync.push(session, payload)
+    _, role = await get_shop_access(payload.shop_id, user, session)
+    return await sync.push(session, payload, user_id=user.id, role=role)
 
 
 @router.get(
@@ -55,5 +55,7 @@ async def pull(
     cursor: Annotated[int, Query(ge=0)] = 0,
     limit: Annotated[int, Query(ge=1, le=500)] = 500,
 ) -> PullOut:
-    await get_owned_shop(shop_id, user, session)
-    return await sync.pull(session, shop_id, cursor, min(limit, settings.sync_pull_max_limit))
+    _, role = await get_shop_access(shop_id, user, session)
+    return await sync.pull(
+        session, shop_id, cursor, min(limit, settings.sync_pull_max_limit), role=role
+    )

@@ -43,9 +43,11 @@ export function SaleSuccess({ sale, title, newSaleLabel, receiptLabel, undoLabel
           <View style={{ gap: 10, alignSelf: "stretch", marginTop: 8 }}>
             <Button testID="success-new-sale" icon={Plus} label={newSaleLabel} onPress={onNewSale} />
             <Button testID="sale-receipt" variant="secondary" icon={ReceiptText} label={receiptLabel} onPress={onReceipt} />
-            <Tap testID="undo" accessibilityRole="button" hitSlop={8} onPress={onUndo} style={{ alignSelf: "center", paddingVertical: 8 }}>
-              <AppText variant="bodySm" style={{ color: theme.colors.textSecondary, textDecorationLine: "underline" }}>{undoLabel}</AppText>
-            </Tap>
+            {undoLabel ? (
+              <Tap testID="undo" accessibilityRole="button" hitSlop={8} onPress={onUndo} style={{ alignSelf: "center", paddingVertical: 8 }}>
+                <AppText variant="bodySm" style={{ color: theme.colors.textSecondary, textDecorationLine: "underline" }}>{undoLabel}</AppText>
+              </Tap>
+            ) : null}
           </View>
         </Sheet>
       ) : null}

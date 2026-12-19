@@ -19,9 +19,15 @@ export type UserOut = {
   consent_required: boolean;
 };
 
+/** Place de l'utilisateur dans la boutique : patron, gérant ou vendeur. */
+export type ShopRole = "owner" | "manager" | "seller";
+export type MemberRole = Exclude<ShopRole, "owner">;
+
 export type ShopOut = {
   id: string;
   name: string;
+  /** Absent des anciennes réponses : « owner ». */
+  role?: ShopRole;
   activity_type: ActivityType;
   zone: string | null;
   city: string | null;
@@ -42,6 +48,10 @@ export type ShopOut = {
   created_at: string;
   updated_at: string;
 };
+
+export type MemberOut = { user_id: string; name: string; role: MemberRole; phone: string | null; joined_at: string };
+export type InviteOut = { id: string; code: string; name: string; role: MemberRole; expires_at: string };
+export type MembersOut = { members: MemberOut[]; invites: InviteOut[]; max_members: number };
 
 export type BootstrapOut = { user: UserOut; shops: ShopOut[]; created: boolean; consent_version: string };
 

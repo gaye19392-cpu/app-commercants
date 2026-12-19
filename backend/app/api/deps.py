@@ -1,4 +1,4 @@
-"""Dépendances communes : session de base, utilisateur connecté, boutique possédée."""
+"""Dépendances communes : session de base, utilisateur connecté, accès à une boutique."""
 
 import uuid
 from typing import Annotated
@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, not_found
 from app.core.security import AuthClaims, TokenVerifier, get_token_verifier
 from app.db.session import get_session
-from app.models import Shop, User
+from app.models import Shop, ShopMember, User
 
 bearer = HTTPBearer(auto_error=False, description="Access token Supabase")
 
@@ -54,3 +54,38 @@ async def get_owned_shop(shop_id: uuid.UUID, user: User, session: AsyncSession) 
         # Même réponse qu'une boutique inexistante : on ne révèle pas qu'elle existe.
         raise not_found("boutique")
     return shop
+
+
+OWNER = "owner"
+MANAGER = "manager"
+SELLER = "seller"
+ALL_ROLES = frozenset({OWNER, MANAGER, SELLER})
+MANAGERS = frozenset({OWNER, MANAGER})
+
+
+async def shop_role(session: AsyncSession, shop: Shop, user: User) -> str | None:
+    """owner (propriétaire), manager (gérant), seller (vendeur), ou None : aucun accès."""
+    if shop.owner_id == user.id:
+        return OWNER
+    return await session.scalar(
+        select(ShopMember.role).where(ShopMember.shop_id == shop.id, ShopMember.user_id == user.id)
+    )
+
+
+async def get_shop_access(
+    shop_id: uuid.UUID,
+    user: User,
+    session: AsyncSession,
+    roles: frozenset[str] = ALL_ROLES,
+) -> tuple[Shop, str]:
+    """Boutique du propriétaire ou d'un employé, avec son rôle. Sans accès : 404 (on ne
+    révèle pas qu'elle existe) ; rôle insuffisant : 403."""
+    shop = await session.get(Shop, shop_id)
+    if shop is None or shop.deleted_at is not None:
+        raise not_found("boutique")
+    role = await shop_role(session, shop, user)
+    if role is None:
+        raise not_found("boutique")
+    if role not in roles:
+        raise AppError(403, "forbidden_role", "Votre rôle dans cette boutique ne permet pas cela.")
+    return shop, role

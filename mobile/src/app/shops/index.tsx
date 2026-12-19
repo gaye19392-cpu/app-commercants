@@ -1,9 +1,9 @@
 import { router } from "expo-router";
-import { Check, ChevronRight, Crown, Plus, Store } from "lucide-react-native";
+import { Check, ChevronRight, Crown, KeyRound, Plus, Store } from "lucide-react-native";
 import { useEffect } from "react";
 import { Image, StyleSheet, View } from "react-native";
 
-import { AppText, Avatar, Button, Card, Notice, Screen, Tap, useCountUp } from "@/components";
+import { AppText, Avatar, Button, Card, Notice, RolePill, Screen, Tap, useCountUp } from "@/components";
 import { useShopsOverview } from "@/data/shops";
 import { isPremium } from "@/domain/subscription";
 import { canAddShop, type ShopCard } from "@/domain/shops";
@@ -22,11 +22,15 @@ export default function ShopsScreen() {
   const overview = useShopsOverview(activeId);
   const premium = useSubscription((s) => isPremium(s.sub));
   const shownTotal = useCountUp(overview.total);
-  const allowed = canAddShop(overview.cards.length, premium);
+  // Seules les boutiques à soi comptent (celles où l'on est employé sont au patron).
+  const owned = overview.cards.filter((c) => c.role === "owner").length;
+  const allowed = canAddShop(owned, premium);
 
   useEffect(() => {
     // Formule à jour (essai commencé sur un autre téléphone…) ; hors ligne : la dernière connue.
     useSubscription.getState().refresh().catch(() => undefined);
+    // Rôles à jour, boutiques quittées ou dont on a été retiré.
+    useSession.getState().refreshShops().catch(() => undefined);
   }, []);
 
   const open = (card: ShopCard) => {
@@ -57,8 +61,9 @@ export default function ShopsScreen() {
       {overview.cards.map((card) => (
         <ShopRow key={card.id} card={card} onPress={() => open(card)} />
       ))}
+      <Button testID="shops-join" variant="ghost" icon={KeyRound} label={t("staff.have_code")} onPress={() => router.push("/join")} />
       {allowed ? (
-        overview.cards.length === 1 ? <Notice icon={Store}>{t("shops.one_hint")}</Notice> : null
+        overview.cards.length === 1 && owned === 1 ? <Notice icon={Store}>{t("shops.one_hint")}</Notice> : null
       ) : (
         <Card testID="shops-premium-card" style={{ gap: 6 }}>
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -102,6 +107,7 @@ function ShopRow({ card, onPress }: { card: ShopCard; onPress: () => void }) {
       )}
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }} numberOfLines={1}>{card.name}</AppText>
+        {card.role !== "owner" ? <RolePill role={card.role} /> : null}
         {card.active ? (
           <View style={[styles.pill, { backgroundColor: theme.colors.primarySoft }]}>
             <Check size={12} color={theme.colors.primary} strokeWidth={3} />

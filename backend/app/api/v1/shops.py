@@ -4,7 +4,7 @@ import uuid
 
 from fastapi import APIRouter, Depends, Response
 
-from app.api.deps import CurrentUser, SessionDep, get_owned_shop
+from app.api.deps import CurrentUser, SessionDep, get_owned_shop, get_shop_access
 from app.core.config import get_settings
 from app.core.rate_limit import rate_limit_user
 from app.schemas.account import ShopCreate, ShopOut, ShopUpdate
@@ -19,7 +19,7 @@ router = APIRouter(
 
 @router.get("", response_model=list[ShopOut], summary="Mes boutiques")
 async def list_my_shops(user: CurrentUser, session: SessionDep) -> list[ShopOut]:
-    return await accounts.shops_out(session, await accounts.list_shops(session, user))
+    return await accounts.shops_out(session, await accounts.list_shops(session, user), user)
 
 
 @router.post(
@@ -41,8 +41,8 @@ async def create_my_shop(
 
 @router.get("/{shop_id}", response_model=ShopOut, summary="Une boutique")
 async def get_my_shop(shop_id: uuid.UUID, user: CurrentUser, session: SessionDep) -> ShopOut:
-    shop = await get_owned_shop(shop_id, user, session)
-    return (await accounts.shops_out(session, [shop]))[0]
+    shop, _ = await get_shop_access(shop_id, user, session)
+    return (await accounts.shops_out(session, [shop], user))[0]
 
 
 @router.patch("/{shop_id}", response_model=ShopOut, summary="Modifier ma boutique")

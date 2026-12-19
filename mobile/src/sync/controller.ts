@@ -21,6 +21,15 @@ import { runSync } from "./engine";
 import { sqliteSyncStore } from "./sqliteStore";
 
 const PERIOD_MS = 2 * 60_000;
+/** Liste des boutiques (rôle, retrait d'un employé) relue au plus toutes les 10 minutes. */
+const SHOPS_EVERY_MS = 10 * 60_000;
+let shopsCheckedAt = 0;
+
+function checkShops(force = false) {
+  if (!force && Date.now() - shopsCheckedAt < SHOPS_EVERY_MS) return;
+  shopsCheckedAt = Date.now();
+  void useSession.getState().refreshShops().catch(() => undefined);
+}
 const DEBOUNCE_MS = 3_000;
 
 let network: NetInfoState | null = null;
@@ -54,8 +63,11 @@ export async function syncNow(): Promise<void> {
       const otherShopIds = db.select({ id: shops.id }).from(shops).where(eq(shops.serverSynced, true)).all().map((r) => r.id);
       await runSync({ store: sqliteSyncStore, api, shopId: shop.id, otherShopIds, deviceId: deviceId(), newBatchId: newId });
       state.set({ phase: "idle", lastSyncAt: nowIso() });
+      checkShops();
     } catch (e) {
       const offline = e instanceof ApiError && e.status === 0;
+      // Boutique introuvable pour ce compte : l'employé a été retiré de l'équipe.
+      if (e instanceof ApiError && e.status === 404) checkShops(true);
       state.set({ phase: offline ? "idle" : "error", online: !offline, lastError: String(e) });
     } finally {
       refreshPendingCount();

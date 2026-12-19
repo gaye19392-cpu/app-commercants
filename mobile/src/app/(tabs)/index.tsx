@@ -32,6 +32,7 @@ import { todayClosing } from "@/domain/cashClosing";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
 import { tokens, useTheme, type Colors, type Theme } from "@/theme";
@@ -74,22 +75,31 @@ function HomeContent() {
   const encourage =
     today.profit > 0 ? "home.encourage_positive" : today.profit < 0 ? "home.encourage_negative" : "home.encourage_zero";
 
+  // Vendeur : ni bénéfice, ni « Mes chiffres », ni santé de la boutique (prix d'achat cachés).
+  const seesProfit = useCan("profit");
+  const role = useRole();
   const hidden = useSettings((s) => s.hideAmounts);
   const money = (n: number) => (hidden ? "••••" : formatAmount(n));
   const profit = (
     <View style={{ gap: 12 }}>
-      <BalanceCard profit={today.profit} sales={today.sales} expenses={today.expenses} yesterday={yesterday} />
+      <BalanceCard profit={today.profit} sales={today.sales} expenses={today.expenses} yesterday={yesterday} salesOnly={!seesProfit} />
       <View style={{ flexDirection: "row", gap: 10 }}>
-        <StatTile testID="tile-sales" icon={TrendingUp} tone="primary" soft="primarySoft" label={t("home.tile_sales")} value={money(today.sales)} onPress={() => router.navigate("/sales")} />
-        <StatTile testID="tile-expenses" icon={Wallet} tone="accentText" soft="accentSoft" label={t("home.tile_expenses")} value={money(today.expenses)} onPress={() => router.navigate("/sales")} />
+        <StatTile testID="tile-sales" icon={TrendingUp} tone="primary" soft="primarySoft" label={t("home.tile_sales")} value={money(today.sales)} onPress={seesProfit ? () => router.navigate("/sales") : undefined} />
+        <StatTile testID="tile-expenses" icon={Wallet} tone="accentText" soft="accentSoft" label={t("home.tile_expenses")} value={money(today.expenses)} onPress={seesProfit ? () => router.navigate("/sales") : undefined} />
         <StatTile testID="tile-debts" icon={HandCoins} tone="info" soft="infoSoft" label={t("home.tile_debts")} value={money(debts.total)} onPress={() => router.navigate("/debts")} />
       </View>
-      <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 4 }}>
-        <AppText variant="bodySm" color="textSecondary">
-          {t(encourage)}
+      {seesProfit ? (
+        <View style={{ flexDirection: "row", gap: 6, alignItems: "center", paddingHorizontal: 4 }}>
+          <AppText variant="bodySm" color="textSecondary">
+            {t(encourage)}
+          </AppText>
+          {today.profit > 0 ? <Sparkles size={14} color={theme.colors.accent} /> : null}
+        </View>
+      ) : (
+        <AppText variant="bodySm" color="textSecondary" style={{ paddingHorizontal: 4 }} testID="home-role">
+          {t(`staff.working_as_${role}`)}
         </AppText>
-        {today.profit > 0 ? <Sparkles size={14} color={theme.colors.accent} /> : null}
-      </View>
+      )}
     </View>
   );
 
@@ -149,7 +159,7 @@ function HomeContent() {
   const sections: Record<string, ReactNode> = {
     profit,
     closing,
-    health: <HealthCard health={health} />,
+    health: seesProfit ? <HealthCard health={health} /> : null,
     stock,
     debts: <Debtors total={debts.total} late={debts.late} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
@@ -167,6 +177,8 @@ function HomeContent() {
   const greeting = profile?.fullName?.split(" ")[0];
   // Plusieurs boutiques : le nom en haut ouvre la liste pour passer de l'une à l'autre.
   const severalShops = shopCount > 1;
+  // Le profil de la boutique est au patron : l'employé ouvre « Mes boutiques ».
+  const headerHref = severalShops || role !== "owner" ? "/shops" : "/shop-profile";
   return (
     <Screen
       title={shop.name}
@@ -175,7 +187,7 @@ function HomeContent() {
         <Tap
           accessibilityRole="button"
           accessibilityLabel={severalShops ? `${shop.name}, ${t("shops.switch")}` : shop.name}
-          onPress={() => router.push(severalShops ? "/shops" : "/shop-profile")}
+          onPress={() => router.push(headerHref)}
           style={[styles.row, { flex: 1, gap: 12 }]}
           testID="home-header"
         >
@@ -208,15 +220,28 @@ function HomeContent() {
 }
 
 /** La grande carte verte, inspirée des cartes « solde » des applications de paiement. */
-function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; sales: number; expenses: number; yesterday: number }) {
+function BalanceCard({
+  profit,
+  sales,
+  expenses,
+  yesterday,
+  salesOnly,
+}: {
+  profit: number;
+  sales: number;
+  expenses: number;
+  yesterday: number;
+  /** Vendeur : les ventes du jour à la place du bénéfice. */
+  salesOnly?: boolean;
+}) {
   const { t } = useTranslation();
   const bi = useBilingual();
   const hidden = useSettings((s) => s.hideAmounts);
   const setHidden = useSettings((s) => s.setHideAmounts);
-  const earned = bi("home.earned_today");
-  const change = profitChange(profit, yesterday);
+  const earned = bi(salesOnly ? "home.sold_today" : "home.earned_today");
+  const change = salesOnly ? null : profitChange(profit, yesterday);
   const go = (href: Href) => () => router.push(href);
-  const shownProfit = useCountUp(profit);
+  const shownProfit = useCountUp(salesOnly ? sales : profit);
 
   return (
     <View style={styles.card} testID="card-profit">
@@ -272,7 +297,7 @@ function BalanceCard({ profit, sales, expenses, yesterday }: { profit: number; s
             </AppText>
           </View>
         ) : null}
-        {hidden || change ? null : (
+        {hidden || change || salesOnly ? null : (
           <AppText variant="caption" style={{ color: SOFT_WHITE }}>
             {t("home.summary", { sales: formatAmount(sales), expenses: formatAmount(expenses) })}
           </AppText>
@@ -332,7 +357,7 @@ function StatTile({ icon: Icon, tone, soft, label, value, onPress, testID }: {
   soft: keyof Colors;
   label: string;
   value: string;
-  onPress: () => void;
+  onPress?: () => void;
   testID: string;
 }) {
   const theme = useTheme();
@@ -342,6 +367,7 @@ function StatTile({ icon: Icon, tone, soft, label, value, onPress, testID }: {
       accessibilityRole="button"
       accessibilityLabel={`${label} : ${value}`}
       onPress={onPress}
+      disabled={!onPress}
       style={({ pressed }) => [styles.tile, { backgroundColor: theme.colors.surface, opacity: pressed ? 0.85 : 1, ...theme.shadow("sm") }]}
     >
       <View style={[styles.tileIcon, { backgroundColor: theme.colors[soft] }]}>

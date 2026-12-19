@@ -146,6 +146,10 @@ class Sale(SyncMixin, Base):
     reverses_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("sales.id", ondelete="RESTRICT"), unique=True
     )
+    # Qui a vendu : rempli par le serveur avec le compte connecté (jamais par le téléphone).
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
 
 
 class SaleItem(SyncMixin, Base):

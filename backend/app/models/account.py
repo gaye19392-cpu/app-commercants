@@ -16,6 +16,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
@@ -26,6 +27,7 @@ from app.models.enums import (
     ActivityType,
     Language,
     MainDifficulty,
+    MemberRole,
     SubscriptionPlan,
     UsageMode,
     check_in,
@@ -104,6 +106,50 @@ class Shop(TimestampMixin, Base):
     logo: Mapped[str | None] = mapped_column(Text)
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ShopMember(TimestampMixin, Base):
+    """Employé d'une boutique : un compte à part (sa connexion, son téléphone), avec un rôle."""
+
+    __tablename__ = "shop_members"
+    __table_args__ = (
+        UniqueConstraint("shop_id", "user_id"),
+        check_in("role", MemberRole),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    shop_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    role: Mapped[str] = mapped_column(String(8), nullable=False)
+    # Nom donné par le patron à l'invitation (« Awa ») : affiché dans la liste des employés.
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+
+
+class ShopInvite(TimestampMixin, Base):
+    """Invitation d'un employé : un code court à usage unique, valable quelques jours."""
+
+    __tablename__ = "shop_invites"
+    __table_args__ = (check_in("role", MemberRole),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=new_uuid)
+    shop_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("shops.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    code: Mapped[str] = mapped_column(String(8), nullable=False, unique=True)
+    role: Mapped[str] = mapped_column(String(8), nullable=False)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    created_by: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    used_by: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
+    )
 
 
 class Device(TimestampMixin, Base):

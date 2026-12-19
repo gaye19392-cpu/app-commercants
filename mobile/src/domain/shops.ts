@@ -1,6 +1,14 @@
 /** Plusieurs boutiques sur un compte : vue d'ensemble et droit d'en ajouter une. */
 
-export type ShopLite = { id: string; name: string; zone: string | null; city: string | null; logo: string | null };
+export type ShopLite = {
+  id: string;
+  name: string;
+  zone: string | null;
+  city: string | null;
+  logo: string | null;
+  /** Place de l'utilisateur dans cette boutique (patron, gérant, vendeur). */
+  role: "owner" | "manager" | "seller";
+};
 export type ShopDay = { shopId: string; total: number; count: number };
 export type ShopCard = ShopLite & { place: string | null; active: boolean; salesToday: number; salesCount: number };
 

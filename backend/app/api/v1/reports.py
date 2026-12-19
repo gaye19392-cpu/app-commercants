@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import CurrentUser, SessionDep, get_owned_shop
+from app.api.deps import MANAGERS, CurrentUser, SessionDep, get_owned_shop, get_shop_access
 from app.core.config import get_settings
 from app.core.errors import not_found
 from app.core.rate_limit import rate_limit_user
@@ -29,7 +29,7 @@ async def summary(
     shop_id: uuid.UUID,
     period: Annotated[Literal["day", "week", "month"], Query()] = "day",
 ) -> SummaryOut:
-    await get_owned_shop(shop_id, user, session)
+    await get_shop_access(shop_id, user, session, MANAGERS)
     data = await reports.summary(session, shop_id, period, today_in_dakar())
     return SummaryOut.model_validate(data)
 
