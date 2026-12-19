@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { contributions, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
+import { campaigns, contributions, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
@@ -63,7 +63,7 @@ export function seedDemo(): void {
     ] as const;
     for (const [id, name, initial, paid, status, due, phone, consent] of people) {
       tx.insert(customers)
-        .values({ ...base, id, name, phone, smsConsent: consent, smsConsentAt: consent ? today(7) : null })
+        .values({ ...base, id, name, phone, smsConsent: consent, smsConsentAt: consent ? today(7) : null, promoConsent: phone !== null, promoConsentAt: phone ? today(7, 20) : null })
         .onConflictDoNothing()
         .run();
       tx.insert(debts)
@@ -81,6 +81,32 @@ export function seedDemo(): void {
     // Aïda Sarr a rempli sa carte, Awa Ndiaye en est à 6 achats sur 10.
     tx.insert(customers)
       .values({ ...base, id: "c6", name: "Aïda Sarr", phone: null })
+      .onConflictDoNothing()
+      .run();
+    // Messages clients : quatre clients d'accord, un avec numéro sans accord, un message à moitié envoyé.
+    tx.insert(customers)
+      .values([
+        { ...base, id: "c7", name: "Mame Diarra Ba", phone: "+221776543210", promoConsent: true, promoConsentAt: today(10, 30) },
+        { ...base, id: "c8", name: "Khady Sy", phone: "+221765432109", promoConsent: true, promoConsentAt: today(10, 12) },
+        { ...base, id: "c9", name: "Pape Ndoye", phone: "+221709876543" },
+      ])
+      .onConflictDoNothing()
+      .run();
+    tx.insert(campaigns)
+      .values({
+        ...base,
+        id: "camp1",
+        template: "restock",
+        channel: "whatsapp",
+        message: "Arrivage chez Boutique Moussa : Riz parfumé 5 kg est de nouveau disponible à 2 500 F. Passez avant la rupture !",
+        recipients: JSON.stringify([
+          { id: "c1", name: "Awa Ndiaye", phone: "+221771234567" },
+          { id: "c8", name: "Khady Sy", phone: "+221765432109" },
+          { id: "c7", name: "Mame Diarra Ba", phone: "+221776543210" },
+        ]),
+        sent: JSON.stringify(["c1", "c8"]),
+        createdAt: today(11, 9),
+      })
       .onConflictDoNothing()
       .run();
     const loyal = [

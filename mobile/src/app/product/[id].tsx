@@ -1,5 +1,5 @@
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { Camera, ChevronRight, ImageIcon, Package, PackageMinus, Plus, ScanBarcode, Tag, Trash2, Truck, Users, X } from "lucide-react-native";
+import { Camera, ChevronRight, ImageIcon, Megaphone, Package, PackageMinus, Plus, ScanBarcode, Tag, Trash2, Truck, Users, X } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Alert, Image, StyleSheet, View } from "react-native";
 
@@ -28,7 +28,7 @@ import { useProductMovements } from "@/data/stockMovements";
 import { recordRestockPurchase, takePickedSupplier, useSupplierBook, type PaidMethod } from "@/data/suppliers";
 import { eanChecksumOk, normalizeBarcode } from "@/domain/barcode";
 import { todayIso } from "@/domain/debts";
-import { PROMO_LENGTHS, promoEnded, promoError, promoPercent, promoUntilFor, type PromoLength } from "@/domain/promo";
+import { PROMO_LENGTHS, promoActive, promoEnded, promoError, promoPercent, promoUntilFor, type PromoLength } from "@/domain/promo";
 import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
 import { useScan } from "@/store/scan";
 import { useSession } from "@/store/session";
@@ -265,6 +265,16 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         onUntil={setPromoUntil}
         sellPrice={toInt(sell)}
       />
+      {product && promoActive(product, todayIso()) ? (
+        <Button
+          testID="product-promo-announce"
+          variant="soft"
+          size="md"
+          icon={Megaphone}
+          label={t("broadcast.announce_promo")}
+          onPress={() => router.push({ pathname: "/broadcast/new", params: { productId: product.id, template: "promo" } })}
+        />
+      ) : null}
 
       <Card>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t(product ? "product.restock" : "product.qty")}</AppText>

@@ -17,13 +17,14 @@ export function NewCustomerForm({ shopId, onCreated }: { shopId: string; onCreat
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
+  const [promo, setPromo] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const save = () => {
     const digitsOnly = phone.replace(/\D/g, "");
     if (!name.trim()) return setError(t("credit.name_required"));
     if (digitsOnly && !isValidSenegalMobile(digitsOnly)) return setError(t("credit.phone_invalid"));
-    const id = createCustomer({ shopId, name, phone: digitsOnly ? `+221${digitsOnly}` : null, smsConsent: consent });
+    const id = createCustomer({ shopId, name, phone: digitsOnly ? `+221${digitsOnly}` : null, smsConsent: consent, promoConsent: promo });
     onCreated(id, name.trim());
   };
 
@@ -42,6 +43,7 @@ export function NewCustomerForm({ shopId, onCreated }: { shopId: string; onCreat
         <>
           <ListRow label={t("credit.consent")} toggle={{ value: consent, onChange: setConsent }} />
           <AppText variant="caption" color="textSecondary">{t("credit.consent_hint")}</AppText>
+          <ListRow testID="credit-promo-consent" label={t("customer.promo_consent")} toggle={{ value: promo, onChange: setPromo }} />
         </>
       ) : null}
       <ErrorText>{error}</ErrorText>

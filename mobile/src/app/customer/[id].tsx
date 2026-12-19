@@ -5,7 +5,7 @@ import { Linking, StyleSheet, View } from "react-native";
 
 import { AppText, Avatar, BrandIcon, Button, Card, ListRow, LoyaltyCardView, Notice, ProgressBar, Screen, Tap } from "@/components";
 import { useLoyaltyCard } from "@/data/loyalty";
-import { logWhatsAppReminder, requestSmsReminder, setSmsConsent } from "@/data/debts";
+import { logWhatsAppReminder, requestSmsReminder, setPromoConsent, setSmsConsent } from "@/data/debts";
 import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
 import { reminderText, whatsappLink } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
@@ -112,6 +112,14 @@ export default function CustomerScreen() {
         />
       ) : null}
       {c.phone && c.smsConsent ? <AppText variant="caption" color="textSecondary">{t("customer.sms_consent_hint")}</AppText> : null}
+      {c.phone ? (
+        <ListRow
+          testID="customer-promo-consent"
+          label={t("customer.promo_consent")}
+          toggle={{ value: c.promoConsent, onChange: (v) => setPromoConsent(c.id, v) }}
+        />
+      ) : null}
+      {c.phone && c.promoConsent ? <AppText variant="caption" color="textSecondary">{t("customer.promo_consent_hint")}</AppText> : null}
       {canRemind && c.phone && c.smsConsent ? (
         smsRequested ? (
           <Notice icon={MessageSquareText}>{t("customer.sms_requested")}</Notice>

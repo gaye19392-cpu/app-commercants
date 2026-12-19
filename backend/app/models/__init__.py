@@ -13,6 +13,7 @@ from app.models.account import (
     User,
 )
 from app.models.commerce import (
+    Campaign,
     CashClosing,
     Customer,
     Debt,
@@ -73,6 +74,7 @@ SYNCED_MODELS = [
     Reminder,
     Receipt,
     Invoice,
+    Campaign,
     Tontine,
     TontineMember,
     Contribution,
@@ -80,6 +82,7 @@ SYNCED_MODELS = [
 ]
 
 __all__ = [
+    "Campaign",
     "Invoice",
     "OnlinePayment",
     "ShopOrder",

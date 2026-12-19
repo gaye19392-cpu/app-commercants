@@ -22,7 +22,7 @@ import { buildSale, cartTotal, recordSale, type CartLine } from "./sales";
 export type PaymentMethodPaid = "cash" | "wave" | "orange_money";
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-export function createCustomer(input: { shopId: string; name: string; phone: string | null; smsConsent: boolean }): string {
+export function createCustomer(input: { shopId: string; name: string; phone: string | null; smsConsent: boolean; promoConsent?: boolean }): string {
   const name = input.name.trim();
   if (!name) throw new Error("Nom obligatoire");
   const id = newId();
@@ -33,6 +33,8 @@ export function createCustomer(input: { shopId: string; name: string; phone: str
     phone: input.phone,
     smsConsent: input.smsConsent && Boolean(input.phone),
     smsConsentAt: input.smsConsent && input.phone ? nowIso() : null,
+    promoConsent: Boolean(input.promoConsent && input.phone),
+    promoConsentAt: input.promoConsent && input.phone ? nowIso() : null,
     deviceId: deviceId(),
   });
   return id;
@@ -46,6 +48,17 @@ export function setSmsConsent(customerId: string, consent: boolean): void {
     "customers",
     { ...c, smsConsent: consent, smsConsentAt: consent ? nowIso() : null },
     { changedFields: ["smsConsent", "smsConsentAt"], baseVersion: c.version },
+  );
+}
+
+/** Accord du client pour recevoir promos et nouveautés (explicite, horodaté, révocable). */
+export function setPromoConsent(customerId: string, consent: boolean): void {
+  const c = db.select().from(customers).where(eq(customers.id, customerId)).get();
+  if (!c || (consent && !c.phone)) return;
+  saveLocal(
+    "customers",
+    { ...c, promoConsent: consent, promoConsentAt: consent ? nowIso() : null },
+    { changedFields: ["promoConsent", "promoConsentAt"], baseVersion: c.version },
   );
 }
 

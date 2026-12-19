@@ -25,7 +25,7 @@ function FieldLabel({ label, secondary }: LabelProps) {
 }
 
 /** Champ de saisie avec libellé (et ligne wolof facultative). */
-export function TextField({ label, secondary, error, ...input }: LabelProps & TextInputProps) {
+export function TextField({ label, secondary, error, style, ...input }: LabelProps & TextInputProps) {
   const theme = useTheme();
   return (
     <View style={{ gap: 8 }}>
@@ -42,6 +42,7 @@ export function TextField({ label, secondary, error, ...input }: LabelProps & Te
             borderColor: error ? theme.colors.danger : theme.colors.surface,
             borderRadius: theme.radius.md,
           },
+          style,
         ]}
         {...input}
       />

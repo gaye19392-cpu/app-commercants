@@ -97,6 +97,11 @@ class Customer(SyncMixin, Base):
     # Consentement du client aux rappels SMS (loi sénégalaise sur les données personnelles).
     sms_consent: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("false"))
     sms_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Accord séparé pour les promotions et nouveautés (prospection : accord préalable exigé).
+    promo_consent: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
+    promo_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
 
 
@@ -444,3 +449,36 @@ class Invoice(SyncMixin, Base):
     sale_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("sales.id", ondelete="SET NULL")
     )
+
+
+class Campaign(SyncMixin, Base):
+    """Message groupé (promo, nouveauté…) envoyé aux clients qui ont accepté.
+
+    Le téléphone ouvre WhatsApp ou l'application SMS client par client (pas d'envoi caché,
+    pas de groupe : chaque client reçoit son message seul) et note qui l'a reçu. Le patron
+    et le gérant seulement.
+    """
+
+    __tablename__ = "campaigns"
+    __table_args__ = (
+        CheckConstraint(
+            "template IN ('promo', 'new', 'restock', 'holiday', 'free')", name="template_valid"
+        ),
+        CheckConstraint("channel IN ('whatsapp', 'sms')", name="channel_valid"),
+        CheckConstraint("length(message) BETWEEN 1 AND 1000", name="message_size"),
+        CheckConstraint("length(recipients) <= 60000", name="recipients_size"),
+        CheckConstraint("length(sent) <= 30000", name="sent_size"),
+        Index("ix_campaigns_shop_seq", "shop_id", "server_seq"),
+    )
+
+    template: Mapped[str] = mapped_column(String(10), nullable=False)
+    channel: Mapped[str] = mapped_column(String(10), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    # « Bonjour <prénom> » ajouté devant le message, client par client.
+    greeting: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=text("true"))
+    product_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id", ondelete="SET NULL")
+    )
+    # Destinataires en JSON : [{"id", "name", "phone"}] ; sent : ids des clients déjà servis.
+    recipients: Mapped[str] = mapped_column(Text, nullable=False)
+    sent: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'[]'"))

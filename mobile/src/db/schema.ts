@@ -123,6 +123,9 @@ export const customers = sqliteTable(
     phone: text("phone"),
     smsConsent: integer("sms_consent", { mode: "boolean" }).notNull().default(false),
     smsConsentAt: text("sms_consent_at"),
+    /** Accord pour recevoir promos et nouveautés (distinct des rappels de dette). */
+    promoConsent: integer("promo_consent", { mode: "boolean" }).notNull().default(false),
+    promoConsentAt: text("promo_consent_at"),
     notes: text("notes"),
   },
   (t) => [index("ix_customers_shop").on(t.shopId, t.deletedAt)],
@@ -363,6 +366,25 @@ export const invoices = sqliteTable(
   (t) => [index("ix_invoices_shop").on(t.shopId, t.kind, t.deletedAt)],
 );
 
+/**
+ * Message groupé (promo, nouveauté…) : WhatsApp ou SMS ouvert client par client, jamais en
+ * groupe ; `recipients` [{id,name,phone}] et `sent` [ids] en JSON. Patron et gérant.
+ */
+export const campaigns = sqliteTable(
+  "campaigns",
+  {
+    ...syncColumns,
+    template: text("template", { enum: ["promo", "new", "restock", "holiday", "free"] }).notNull(),
+    channel: text("channel", { enum: ["whatsapp", "sms"] }).notNull(),
+    message: text("message").notNull(),
+    greeting: integer("greeting", { mode: "boolean" }).notNull().default(true),
+    productId: text("product_id"),
+    recipients: text("recipients").notNull(),
+    sent: text("sent").notNull().default("[]"),
+  },
+  (t) => [index("ix_campaigns_shop").on(t.shopId, t.deletedAt)],
+);
+
 // ---------------------------------------------------------------- Modules 7 et 11 (après le MVP)
 
 export const tontines = sqliteTable("tontines", {
@@ -454,6 +476,7 @@ export const SYNCED_TABLES = {
   reminders,
   receipts,
   invoices,
+  campaigns,
   tontines,
   tontine_members: tontineMembers,
   contributions,

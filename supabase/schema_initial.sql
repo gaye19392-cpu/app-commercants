@@ -1433,5 +1433,55 @@ DO $$
 
 UPDATE alembic_version SET version_num='0020' WHERE alembic_version.version_num = '0019';
 
+-- Running upgrade 0020 -> 0021
+
+ALTER TABLE customers ADD COLUMN promo_consent BOOLEAN DEFAULT false NOT NULL;
+
+ALTER TABLE customers ADD COLUMN promo_consent_at TIMESTAMP WITH TIME ZONE;
+
+CREATE TABLE campaigns (
+    template VARCHAR(10) NOT NULL, 
+    channel VARCHAR(10) NOT NULL, 
+    message TEXT NOT NULL, 
+    greeting BOOLEAN DEFAULT true NOT NULL, 
+    product_id UUID, 
+    recipients TEXT NOT NULL, 
+    sent TEXT DEFAULT '[]' NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_campaigns PRIMARY KEY (id), 
+    CONSTRAINT ck_campaigns_template_valid CHECK (template IN ('promo', 'new', 'restock', 'holiday', 'free')), 
+    CONSTRAINT ck_campaigns_channel_valid CHECK (channel IN ('whatsapp', 'sms')), 
+    CONSTRAINT ck_campaigns_message_size CHECK (length(message) BETWEEN 1 AND 1000), 
+    CONSTRAINT ck_campaigns_recipients_size CHECK (length(recipients) <= 60000), 
+    CONSTRAINT ck_campaigns_sent_size CHECK (length(sent) <= 30000), 
+    CONSTRAINT fk_campaigns_product_id_products FOREIGN KEY(product_id) REFERENCES products (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_campaigns_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_campaigns_shop_seq ON campaigns (shop_id, server_seq);
+
+CREATE TRIGGER trg_campaigns_sync_seq BEFORE UPDATE ON campaigns FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+ALTER TABLE campaigns ENABLE ROW LEVEL SECURITY;
+
+DO $$
+        DECLARE r text;
+        BEGIN
+            FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE 'REVOKE ALL ON TABLE campaigns FROM ' || quote_ident(r);
+                END IF;
+            END LOOP;
+        END $$;;
+
+UPDATE alembic_version SET version_num='0021' WHERE alembic_version.version_num = '0020';
+
 COMMIT;
 
