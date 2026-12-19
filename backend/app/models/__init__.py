@@ -17,6 +17,7 @@ from app.models.commerce import (
     Customer,
     Debt,
     Expense,
+    Invoice,
     Payment,
     Product,
     Receipt,
@@ -71,6 +72,7 @@ SYNCED_MODELS = [
     StockMovement,
     Reminder,
     Receipt,
+    Invoice,
     Tontine,
     TontineMember,
     Contribution,
@@ -78,6 +80,7 @@ SYNCED_MODELS = [
 ]
 
 __all__ = [
+    "Invoice",
     "OnlinePayment",
     "ShopOrder",
     "Order",

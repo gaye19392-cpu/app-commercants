@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { contributions, customers, debts, expenses, goals, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
+import { contributions, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
@@ -28,7 +28,7 @@ export function seedDemo(): void {
       .onConflictDoNothing()
       .run();
     tx.insert(shops)
-      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true, loyaltyEvery: 10, loyaltyReward: 1000, loyaltyMinAmount: 1000, isPublic: true, acceptsOrders: true, slug: "boutique-moussa" })
+      .values({ id: SHOP, ownerId: USER, name: "Boutique Moussa", activityType: "food", zone: "Parcelles Assainies", city: "Dakar", phone: "+221771234567", serverSynced: true, loyaltyEvery: 10, loyaltyReward: 1000, loyaltyMinAmount: 1000, isPublic: true, acceptsOrders: true, slug: "boutique-moussa", address: "Unité 17, villa 204", ninea: "0123456 2G3", rccm: "SN-DKR-2024-A-1234" })
       .onConflictDoNothing()
       .run();
     const base = { shopId: SHOP, serverSeq: 1 };
@@ -124,6 +124,28 @@ export function seedDemo(): void {
         .onConflictDoNothing()
         .run();
     }
+    // Devis et factures : un devis en attente, un devis expiré, une facture en retard.
+    const day = todayIso();
+    const items = (rows: [string | null, string, number, number][]) =>
+      JSON.stringify(rows.map(([productId, label, qty, unitPrice]) => ({ productId, label, qty, unitPrice })));
+    tx.insert(invoices)
+      .values([
+        {
+          ...base, id: "inv1", kind: "quote", number: "D-2026-0002", customerName: "Hôtel Teranga", customerPhone: "+221338890000",
+          items: items([["p3", "Riz parfumé 5 kg", 20, 2400], ["p4", "Thé vert", 30, 1300], [null, "Livraison à l'hôtel", 1, 5000]]),
+          discount: 2000, total: 90000, issuedOn: addDays(day, -1), dueOn: addDays(day, 29), note: "Livraison sous 48 h après accord.", status: "open",
+        },
+        {
+          ...base, id: "inv2", kind: "quote", number: "D-2026-0001", customerName: "Restaurant Le Baobab", customerPhone: null,
+          items: items([["p2", "Huile 2 L", 12, 3500]]), discount: 0, total: 42000, issuedOn: addDays(day, -40), dueOn: addDays(day, -10), note: null, status: "open",
+        },
+        {
+          ...base, id: "inv3", kind: "invoice", number: "F-2026-0001", customerName: "Épicerie Fall", customerPhone: "+221781234567",
+          items: items([["p1", "Sucre 1 kg", 25, 1400]]), discount: 0, total: 35000, issuedOn: addDays(day, -20), dueOn: addDays(day, -5), note: null, status: "open",
+        },
+      ])
+      .onConflictDoNothing()
+      .run();
     // Tontine hebdomadaire commencée il y a 10 jours : tour 2 en cours.
     const start = addDays(todayIso(), -10);
     tx.insert(tontines)

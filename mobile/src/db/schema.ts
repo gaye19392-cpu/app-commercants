@@ -337,6 +337,32 @@ export const receipts = sqliteTable(
   (t) => [index("ix_receipts_sale").on(t.saleId)],
 );
 
+/**
+ * Devis ou facture (PDF imprimé sur le téléphone). items : lignes en JSON
+ * ([{ productId, label, qty, unitPrice }], productId vide pour une ligne libre).
+ * Quand le client accepte : vente payée ou à crédit, status « done » et saleId.
+ */
+export const invoices = sqliteTable(
+  "invoices",
+  {
+    ...syncColumns,
+    kind: text("kind", { enum: ["quote", "invoice"] }).notNull(),
+    number: text("number").notNull(),
+    customerId: text("customer_id"),
+    customerName: text("customer_name").notNull(),
+    customerPhone: text("customer_phone"),
+    items: text("items").notNull(),
+    discount: integer("discount").notNull().default(0),
+    total: integer("total").notNull(),
+    issuedOn: text("issued_on").notNull(),
+    dueOn: text("due_on"),
+    note: text("note"),
+    status: text("status", { enum: ["open", "done", "cancelled"] }).notNull().default("open"),
+    saleId: text("sale_id"),
+  },
+  (t) => [index("ix_invoices_shop").on(t.shopId, t.kind, t.deletedAt)],
+);
+
 // ---------------------------------------------------------------- Modules 7 et 11 (après le MVP)
 
 export const tontines = sqliteTable("tontines", {
@@ -427,6 +453,7 @@ export const SYNCED_TABLES = {
   supplier_purchases: supplierPurchases,
   reminders,
   receipts,
+  invoices,
   tontines,
   tontine_members: tontineMembers,
   contributions,

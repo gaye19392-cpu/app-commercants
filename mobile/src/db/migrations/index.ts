@@ -19,5 +19,6 @@ export default {
     m0012: "ALTER TABLE `sales` ADD `loyalty_reward` integer DEFAULT false NOT NULL;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_every` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_reward` integer;--> statement-breakpoint\nALTER TABLE `shops` ADD `loyalty_min_amount` integer DEFAULT 0 NOT NULL;",
     m0013: "ALTER TABLE `shops` ADD `accepts_orders` integer DEFAULT false NOT NULL;",
     m0014: "ALTER TABLE `products` ADD `supplier_id` text;",
+    m0015: "CREATE TABLE `invoices` (\n\t`id` text PRIMARY KEY NOT NULL,\n\t`shop_id` text NOT NULL,\n\t`created_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,\n\t`updated_at` text DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) NOT NULL,\n\t`deleted_at` text,\n\t`version` integer DEFAULT 1 NOT NULL,\n\t`device_id` text,\n\t`server_seq` integer,\n\t`kind` text NOT NULL,\n\t`number` text NOT NULL,\n\t`customer_id` text,\n\t`customer_name` text NOT NULL,\n\t`customer_phone` text,\n\t`items` text NOT NULL,\n\t`discount` integer DEFAULT 0 NOT NULL,\n\t`total` integer NOT NULL,\n\t`issued_on` text NOT NULL,\n\t`due_on` text,\n\t`note` text,\n\t`status` text DEFAULT 'open' NOT NULL,\n\t`sale_id` text\n);\n--> statement-breakpoint\nCREATE INDEX `ix_invoices_shop` ON `invoices` (`shop_id`,`kind`,`deleted_at`);",
   },
 };

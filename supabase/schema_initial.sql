@@ -1378,5 +1378,60 @@ ALTER TABLE products ADD CONSTRAINT fk_products_supplier_id_suppliers FOREIGN KE
 
 UPDATE alembic_version SET version_num='0019' WHERE alembic_version.version_num = '0018';
 
+-- Running upgrade 0019 -> 0020
+
+CREATE TABLE invoices (
+    kind VARCHAR(8) NOT NULL, 
+    number VARCHAR(24) NOT NULL, 
+    customer_id UUID, 
+    customer_name VARCHAR(80) NOT NULL, 
+    customer_phone VARCHAR(16), 
+    items TEXT NOT NULL, 
+    discount BIGINT DEFAULT 0 NOT NULL, 
+    total BIGINT NOT NULL, 
+    issued_on DATE NOT NULL, 
+    due_on DATE, 
+    note VARCHAR(300), 
+    status VARCHAR(10) DEFAULT 'open' NOT NULL, 
+    sale_id UUID, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_invoices PRIMARY KEY (id), 
+    CONSTRAINT ck_invoices_kind_valid CHECK (kind IN ('quote', 'invoice')), 
+    CONSTRAINT ck_invoices_status_valid CHECK (status IN ('open', 'done', 'cancelled')), 
+    CONSTRAINT ck_invoices_amounts_positive CHECK (total >= 0 AND discount >= 0), 
+    CONSTRAINT ck_invoices_due_after_issue CHECK (due_on IS NULL OR due_on >= issued_on), 
+    CONSTRAINT ck_invoices_items_size CHECK (length(items) <= 20000), 
+    CONSTRAINT fk_invoices_customer_id_customers FOREIGN KEY(customer_id) REFERENCES customers (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_invoices_sale_id_sales FOREIGN KEY(sale_id) REFERENCES sales (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_invoices_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_invoices_shop_seq ON invoices (shop_id, server_seq);
+
+CREATE INDEX ix_invoices_shop_number ON invoices (shop_id, kind, number);
+
+CREATE TRIGGER trg_invoices_sync_seq BEFORE UPDATE ON invoices FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+ALTER TABLE invoices ENABLE ROW LEVEL SECURITY;
+
+DO $$
+        DECLARE r text;
+        BEGIN
+            FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE 'REVOKE ALL ON TABLE invoices FROM ' || quote_ident(r);
+                END IF;
+            END LOOP;
+        END $$;;
+
+UPDATE alembic_version SET version_num='0020' WHERE alembic_version.version_num = '0019';
+
 COMMIT;
 

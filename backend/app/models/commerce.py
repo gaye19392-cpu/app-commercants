@@ -404,3 +404,43 @@ class Receipt(SyncMixin, Base):
     )
     number: Mapped[str] = mapped_column(String(24), nullable=False)  # ex. 0048 (par boutique)
     pdf_path: Mapped[str | None] = mapped_column(Text)  # chemin Supabase Storage (bucket privé)
+
+
+class Invoice(SyncMixin, Base):
+    """Devis ou facture préparé sur le téléphone (PDF imprimé hors ligne).
+
+    Quand le client accepte, le téléphone enregistre la vente (payée ou à crédit) et garde
+    le lien sale_id. Modifiable tant qu'il est « open » ; le patron et le gérant seulement.
+    """
+
+    __tablename__ = "invoices"
+    __table_args__ = (
+        CheckConstraint("kind IN ('quote', 'invoice')", name="kind_valid"),
+        CheckConstraint("status IN ('open', 'done', 'cancelled')", name="status_valid"),
+        CheckConstraint("total >= 0 AND discount >= 0", name="amounts_positive"),
+        CheckConstraint("due_on IS NULL OR due_on >= issued_on", name="due_after_issue"),
+        CheckConstraint("length(items) <= 20000", name="items_size"),
+        Index("ix_invoices_shop_seq", "shop_id", "server_seq"),
+        # Numéro attribué hors ligne par le téléphone : non unique (deux appareils possibles).
+        Index("ix_invoices_shop_number", "shop_id", "kind", "number"),
+    )
+
+    kind: Mapped[str] = mapped_column(String(8), nullable=False)
+    number: Mapped[str] = mapped_column(String(24), nullable=False)  # ex. D-2026-0003
+    customer_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("customers.id", ondelete="SET NULL")
+    )
+    customer_name: Mapped[str] = mapped_column(String(80), nullable=False)
+    customer_phone: Mapped[str | None] = mapped_column(String(16))
+    # Lignes en JSON : [{"productId", "label", "qty", "unitPrice"}] (lu par le téléphone).
+    items: Mapped[str] = mapped_column(Text, nullable=False)
+    discount: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    total: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    issued_on: Mapped[date] = mapped_column(Date, nullable=False)
+    # Devis : valable jusqu'au ; facture : à payer avant le.
+    due_on: Mapped[date | None] = mapped_column(Date)
+    note: Mapped[str | None] = mapped_column(String(300))
+    status: Mapped[str] = mapped_column(String(10), nullable=False, server_default=text("'open'"))
+    sale_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("sales.id", ondelete="SET NULL")
+    )

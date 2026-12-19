@@ -88,6 +88,8 @@ SELLER_HIDDEN_TABLES = {
     "tontines",
     "tontine_members",
     "contributions",
+    # Devis et factures : patron et gérant.
+    "invoices",
 }
 SELLER_MASKED: dict[str, dict[str, Any]] = {
     "products": {"buy_price": 0, "supplier_id": None},

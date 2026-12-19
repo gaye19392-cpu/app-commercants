@@ -23,6 +23,7 @@ export type Wallet = "business" | "personal";
 export type CashMethod = Exclude<PaymentMethod, "credit">;
 
 export type CartLine = {
+  /** Vide : ligne libre (service, transport… d'un devis), sans produit ni stock. */
   productId: string;
   label: string;
   qty: number;
@@ -79,7 +80,7 @@ export function buildSale(input: {
         id: newId(),
         shopId: input.shopId,
         saleId,
-        productId: l.productId,
+        productId: l.productId || null,
         label: l.label,
         qty: l.qty,
         unitPrice: l.unitPrice,
@@ -91,6 +92,7 @@ export function buildSale(input: {
   ];
   const updateStock = (tx: Tx) => {
     for (const l of lines) {
+      if (!l.productId) continue;
       tx.update(products)
         .set({ stockQty: sql`${products.stockQty} - ${l.qty}` })
         .where(eq(products.id, l.productId))

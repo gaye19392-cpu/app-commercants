@@ -21,6 +21,7 @@ SyncedTable = Literal[
     "supplier_purchases",
     "reminders",
     "receipts",
+    "invoices",
     "tontines",
     "tontine_members",
     "contributions",

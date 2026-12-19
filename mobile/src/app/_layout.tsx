@@ -100,6 +100,9 @@ function Navigator() {
           <Stack.Screen name="group-orders/new" />
           <Stack.Screen name="group-orders/[id]" />
           <Stack.Screen name="restock" />
+          <Stack.Screen name="invoices/index" />
+          <Stack.Screen name="invoices/edit" />
+          <Stack.Screen name="invoices/[id]" />
           <Stack.Screen name="orders/index" />
           <Stack.Screen name="orders/[id]" />
           <Stack.Screen name="trainings/index" />
