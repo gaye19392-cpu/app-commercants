@@ -27,7 +27,7 @@ export type LocalProfile = typeof profile.$inferSelect;
 export type LocalShop = typeof shops.$inferSelect;
 export type ShopProfile = Pick<
   LocalShop,
-  "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo"
+  "name" | "activityType" | "zone" | "city" | "phone" | "address" | "email" | "ninea" | "rccm" | "logo" | "creditLimit" | "creditLimitBlock"
 >;
 
 export type NewShop = { name: string; activityType: LocalShop["activityType"]; zone: string | null };
@@ -64,7 +64,7 @@ type SessionState = {
   /** Réglages publics de la boutique (visibilité, position) : nécessite internet. */
   updateShop: (patch: ShopUpdate) => Promise<ShopOut>;
   /** Profil de la boutique : enregistré sur le téléphone tout de suite, envoyé au serveur dès que possible. */
-  saveShopProfile: (patch: ShopProfile) => Promise<void>;
+  saveShopProfile: (patch: Partial<ShopProfile>) => Promise<void>;
   refreshPublicInfo: () => Promise<void>;
   lock: () => void;
   unlock: () => void;
@@ -122,6 +122,8 @@ function saveShop(shop: ShopOut, ownerId: string) {
     ninea: shop.ninea ?? null,
     rccm: shop.rccm ?? null,
     logo: shop.logo ?? null,
+    creditLimit: shop.credit_limit ?? null,
+    creditLimitBlock: shop.credit_limit_block ?? false,
     isPublic: shop.is_public,
     slug: shop.slug,
     currency: shop.currency,
@@ -135,7 +137,7 @@ function saveShop(shop: ShopOut, ownerId: string) {
 function demoJoin(userId: string, copyFrom: string | null): LocalShop {
   const id = newId();
   db.insert(shops)
-    .values({ id, ownerId: userId, name: "Boutique Fatou", activityType: "clothing", zone: "Sandaga", city: "Dakar", role: "seller", serverSynced: true })
+    .values({ id, ownerId: userId, name: "Boutique Fatou", activityType: "clothing", zone: "Sandaga", city: "Dakar", role: "seller", serverSynced: true, creditLimit: 50_000, creditLimitBlock: true })
     .run();
   if (copyFrom) {
     const list = db.select().from(products).where(eq(products.shopId, copyFrom)).all();

@@ -71,6 +71,13 @@
       "when": 1797635480836,
       "tag": "0009_employes",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1797667856168,
+      "tag": "0010_plafond_credit",
+      "breakpoints": true
     }
   ]
 }

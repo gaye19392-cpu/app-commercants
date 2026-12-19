@@ -1,7 +1,7 @@
 """Employés et rôles : invitation par code, droits du vendeur et du gérant, départ."""
 
 import uuid
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import UTC, datetime
 from typing import Any
 
@@ -11,10 +11,19 @@ from sqlalchemy import update
 
 from app.db.session import get_sessionmaker
 from app.models import Subscription
+from app.services import push as push_service
 from tests.conftest import make_token
 from tests.helpers import change, onboard, pull_all, push
+from tests.test_push import Recorder, device
 
 NOW = "2026-12-18T09:00:00Z"
+
+
+@pytest.fixture
+def recorder() -> Iterator[Recorder]:
+    rec = Recorder()
+    push_service.use_sender(rec)
+    yield rec
 
 
 @pytest.fixture
@@ -310,3 +319,69 @@ async def test_staff_is_premium(client: httpx.AsyncClient, employee: httpx.Async
     assert [s["role"] for s in (await employee.get("/shops")).json()] == ["seller"]
     me = (await employee.post("/me/bootstrap")).json()["user"]["id"]
     assert (await employee.delete(f"/shops/{shop}/members/{me}")).status_code == 204
+
+
+async def credit_sale(
+    who: httpx.AsyncClient, shop: uuid.UUID, customer: uuid.UUID, amount: int
+) -> None:
+    sale = uuid.uuid4()
+    r = await push(
+        who,
+        shop,
+        [
+            change("sales", sale, total=amount, payment_method="credit", sold_at=NOW),
+            change("debts", customer_id=str(customer), sale_id=str(sale), amount_initial=amount),
+        ],
+    )
+    assert r["rejected"] == [], r
+
+
+async def test_big_credit_by_an_employee_notifies_the_owner(
+    client: httpx.AsyncClient, employee: httpx.AsyncClient, recorder: Recorder
+) -> None:
+    shop = await onboard(client)
+    owner_token = f"ExponentPushToken[{uuid.uuid4().hex[:10]}]"
+    await device(client, owner_token)
+    await device(employee, f"ExponentPushToken[{uuid.uuid4().hex[:10]}]")
+    await hire(client, employee, shop)
+    customer = uuid.uuid4()
+    await push(client, shop, [change("customers", customer, name="Fatou Ndiaye")])
+
+    # Pas de plafond : rien.
+    await credit_sale(employee, shop, customer, 90_000)
+    await push_service.wait_idle()
+    assert recorder.sent == []
+
+    # Le patron fixe 50 000 F ; l'employé le voit dans sa boutique (pour bloquer hors ligne).
+    r = await client.patch(
+        f"/shops/{shop}", json={"credit_limit": 50_000, "credit_limit_block": True}
+    )
+    assert r.status_code == 200 and r.json()["credit_limit"] == 50_000
+    seen = (await employee.get(f"/shops/{shop}")).json()
+    assert (seen["credit_limit"], seen["credit_limit_block"]) == (50_000, True)
+    # Seul le patron change le plafond.
+    assert (await employee.patch(f"/shops/{shop}", json={"credit_limit": 1})).status_code in (
+        403,
+        404,
+    )
+
+    await credit_sale(employee, shop, customer, 40_000)  # sous le plafond
+    await credit_sale(client, shop, customer, 80_000)  # le patron lui-même
+    await push_service.wait_idle()
+    assert recorder.sent == []
+
+    await credit_sale(employee, shop, customer, 75_000)
+    await push_service.wait_idle()
+    assert len(recorder.sent) == 1
+    tokens, message = recorder.sent[0]
+    assert tokens == [owner_token]
+    assert message.title.startswith("Gros crédit")
+    assert message.body == "Awa a fait un crédit de 75 000 F à Fatou Ndiaye (plafond 50 000 F)."
+    assert message.data["type"] == "big_credit" and message.data["customer_id"] == str(customer)
+
+    # Plafond retiré : plus d'alerte.
+    r = await client.patch(f"/shops/{shop}", json={"credit_limit": None})
+    assert r.json()["credit_limit"] is None and r.json()["credit_limit_block"] is True
+    await credit_sale(employee, shop, customer, 99_000)
+    await push_service.wait_idle()
+    assert len(recorder.sent) == 1

@@ -1,15 +1,16 @@
 /** Équipe : pastille de rôle, ligne d'employé, invitation en attente. */
-import { Crown, Share2, ShieldCheck, ShoppingCart, X, type LucideIcon } from "lucide-react-native";
+import { BellRing, Crown, Share2, ShieldCheck, ShoppingCart, ShieldAlert, X, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import type { InviteOut, ShopRole } from "@/api";
-import { daysLeft } from "@/domain/staff";
+import { daysLeft, type CreditStatus } from "@/domain/staff";
 import { useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
 import { useTheme, type Colors } from "@/theme";
 
 import { AppText } from "./AppText";
 import { Avatar } from "./Debts";
+import { Notice } from "./Misc";
 import { Tap } from "./Tap";
 
 export const ROLE_ICON: Record<ShopRole, LucideIcon> = { owner: Crown, manager: ShieldCheck, seller: ShoppingCart };
@@ -150,3 +151,22 @@ const styles = StyleSheet.create({
   code: { letterSpacing: 4, fontFamily: "Inter_700Bold" },
   icon: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
 });
+
+/** Crédit au-dessus du plafond fixé par le patron (écran de l'employé). */
+export function CreditLimitNotice({ status, limit }: { status: CreditStatus; limit: number | null }) {
+  const { t } = useTranslation();
+  if (status === "ok" || limit === null) return null;
+  return status === "block" ? (
+    <View testID="credit-limit-block">
+      <Notice icon={ShieldAlert} tone="dangerSoft" color="danger">
+        {t("staff.credit_blocked", { limit: formatAmount(limit) })}
+      </Notice>
+    </View>
+  ) : (
+    <View testID="credit-limit-notify">
+      <Notice icon={BellRing} tone="accentSoft" color="accentText">
+        {t("staff.credit_notified", { limit: formatAmount(limit) })}
+      </Notice>
+    </View>
+  );
+}

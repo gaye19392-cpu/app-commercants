@@ -87,6 +87,15 @@ class ShopBase(StrictModel):
         pattern=r"^$|^data:image/(jpeg|png);base64,[A-Za-z0-9+/=]+$",
         description="Logo réduit en data URI (JPEG ou PNG, ≈ 60 Ko au plus)",
     )
+    credit_limit: int | None = Field(
+        default=None,
+        ge=1,
+        le=1_000_000_000,
+        description="Plafond de crédit des employés en F (vide = pas de plafond)",
+    )
+    credit_limit_block: bool | None = Field(
+        default=None, description="Bloquer les crédits au-dessus du plafond (sinon : prévenir)"
+    )
 
     @field_validator("zone", "city", "address", "email", "ninea", "rccm", "logo")
     @classmethod
@@ -117,6 +126,8 @@ class ShopOut(BaseModel):
     ninea: str | None = None
     rccm: str | None = None
     logo: str | None = None
+    credit_limit: int | None = None
+    credit_limit_block: bool = False
     employees_count: int
     is_public: bool
     slug: str | None

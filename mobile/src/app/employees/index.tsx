@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ChevronRight, Crown, MessageCircle, ShieldCheck, ShoppingCart, TriangleAlert, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
+import { ChevronRight, Crown, HandCoins, MessageCircle, ShieldCheck, ShoppingCart, TriangleAlert, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
@@ -87,6 +87,7 @@ export default function EmployeesScreen() {
       </Card>
 
       {premium && members.length > 0 ? <SummaryLink /> : null}
+      {premium ? <CreditLimitLink limit={shop.creditLimit} block={shop.creditLimitBlock} /> : null}
 
       <MemberRow
         testID="staff-me"
@@ -186,6 +187,25 @@ function SummaryLink() {
       <View style={{ flex: 1 }}>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("staff.summary_title")}</AppText>
         <AppText variant="bodySm" color="textSecondary">{t("staff.summary_link_hint")}</AppText>
+      </View>
+      <ChevronRight size={20} color={theme.colors.textSecondary} />
+    </Card>
+  );
+}
+
+/** Plafond de crédit des employés : valeur actuelle, ouvre le réglage. */
+function CreditLimitLink({ limit, block }: { limit: number | null; block: boolean }) {
+  const { t } = useTranslation();
+  const theme = useTheme();
+  const value = limit ? t(block ? "staff.limit_value_block" : "staff.limit_value_notify", { limit: formatAmount(limit) }) : t("staff.limit_none");
+  return (
+    <Card testID="staff-credit-limit" onPress={() => router.push("/employees/credit-limit")} accessibilityLabel={`${t("staff.limit_title")}, ${value}`} style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+      <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: theme.colors.accentSoft, alignItems: "center", justifyContent: "center" }}>
+        <HandCoins size={22} color={theme.colors.accentText} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("staff.limit_title")}</AppText>
+        <AppText variant="bodySm" color="textSecondary" testID="staff-credit-limit-value">{value}</AppText>
       </View>
       <ChevronRight size={20} color={theme.colors.textSecondary} />
     </Card>

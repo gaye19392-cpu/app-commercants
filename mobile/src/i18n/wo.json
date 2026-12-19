@@ -1574,6 +1574,23 @@
     "reminder_push_title": "Ndajeu ekip bi pare na",
     "reminder_push_body": "Xoolal ku jaay lan tey te yónnee ko ci WhatsApp.",
     "summary_sales_zero": "Amul njaay",
-    "summary_msg_person_zero": "• {{name}} : amul njaay"
+    "summary_msg_person_zero": "• {{name}} : amul njaay",
+    "limit_title": "Plafond bor",
+    "limit_speech": "Tànnal ban xaalis la bor bu liggéeykat def war a yégle.",
+    "limit_intro": "Su liggéeykat defee bor bu ëpp xaalis bii, dinañu la yégal. Yow amoo plafond.",
+    "limit_amount": "Plafond ci bor bu nekk",
+    "limit_other": "Beneen xaalis",
+    "limit_above": "Su ëppee plafond bi",
+    "limit_notify": "Yégal ma",
+    "limit_notify_hint": "Bor bi dañu koy bind te dinga am notification.",
+    "limit_block": "Tere bor bi",
+    "limit_block_hint": "Liggéeykat bi mënu koo bind : yow mooy def.",
+    "limit_save": "Denc plafond bi",
+    "limit_remove": "Far plafond bi",
+    "limit_none": "Amul plafond",
+    "limit_value_notify": "{{limit}} · dinañu la yégal",
+    "limit_value_block": "{{limit}} · bor tere na su ëppee",
+    "credit_notified": "Su ëppee {{limit}} : dinañu yégal patron bi bor bii.",
+    "credit_blocked": "Su ëppee {{limit}}, patron bi mooy def bor bi. Wàññil xaalis bi walla laaj ko."
   }
 }

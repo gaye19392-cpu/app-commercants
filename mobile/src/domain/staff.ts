@@ -57,3 +57,19 @@ export function teamError(e: unknown): TeamError {
   if (err.status === 0 || err.retryable) return "need_internet";
   return "generic";
 }
+
+export type CreditStatus = "ok" | "notify" | "block";
+
+/**
+ * Plafond de crédit des employés. Le patron n'a pas de plafond. Au-dessus : le patron est
+ * prévenu (notification envoyée par le serveur à la synchronisation), ou le crédit est
+ * bloqué sur ce téléphone si le patron l'a demandé — même hors ligne.
+ */
+export function creditCheck(
+  amount: number,
+  shop: { creditLimit: number | null; creditLimitBlock: boolean } | null,
+  role: "owner" | "manager" | "seller",
+): CreditStatus {
+  if (role === "owner" || !shop?.creditLimit || amount <= shop.creditLimit) return "ok";
+  return shop.creditLimitBlock ? "block" : "notify";
+}

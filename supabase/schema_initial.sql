@@ -1290,5 +1290,13 @@ ALTER TABLE sales ADD CONSTRAINT fk_sales_created_by_users FOREIGN KEY(created_b
 
 UPDATE alembic_version SET version_num='0014' WHERE alembic_version.version_num = '0013';
 
+-- Running upgrade 0014 -> 0015
+
+ALTER TABLE shops ADD COLUMN credit_limit BIGINT;
+
+ALTER TABLE shops ADD COLUMN credit_limit_block BOOLEAN DEFAULT false NOT NULL;
+
+UPDATE alembic_version SET version_num='0015' WHERE alembic_version.version_num = '0014';
+
 COMMIT;
 

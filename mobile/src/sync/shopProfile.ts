@@ -16,5 +16,7 @@ export function shopProfilePatch(s: ShopRow): ShopUpdate {
     ninea: s.ninea,
     rccm: s.rccm,
     logo: s.logo,
+    credit_limit: s.creditLimit,
+    credit_limit_block: s.creditLimitBlock,
   };
 }

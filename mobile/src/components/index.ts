@@ -36,5 +36,5 @@ export { useCountUp } from "./CountUp";
 export { ONBOARDING_STEPS, OnboardingFrame } from "./OnboardingFrame";
 export { SaleSuccess } from "./SaleSuccess";
 export { PaidNowPicker, paidNowAmount, SupplierRow, type PaidNow } from "./Suppliers";
-export { InviteRow, MemberRow, ROLE_ICON, RolePill } from "./Team";
+export { CreditLimitNotice, InviteRow, MemberRow, ROLE_ICON, RolePill } from "./Team";
 export { MenuGrid, MenuList, type MenuItem, type TileTone } from "./Menu";

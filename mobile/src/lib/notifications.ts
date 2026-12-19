@@ -79,7 +79,7 @@ export async function refreshPushToken(): Promise<void> {
   }
 }
 
-type PushData = { type?: string; conversation_id?: string; order_id?: string };
+type PushData = { type?: string; conversation_id?: string; order_id?: string; customer_id?: string };
 
 export function routeFor(data: PushData): { pathname: string; params?: Record<string, string> } | null {
   if (data.type === "message" && data.conversation_id) {
@@ -88,6 +88,7 @@ export function routeFor(data: PushData): { pathname: string; params?: Record<st
   if (data.type === "order") return { pathname: "/marketplace/orders" };
   if (data.type === "subscription") return { pathname: "/subscription" };
   if (data.type === "staff_summary") return { pathname: "/employees/summary" };
+  if (data.type === "big_credit" && data.customer_id) return { pathname: "/customer/[id]", params: { id: data.customer_id } };
   return null;
 }
 

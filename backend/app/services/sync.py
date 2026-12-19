@@ -26,8 +26,19 @@ from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import AppError
-from app.models import SYNCED_MODELS, Debt, Payment, Product, SaleItem, SyncBatch
+from app.models import (
+    SYNCED_MODELS,
+    Customer,
+    Debt,
+    Payment,
+    Product,
+    SaleItem,
+    Shop,
+    ShopMember,
+    SyncBatch,
+)
 from app.schemas.sync import Change, Conflict, PulledRow, PullOut, PushIn, PushOut, Rejected
+from app.services import push as push_service
 from app.services import subscriptions
 from app.services.debts import compute_debt_state, today_in_dakar
 
@@ -306,7 +317,11 @@ async def _apply_immutable(
 
 
 async def _apply_mutable(
-    session: AsyncSession, change: Change, shop_id: uuid.UUID, device_id: str
+    session: AsyncSession,
+    change: Change,
+    shop_id: uuid.UUID,
+    device_id: str,
+    created: list[uuid.UUID] | None = None,
 ) -> Conflict | None:
     table = TABLES[change.table]
     row = (
@@ -351,6 +366,8 @@ async def _apply_mutable(
             )
         )
         await _after_insert(session, change.table, shop_id, values | {"id": change.id})
+        if created is not None and change.table == "debts":
+            created.append(change.id)
         return None
 
     if row.deleted_at is not None:
@@ -395,6 +412,55 @@ async def _apply_mutable(
     return conflict
 
 
+def _money(amount: int) -> str:
+    return f"{amount:,} F".replace(",", " ")
+
+
+async def _notify_big_credits(
+    session: AsyncSession, shop_id: uuid.UUID, user_id: uuid.UUID, debt_ids: list[uuid.UUID]
+) -> None:
+    """Un employé a fait crédit au-delà du plafond : notification au patron (envoyée après
+    validation du lot). Le blocage, lui, se fait sur le téléphone de l'employé, hors ligne."""
+    shop = await session.get(Shop, shop_id)
+    if shop is None or not shop.credit_limit:
+        return
+    rows = (
+        await session.execute(
+            select(Debt.id, Debt.amount_initial, Debt.customer_id, Customer.name)
+            .join(Customer, Customer.id == Debt.customer_id)
+            .where(
+                Debt.id.in_(debt_ids),
+                Debt.shop_id == shop_id,
+                Debt.deleted_at.is_(None),
+                Debt.amount_initial > shop.credit_limit,
+            )
+        )
+    ).all()
+    if not rows:
+        return
+    employee = await session.scalar(
+        select(ShopMember.name).where(ShopMember.shop_id == shop_id, ShopMember.user_id == user_id)
+    )
+    for debt_id, amount, customer_id, customer in rows:
+        push_service.queue(
+            session,
+            shop.owner_id,
+            push_service.PushMessage(
+                title=f"Gros crédit · {shop.name}",
+                body=(
+                    f"{employee or 'Un employé'} a fait un crédit de {_money(amount)} "
+                    f"à {customer} (plafond {_money(shop.credit_limit)})."
+                ),
+                data={
+                    "type": "big_credit",
+                    "customer_id": str(customer_id),
+                    "debt_id": str(debt_id),
+                    "shop_id": str(shop_id),
+                },
+            ),
+        )
+
+
 async def _lock_shop(session: AsyncSession, shop_id: uuid.UUID, *, shared: bool) -> None:
     """Verrou par boutique : un pull ne lit jamais au milieu d'un push de la même boutique,
     donc aucun changement n'est sauté par le curseur."""
@@ -421,6 +487,7 @@ async def push(
     accepted: list[uuid.UUID] = []
     rejected: list[Rejected] = []
     conflicts: list[Conflict] = []
+    new_debts: list[uuid.UUID] = []
 
     for change in payload.changes:
         try:
@@ -437,7 +504,7 @@ async def push(
                     )
                 else:
                     conflict = await _apply_mutable(
-                        session, change, payload.shop_id, payload.device_id
+                        session, change, payload.shop_id, payload.device_id, new_debts
                     )
                     if conflict:
                         conflicts.append(conflict)
@@ -455,6 +522,9 @@ async def push(
                     message="Données refusées par la base (valeur manquante ou invalide).",
                 )
             )
+
+    if role != "owner" and user_id is not None and new_debts:
+        await _notify_big_credits(session, payload.shop_id, user_id, new_debts)
 
     result = PushOut(
         batch_id=payload.batch_id,

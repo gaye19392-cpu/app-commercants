@@ -65,6 +65,9 @@ export const shops = sqliteTable("shops", {
   rccm: text("rccm"),
   /** Logo réduit en data URI (JPEG ≈ 256 px). */
   logo: text("logo"),
+  /** Plafond de crédit des employés (F) : au-dessus, le patron est prévenu, ou le crédit bloqué. */
+  creditLimit: integer("credit_limit"),
+  creditLimitBlock: integer("credit_limit_block", { mode: "boolean" }).notNull().default(false),
   isPublic: integer("is_public", { mode: "boolean" }).notNull().default(false),
   slug: text("slug"),
   currency: text("currency").notNull().default("XOF"),

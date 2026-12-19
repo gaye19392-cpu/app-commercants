@@ -129,6 +129,8 @@ async def shops_out(
             ninea=s.ninea,
             rccm=s.rccm,
             logo=s.logo,
+            credit_limit=s.credit_limit,
+            credit_limit_block=s.credit_limit_block,
             employees_count=s.employees_count,
             is_public=s.is_public,
             slug=s.slug,
@@ -204,7 +206,13 @@ async def update_shop(session: AsyncSession, shop: Shop, data: ShopUpdate) -> Sh
     if "latitude" in data.model_fields_set or "longitude" in data.model_fields_set:
         shop.location = _point(lat, lng)
     for key, value in changes.items():
-        if value is None and key in ("name", "activity_type", "is_public", "employees_count"):
+        if value is None and key in (
+            "name",
+            "activity_type",
+            "is_public",
+            "employees_count",
+            "credit_limit_block",
+        ):
             continue  # champs obligatoires : None ignoré
         setattr(shop, key, value)
     shop.version += 1

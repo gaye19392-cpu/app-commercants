@@ -7,6 +7,7 @@ import {
   Button,
   Card,
   ChipGroup,
+  CreditLimitNotice,
   CustomerPicker,
   NewCustomerForm,
   NumPad,
@@ -21,6 +22,7 @@ import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useLastSale } from "@/store/lastSale";
+import { useCreditCheck } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -57,6 +59,8 @@ export default function SplitPaymentScreen() {
   const [newForm, setNewForm] = useState(false);
   const [due, setDue] = useState<Due>("1w");
   const state = splitState(total, amounts);
+  const credit = useCreditCheck(state.credit);
+  const blocked = credit.status === "block";
 
   const type = (key: Parameters<typeof appendDigits>[1]) =>
     setAmounts((a) => ({ ...a, [active]: Number(appendDigits(a[active] ? String(a[active]) : "", key) || 0) }));
@@ -82,7 +86,7 @@ export default function SplitPaymentScreen() {
         title={t("split.title")}
         back
         speech={t("split.speech_customer")}
-        footer={customer ? <Button testID="split-save" label={t("split.save")} onPress={save} /> : undefined}
+        footer={customer ? <Button testID="split-save" label={t("split.save")} disabled={blocked} onPress={save} /> : undefined}
       >
         <Card tone="surfaceMuted">
           <AppText variant="bodyMd">{t("split.credit_part", { amount: formatAmount(state.credit) })}</AppText>
@@ -145,7 +149,7 @@ export default function SplitPaymentScreen() {
         <Button
           testID="split-next"
           label={state.needsCustomer ? t("split.next") : t("split.save")}
-          disabled={!state.complete}
+          disabled={!state.complete || blocked}
           onPress={() => (state.needsCustomer ? setStep("customer") : save())}
         />
       }
@@ -165,6 +169,7 @@ export default function SplitPaymentScreen() {
           </AppText>
         </View>
       </View>
+      <CreditLimitNotice status={credit.status} limit={credit.limit} />
 
       <View style={{ gap: 8 }}>
         {SPLIT_METHODS.map((m) => {

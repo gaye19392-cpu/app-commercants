@@ -37,6 +37,9 @@ export type ShopOut = {
   ninea?: string | null;
   rccm?: string | null;
   logo?: string | null;
+  /** Plafond de crédit des employés (F) ; absent des anciennes réponses. */
+  credit_limit?: number | null;
+  credit_limit_block?: boolean;
   employees_count: number;
   is_public: boolean;
   slug: string | null;
@@ -75,6 +78,8 @@ export type ShopUpdate = Partial<{
   ninea: string | null;
   rccm: string | null;
   logo: string | null;
+  credit_limit: number | null;
+  credit_limit_block: boolean;
   is_public: boolean;
   latitude: number | null;
   longitude: number | null;

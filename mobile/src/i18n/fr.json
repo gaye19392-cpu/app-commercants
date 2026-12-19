@@ -1574,6 +1574,23 @@
     "reminder_push_title": "Le résumé de votre équipe est prêt",
     "reminder_push_body": "Voyez qui a vendu quoi aujourd'hui et envoyez-le sur WhatsApp.",
     "summary_sales_zero": "Aucune vente",
-    "summary_msg_person_zero": "• {{name}} : aucune vente"
+    "summary_msg_person_zero": "• {{name}} : aucune vente",
+    "limit_title": "Plafond de crédit",
+    "limit_speech": "Choisissez à partir de quel montant un crédit fait par un employé vous est signalé.",
+    "limit_intro": "Quand un employé fait crédit au-delà de ce montant, vous êtes prévenu. Vous-même n'avez pas de plafond.",
+    "limit_amount": "Plafond par crédit",
+    "limit_other": "Autre montant",
+    "limit_above": "Au-dessus du plafond",
+    "limit_notify": "Me prévenir",
+    "limit_notify_hint": "Le crédit est enregistré et vous recevez une notification.",
+    "limit_block": "Bloquer le crédit",
+    "limit_block_hint": "L'employé ne peut pas l'enregistrer : c'est vous qui le faites.",
+    "limit_save": "Enregistrer le plafond",
+    "limit_remove": "Retirer le plafond",
+    "limit_none": "Aucun plafond",
+    "limit_value_notify": "{{limit}} · vous êtes prévenu",
+    "limit_value_block": "{{limit}} · crédit bloqué au-dessus",
+    "credit_notified": "Au-dessus de {{limit}} : le patron sera prévenu de ce crédit.",
+    "credit_blocked": "Au-dessus de {{limit}}, le crédit doit être fait par le patron. Baissez le montant ou demandez-lui."
   }
 }

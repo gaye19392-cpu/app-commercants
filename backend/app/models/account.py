@@ -104,6 +104,12 @@ class Shop(TimestampMixin, Base):
     rccm: Mapped[str | None] = mapped_column(String(40))  # registre du commerce
     # Logo réduit (≈ 256 px, JPEG) en data URI : ≤ 60 Ko, synchronisé sans stockage de fichiers.
     logo: Mapped[str | None] = mapped_column(Text)
+    # Plafond de crédit des employés (F) : au-dessus, le patron est prévenu ; bloqué sur le
+    # téléphone de l'employé si `credit_limit_block`. NULL = pas de plafond.
+    credit_limit: Mapped[int | None] = mapped_column(BigInteger)
+    credit_limit_block: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default=text("false")
+    )
     version: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 

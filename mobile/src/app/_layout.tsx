@@ -77,6 +77,7 @@ function Navigator() {
           <Stack.Screen name="employees/index" />
           <Stack.Screen name="employees/invite" />
           <Stack.Screen name="employees/summary" />
+          <Stack.Screen name="employees/credit-limit" />
           <Stack.Screen name="product/import" />
           <Stack.Screen name="stock-moves/loss" />
           <Stack.Screen name="stock-moves/inventory" />
