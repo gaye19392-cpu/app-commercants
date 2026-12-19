@@ -1,5 +1,10 @@
 """Employés d'une boutique : invitation par code, rôles, départ.
 
+Les employés font partie de la formule premium du patron : il faut le premium pour
+inviter, pour rejoindre, et pour qu'un employé travaille dans la boutique (voir
+deps.get_shop_access). Si l'abonnement s'arrête, l'équipe est gardée : elle reprend
+dès qu'il est renouvelé, et les ventes faites entre-temps attendent sur les téléphones.
+
 Un employé a son propre compte (sa connexion, son PIN, son téléphone). Le patron l'invite
 avec un code court à usage unique ; l'employé le tape dans l'application et la boutique
 apparaît chez lui avec son rôle. Le serveur applique les droits du rôle (voir sync.py).
@@ -16,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.errors import AppError, not_found
 from app.models import Shop, ShopInvite, ShopMember, User
 from app.schemas.account import InviteIn, InviteOut, MemberOut, MembersOut
+from app.services import subscriptions
 from app.services.accounts import audit
 
 # Sans 0/O, 1/I/L : un code qui se dicte au téléphone sans erreur.
@@ -70,6 +76,8 @@ async def list_members(session: AsyncSession, shop: Shop) -> MembersOut:
 async def create_invite(
     session: AsyncSession, shop: Shop, owner: User, data: InviteIn
 ) -> InviteOut:
+    if not (await subscriptions.plan_of(session, owner.id)).is_premium:
+        raise subscriptions.premium_required("staff")
     members = await session.scalar(
         select(func.count()).select_from(ShopMember).where(ShopMember.shop_id == shop.id)
     )
@@ -122,6 +130,8 @@ async def join(session: AsyncSession, user: User, raw_code: str) -> Shop:
     already = await session.scalar(
         select(ShopMember.id).where(ShopMember.shop_id == shop.id, ShopMember.user_id == user.id)
     )
+    if not await subscriptions.shop_is_premium(session, shop.id):
+        raise subscriptions.premium_required("staff")
     if shop.owner_id == user.id or already is not None:
         raise AppError(409, "already_member", "Vous avez déjà accès à cette boutique.")
     session.add(ShopMember(shop_id=shop.id, user_id=user.id, role=invite.role, name=invite.name))

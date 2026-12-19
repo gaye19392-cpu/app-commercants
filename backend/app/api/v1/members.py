@@ -81,7 +81,8 @@ async def set_role(
 async def remove_member(
     shop_id: uuid.UUID, user_id: uuid.UUID, user: CurrentUser, session: SessionDep
 ) -> Response:
-    shop, role = await get_shop_access(shop_id, user, session)
+    # Quitter reste possible même si l'abonnement du patron est arrêté.
+    shop, role = await get_shop_access(shop_id, user, session, premium=False)
     if role != OWNER and user_id != user.id:
         shop = await get_owned_shop(shop_id, user, session)  # 404 : seul le patron retire
     await members.remove(session, shop, user, user_id)

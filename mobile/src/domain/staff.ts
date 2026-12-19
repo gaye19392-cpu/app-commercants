@@ -36,22 +36,24 @@ export function salesByPerson(days: StaffDay[], ownerId: string | null): Map<str
   return out;
 }
 
-export type JoinError = "invite_invalid" | "already_member" | "need_internet" | "generic";
+export type JoinError = "invite_invalid" | "already_member" | "premium_required" | "need_internet" | "generic";
 
 /** Message à montrer quand « Rejoindre » échoue. */
 export function joinError(e: unknown): JoinError {
   const err = e as { code?: string; status?: number; retryable?: boolean };
   if (err.code === "invite_invalid" || err.status === 404) return "invite_invalid";
   if (err.code === "already_member") return "already_member";
+  if (err.code === "premium_required") return "premium_required";
   if (err.status === 0 || err.retryable) return "need_internet";
   return "generic";
 }
 
-export type TeamError = "too_many_members" | "need_internet" | "generic";
+export type TeamError = "too_many_members" | "premium_required" | "need_internet" | "generic";
 
 export function teamError(e: unknown): TeamError {
   const err = e as { code?: string; status?: number; retryable?: boolean };
   if (err.code === "too_many_members") return "too_many_members";
+  if (err.code === "premium_required") return "premium_required";
   if (err.status === 0 || err.retryable) return "need_internet";
   return "generic";
 }

@@ -1,7 +1,7 @@
 /** Formule de l'abonnement, lisible hors ligne à partir de la dernière réponse du serveur. */
 import type { SubscriptionOut } from "@/api";
 
-export const PREMIUM_FEATURES = ["sms_reminders", "multi_shop"] as const;
+export const PREMIUM_FEATURES = ["sms_reminders", "multi_shop", "staff"] as const;
 
 /** Premium tant que la période payée (ou d'essai) n'est pas terminée, même sans internet. */
 export function isPremium(sub: Pick<SubscriptionOut, "plan" | "current_period_end"> | null, now = new Date()): boolean {

@@ -2,11 +2,15 @@
 
 import uuid
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
 import pytest
+from sqlalchemy import update
 
+from app.db.session import get_sessionmaker
+from app.models import Subscription
 from tests.conftest import make_token
 from tests.helpers import change, onboard, pull_all, push
 
@@ -29,6 +33,7 @@ async def employee(app: Any) -> AsyncIterator[httpx.AsyncClient]:
 async def invite(
     owner: httpx.AsyncClient, shop: uuid.UUID, role: str = "seller", name: str = "Awa"
 ) -> dict[str, Any]:
+    await owner.post("/me/subscription/trial")  # l'équipe fait partie du premium (409 ensuite)
     r = await owner.post(f"/shops/{shop}/invites", json={"name": name, "role": role})
     assert r.status_code == 201, r.text
     return r.json()  # type: ignore[no-any-return]
@@ -275,3 +280,33 @@ async def test_employee_keeps_a_free_shop_of_their_own(
     assert r.status_code == 201, r.text
     roles = {s["id"]: s["role"] for s in (await employee.get("/shops")).json()}
     assert roles == {str(own): "owner", str(shop): "seller"}
+
+
+async def test_staff_is_premium(client: httpx.AsyncClient, employee: httpx.AsyncClient) -> None:
+    shop = await onboard(client)
+    # Formule gratuite : pas d'invitation.
+    r = await client.post(f"/shops/{shop}/invites", json={"name": "Awa", "role": "seller"})
+    assert r.status_code == 403 and r.json()["error"] == {
+        "code": "premium_required",
+        "message": r.json()["error"]["message"],
+        "details": {"feature": "staff"},
+    }
+    await hire(client, employee, shop)
+    code = (await invite(client, shop, name="Fatou"))["code"]
+    await pull_all(employee, shop)  # 200 tant que le patron est premium
+
+    # L'abonnement du patron s'arrête : l'employé est suspendu, le patron continue.
+    async with get_sessionmaker()() as session:
+        await session.execute(
+            update(Subscription).values(current_period_end=datetime(2026, 1, 1, tzinfo=UTC))
+        )
+        await session.commit()
+    r = await employee.get(f"/sync/pull?shop_id={shop}&cursor=0")
+    assert r.status_code == 403 and r.json()["error"]["code"] == "premium_required"
+    assert (await client.get(f"/sync/pull?shop_id={shop}&cursor=0")).status_code == 200
+    third = await employee.post("/invites/join", json={"code": code})
+    assert third.status_code == 403 and third.json()["error"]["code"] == "premium_required"
+    # Il garde la boutique dans sa liste, et peut toujours la quitter.
+    assert [s["role"] for s in (await employee.get("/shops")).json()] == ["seller"]
+    me = (await employee.post("/me/bootstrap")).json()["user"]["id"]
+    assert (await employee.delete(f"/shops/{shop}/members/{me}")).status_code == 204

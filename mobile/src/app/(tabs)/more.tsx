@@ -173,7 +173,13 @@ export default function MoreScreen() {
           onPress={() => router.push("/shops")}
         />
         {owner ? (
-          <ListRow testID="row-employees" icon={UserCog} label={t("staff.title")} onPress={() => router.push("/employees")} />
+          <ListRow
+            testID="row-employees"
+            icon={UserCog}
+            label={t("staff.title")}
+            value={premium ? undefined : t("subscription.premium")}
+            onPress={() => router.push("/employees")}
+          />
         ) : null}
         {owner ? <ListRow testID="row-shop-profile" icon={IdCard} label={t("shop_profile.open")} onPress={() => router.push("/shop-profile")} /> : null}
         {seesReports ? <ListRow testID="row-reports" icon={FileText} label={t("reports.open")} onPress={() => router.push("/reports")} /> : null}

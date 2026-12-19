@@ -77,6 +77,8 @@ async def get_shop_access(
     user: User,
     session: AsyncSession,
     roles: frozenset[str] = ALL_ROLES,
+    *,
+    premium: bool = True,
 ) -> tuple[Shop, str]:
     """Boutique du propriétaire ou d'un employé, avec son rôle. Sans accès : 404 (on ne
     révèle pas qu'elle existe) ; rôle insuffisant : 403."""
@@ -88,4 +90,10 @@ async def get_shop_access(
         raise not_found("boutique")
     if role not in roles:
         raise AppError(403, "forbidden_role", "Votre rôle dans cette boutique ne permet pas cela.")
+    if role != OWNER and premium:
+        # Les employés font partie du premium du patron (abonnement arrêté : accès suspendu).
+        from app.services import subscriptions  # import local : évite un cycle
+
+        if not await subscriptions.shop_is_premium(session, shop.id):
+            raise subscriptions.premium_required("staff")
     return shop, role

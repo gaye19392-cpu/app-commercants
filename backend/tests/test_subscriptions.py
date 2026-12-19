@@ -18,7 +18,7 @@ async def test_free_by_default_then_single_trial(client: httpx.AsyncClient) -> N
     body = r.json()
     assert (body["plan"], body["status"], body["trial_available"]) == ("free", "none", True)
     assert body["prices"] == {"month": 2000, "year": 20000}
-    assert body["premium_features"] == ["sms_reminders", "multi_shop"]
+    assert body["premium_features"] == ["sms_reminders", "multi_shop", "staff"]
 
     r = await client.post("/me/subscription/trial")
     assert (r.json()["plan"], r.json()["status"], r.json()["trial_available"]) == (

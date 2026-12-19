@@ -3,7 +3,7 @@
 Le cœur de l'application reste gratuit : ventes, dépenses, dettes, stock, reçus, boutique
 en ligne, tontine, score, formations. Le premium couvre ce qui coûte de l'argent à
 l'exploitant ou sert aux commerces plus grands : rappels SMS automatiques, plusieurs
-boutiques. Essai gratuit de 30 jours, une seule fois par compte.
+boutiques, employés. Essai gratuit de 30 jours, une seule fois par compte.
 """
 
 import uuid
@@ -18,7 +18,7 @@ from app.core.errors import AppError
 from app.models import Shop, Subscription, User
 from app.services.accounts import audit
 
-PREMIUM_FEATURES = ("sms_reminders", "multi_shop")
+PREMIUM_FEATURES = ("sms_reminders", "multi_shop", "staff")
 ACTIVE_STATUSES = ("trialing", "active")
 
 

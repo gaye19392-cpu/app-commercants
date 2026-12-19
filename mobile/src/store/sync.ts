@@ -9,6 +9,8 @@ type SyncState = {
   pendingCount: number;
   lastSyncAt: string | null;
   lastError: string | null;
+  /** Code d'erreur du serveur (ex. « premium_required » : abonnement du patron arrêté). */
+  lastErrorCode: string | null;
   set: (patch: Partial<Omit<SyncState, "set">>) => void;
 };
 
@@ -18,6 +20,7 @@ export const useSyncState = create<SyncState>()((set) => ({
   pendingCount: 0,
   lastSyncAt: null,
   lastError: null,
+  lastErrorCode: null,
   set: (patch) => set(patch),
 }));
 

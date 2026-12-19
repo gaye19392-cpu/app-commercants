@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import { ShieldCheck, ShoppingCart, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
+import { Crown, ShieldCheck, ShoppingCart, TriangleAlert, UserPlus, Users, WifiOff, type LucideIcon } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Alert, View } from "react-native";
 
@@ -7,11 +7,13 @@ import { AppText, Button, Card, EmptyState, ErrorText, InviteRow, MemberRow, Not
 import type { MemberOut, MemberRole } from "@/api";
 import { useSalesByPerson, useTeam } from "@/data/team";
 import { teamError } from "@/domain/staff";
+import { isPremium } from "@/domain/subscription";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount } from "@/lib/format";
 import { shareInvite } from "@/lib/shareInvite";
 import { useSession } from "@/store/session";
+import { useSubscription } from "@/store/subscription";
 import { useTheme } from "@/theme";
 
 type MemberAction = MemberRole | "remove";
@@ -26,8 +28,12 @@ export default function EmployeesScreen() {
   const [selected, setSelected] = useState<MemberOut | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
+  // L'équipe fait partie de la formule premium.
+  const premium = useSubscription((s) => isPremium(s.sub));
+
   useEffect(() => {
     void useTeam.getState().load(shop.id);
+    useSubscription.getState().refresh().catch(() => undefined);
   }, [shop.id]);
 
   const mine = sales.get(profile?.id ?? "owner") ?? { total: 0, count: 0 };
@@ -59,7 +65,9 @@ export default function EmployeesScreen() {
     ]);
   };
 
-  const footer = full ? undefined : (
+  const footer = !premium ? (
+    <Button testID="staff-premium" icon={Crown} label={t("staff.see_premium")} onPress={() => router.push("/subscription")} />
+  ) : full ? undefined : (
     <Button testID="staff-invite" icon={UserPlus} label={t("staff.invite")} onPress={() => router.push("/employees/invite")} />
   );
 
@@ -126,6 +134,17 @@ export default function EmployeesScreen() {
           text={t(`staff.error_${teamError(error)}`)}
           action={<Button variant="secondary" label={t("common.retry")} loading={loading} onPress={() => void useTeam.getState().load(shop.id)} />}
         />
+      ) : !premium ? (
+        <Card testID="staff-premium-card" style={{ gap: 6 }}>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+            <Crown size={20} color="#B7791F" />
+            <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold", flex: 1 }}>{t("staff.premium_title")}</AppText>
+          </View>
+          <AppText variant="bodySm" color="textSecondary">{t("staff.premium_text")}</AppText>
+          {members.length > 0 ? (
+            <Notice icon={TriangleAlert} tone="dangerSoft" color="danger">{t("staff.premium_paused")}</Notice>
+          ) : null}
+        </Card>
       ) : team && members.length === 0 && invites.length === 0 ? (
         <Notice icon={Users}>{t("staff.empty")}</Notice>
       ) : null}

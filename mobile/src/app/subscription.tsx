@@ -117,6 +117,7 @@ export default function SubscriptionScreen() {
         <AppText variant="bodyLg" style={{ fontFamily: "Inter_600SemiBold", marginBottom: 4 }}>{t("subscription.premium_adds")}</AppText>
         <Feature premium label={t("subscription.p_sms_reminders")} />
         <Feature premium label={t("subscription.p_multi_shop")} />
+        <Feature premium label={t("subscription.p_staff")} />
         {sub ? (
           <AppText variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>
             {t("subscription.price", { month: formatAmount(sub.prices.month), year: formatAmount(sub.prices.year), saving: formatAmount(yearlySaving(sub.prices)) })}

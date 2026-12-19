@@ -35,6 +35,7 @@ import { formatAmount } from "@/lib/format";
 import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useSettings } from "@/store/settings";
+import { useSyncState } from "@/store/sync";
 import { tokens, useTheme, type Colors, type Theme } from "@/theme";
 
 /** Couleurs de la marque, les mêmes quel que soit le thème : la carte reste verte. */
@@ -78,6 +79,8 @@ function HomeContent() {
   // Vendeur : ni bénéfice, ni « Mes chiffres », ni santé de la boutique (prix d'achat cachés).
   const seesProfit = useCan("profit");
   const role = useRole();
+  // Employé : l'abonnement premium du patron est arrêté, ses ventes attendent sur le téléphone.
+  const suspended = useSyncState((s) => s.lastErrorCode === "premium_required") && role !== "owner";
   const hidden = useSettings((s) => s.hideAmounts);
   const money = (n: number) => (hidden ? "••••" : formatAmount(n));
   const profit = (
@@ -157,6 +160,14 @@ function HomeContent() {
 
   // Le module de la plus grande difficulté (question 12) passe en premier ; la marketplace à la fin.
   const sections: Record<string, ReactNode> = {
+    suspended: suspended ? (
+      <View testID="home-staff-suspended" style={[styles.row, { gap: 10, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.dangerSoft }]}>
+        <CircleAlert size={18} color={theme.colors.danger} />
+        <AppText variant="bodySm" color="danger" style={{ flex: 1 }}>
+          {t("staff.suspended")}
+        </AppText>
+      </View>
+    ) : null,
     profit,
     closing,
     health: seesProfit ? <HealthCard health={health} /> : null,
@@ -166,6 +177,7 @@ function HomeContent() {
     market,
   };
   const order = [
+    "suspended",
     ...(difficulty === "debts"
       ? ["debts", "profit", "closing", "health", "stock", "sales"]
       : difficulty === "stock"

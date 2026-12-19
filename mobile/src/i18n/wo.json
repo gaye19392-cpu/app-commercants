@@ -804,7 +804,8 @@
     "pay_year": "Fey 1 at · {{price}}",
     "pay_methods": "Wave, Orange Money, Free Money walla kart, ci xëtu fey bu aar.",
     "payment_checking": "Ñu ngi seet fey bi… Dellusil fii bu nga feyee.",
-    "payment_not_done": "Fey bi antuwul. Jëluñu benn xaalis."
+    "payment_not_done": "Fey bi antuwul. Jëluñu benn xaalis.",
+    "p_staff": "Liggéeykat : jaaykat ak jiite, ku nekk ak telefoonam"
   },
   "delete": {
     "title": "Far sama compte",
@@ -1514,6 +1515,13 @@
     "leave": "Génn ci bitik bii",
     "leave_title": "Génn ci {{shop}} ?",
     "leave_text": "Bitik bi dina far ci telefoon bii. Say jaay dañuy des ca patron ba. Dinga soxla beneen kood ngir dellusi.",
-    "stock_empty": "Patron bi yokkagul ay njaay."
+    "stock_empty": "Patron bi yokkagul ay njaay.",
+    "see_premium": "Woo liggéeykat · Premium",
+    "premium_title": "Benn ekip ? Ak Premium la",
+    "premium_text": "Wooteel say jaaykat ak sa jiite : ku nekk di jaay ak telefoonam te yaa gis lépp. Mën nga jéem ko ci dara.",
+    "premium_paused": "Sa abonnement Premium taxaw na : say liggéeykat mënuñu yónne seeni jaay. Ñu ngi des ci seeni telefoon te dinañu dem bu nga ko yeesalee.",
+    "error_premium_required": "Ekip bi mi ngi ci Premium. Ubbil « Sama abonnement ».",
+    "join_premium_required": "Abonnement Premium bu patron bii doxul. Laajal ko mu yeesal ko.",
+    "suspended": "Abonnement Premium bu patron bi taxaw na. Say jaay ñu ngi des ci telefoon bi te dinañu dem bu mu ko yeesalee."
   }
 }

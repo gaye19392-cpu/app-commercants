@@ -57,7 +57,7 @@ export async function syncNow(): Promise<void> {
     return;
   }
   running = (async () => {
-    state.set({ phase: "syncing", online: true, lastError: null });
+    state.set({ phase: "syncing", online: true, lastError: null, lastErrorCode: null });
     try {
       // Les autres boutiques du compte sont aussi tenues à jour (vue « Mes boutiques »).
       const otherShopIds = db.select({ id: shops.id }).from(shops).where(eq(shops.serverSynced, true)).all().map((r) => r.id);
@@ -68,7 +68,8 @@ export async function syncNow(): Promise<void> {
       const offline = e instanceof ApiError && e.status === 0;
       // Boutique introuvable pour ce compte : l'employé a été retiré de l'équipe.
       if (e instanceof ApiError && e.status === 404) checkShops(true);
-      state.set({ phase: offline ? "idle" : "error", online: !offline, lastError: String(e) });
+      const code = e instanceof ApiError ? e.code : null;
+      state.set({ phase: offline ? "idle" : "error", online: !offline, lastError: String(e), lastErrorCode: code });
     } finally {
       refreshPendingCount();
       running = null;

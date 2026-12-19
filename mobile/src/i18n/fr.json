@@ -804,7 +804,8 @@
     "pay_year": "Payer 1 an · {{price}}",
     "pay_methods": "Wave, Orange Money, Free Money ou carte, sur la page de paiement sécurisée.",
     "payment_checking": "Paiement en cours de vérification… Revenez ici après avoir payé.",
-    "payment_not_done": "Le paiement n'a pas abouti. Aucun montant n'a été prélevé."
+    "payment_not_done": "Le paiement n'a pas abouti. Aucun montant n'a été prélevé.",
+    "p_staff": "Employés : vendeurs et gérant, chacun sur son téléphone"
   },
   "delete": {
     "title": "Supprimer mon compte",
@@ -1514,6 +1515,13 @@
     "leave": "Quitter cette boutique",
     "leave_title": "Quitter {{shop}} ?",
     "leave_text": "La boutique disparaît de ce téléphone. Vos ventes restent chez le patron. Il faudra un nouveau code pour revenir.",
-    "stock_empty": "Le patron n'a pas encore ajouté de produits."
+    "stock_empty": "Le patron n'a pas encore ajouté de produits.",
+    "see_premium": "Inviter un employé · Premium",
+    "premium_title": "Une équipe ? C'est avec Premium",
+    "premium_text": "Invitez vos vendeurs et votre gérant : chacun vend avec son téléphone et vous voyez tout. Essai gratuit possible.",
+    "premium_paused": "Votre abonnement Premium est arrêté : vos employés ne peuvent plus envoyer leurs ventes. Elles attendent sur leurs téléphones et partiront dès que vous le renouvelez.",
+    "error_premium_required": "L'équipe fait partie de Premium. Ouvrez « Mon abonnement ».",
+    "join_premium_required": "L'abonnement Premium de ce patron n'est pas actif. Demandez-lui de le renouveler.",
+    "suspended": "L'abonnement Premium du patron est arrêté. Vos ventes sont gardées sur le téléphone et partiront dès qu'il le renouvelle."
   }
 }

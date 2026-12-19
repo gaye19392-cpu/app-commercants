@@ -55,6 +55,9 @@ describe("codes d'invitation", () => {
     expect(joinError(new Error("x"))).toBe("generic");
     expect(teamError({ code: "too_many_members", status: 409 })).toBe("too_many_members");
     expect(teamError({ status: 503, retryable: true })).toBe("need_internet");
+    // L'équipe fait partie de Premium (patron sans abonnement, ou abonnement arrêté).
+    expect(teamError({ code: "premium_required", status: 403 })).toBe("premium_required");
+    expect(joinError({ code: "premium_required", status: 403 })).toBe("premium_required");
   });
 });
 
