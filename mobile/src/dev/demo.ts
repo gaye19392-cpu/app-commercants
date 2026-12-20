@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { campaigns, contributions, priceChanges, productLots, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
+import { campaigns, contributions, priceChanges, productLots, customers, debts, expenses, reminders, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { monthKey } from "@/domain/monthly";
 import { promoUntilFor } from "@/domain/promo";
@@ -55,11 +55,13 @@ export function seedDemo(): void {
       .onConflictDoNothing()
       .run();
     // [id, nom, montant initial, déjà payé, statut, échéance, téléphone, SMS autorisé]
+    // Échéances proches d'aujourd'hui pour l'écran « Rappels de dettes ».
+    const due = (days: number) => addDays(todayIso(), days);
     const people = [
-      ["c1", "Awa Ndiaye", 25000, 10000, "late", "2026-06-10", "+221771234567", true],
-      ["c2", "Fatou Diop", 12000, 0, "late", "2026-06-11", "+221781234567", false],
-      ["c3", "Ibrahima Fall", 8000, 0, "late", "2026-06-12", null, false],
-      ["c4", "Moussa Diop", 30000, 10000, "partial", "2099-06-18", null, false],
+      ["c1", "Awa Ndiaye", 25000, 10000, "late", due(-12), "+221771234567", true],
+      ["c2", "Fatou Diop", 12000, 0, "late", due(-6), "+221781234567", false],
+      ["c3", "Ibrahima Fall", 8000, 0, "late", due(-3), null, false],
+      ["c4", "Moussa Diop", 30000, 10000, "partial", due(1), "+221701112233", false],
       ["c5", "Omar Sow", 10000, 0, "open", "2099-06-28", null, false],
     ] as const;
     for (const [id, name, initial, paid, status, due, phone, consent] of people) {
@@ -73,11 +75,20 @@ export function seedDemo(): void {
         .run();
       if (paid > 0) {
         tx.insert(payments)
-          .values({ ...base, id: `pay-${id}`, debtId: `d-${id}`, amount: paid, method: "wave", paidAt: "2026-06-08T10:00:00.000Z" })
+          .values({ ...base, id: `pay-${id}`, debtId: `d-${id}`, amount: paid, method: "wave", paidAt: today(11, 6) })
           .onConflictDoNothing()
           .run();
       }
     }
+    // Rappels WhatsApp : Awa relancée il y a 8 jours (elle a payé 10 000 F deux jours après),
+    // Fatou relancée hier (on attend avant de la relancer encore).
+    tx.insert(reminders)
+      .values([
+        { ...base, id: "r-c1", debtId: "d-c1", channel: "whatsapp", status: "sent", sentAt: today(9, 8) },
+        { ...base, id: "r-c2", debtId: "d-c2", channel: "whatsapp", status: "sent", sentAt: today(9, 1) },
+      ])
+      .onConflictDoNothing()
+      .run();
     // Carte de fidélité (10 achats de 1 000 F ou plus = 1 000 F offerts) :
     // Aïda Sarr a rempli sa carte, Awa Ndiaye en est à 6 achats sur 10.
     tx.insert(customers)

@@ -111,6 +111,7 @@ function Navigator() {
           <Stack.Screen name="expiry" />
           <Stack.Screen name="goal" />
           <Stack.Screen name="prices" />
+          <Stack.Screen name="reminders" />
           <Stack.Screen name="orders/index" />
           <Stack.Screen name="orders/[id]" />
           <Stack.Screen name="trainings/index" />

@@ -1,10 +1,11 @@
 import { router, useFocusEffect } from "expo-router";
-import { ChevronRight, CircleCheckBig, Plus, Truck, Users } from "lucide-react-native";
+import { BellRing, ChevronRight, CircleCheckBig, Plus, Truck, Users } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { View } from "react-native";
 
 import { AppText, Button, Card, DebtRow, EmptyState, FilterPills, Screen, SearchBar, Tap, useCountUp } from "@/components";
 import { refreshLateLocal } from "@/data/debts";
+import { useDebtReminders } from "@/data/debtReminders";
 import { useDebtBook } from "@/data/debtsQueries";
 import { useSupplierBook } from "@/data/suppliers";
 import type { DebtStatus } from "@/domain/debts";
@@ -22,6 +23,9 @@ export default function DebtsScreen() {
   const { t } = useTranslation();
   const shopId = useSession((s) => s.shop!.id);
   const { customers, totals } = useDebtBook(shopId);
+  // Rappels du jour : clients en retard pas relancés depuis 3 jours, ou bientôt à payer.
+  const reminders = useDebtReminders(shopId);
+  const toRemind = reminders.toRemind.length + reminders.soon.length;
   const shownTotal = useCountUp(totals.total);
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -99,6 +103,23 @@ export default function DebtsScreen() {
           {bucket(totals.later, t("debts.later"))}
         </View>
       </Card>
+      {toRemind > 0 ? (
+        <Tap
+          testID="debts-reminders"
+          accessibilityRole="button"
+          onPress={() => router.push("/reminders")}
+          style={({ pressed }) => [
+            { flexDirection: "row", alignItems: "center", gap: 12, padding: 14, borderRadius: theme.radius.lg, backgroundColor: theme.colors.dangerSoft, opacity: pressed ? 0.85 : 1 },
+          ]}
+        >
+          <BellRing size={20} color={theme.colors.danger} />
+          <View style={{ flex: 1 }}>
+            <AppText variant="bodyMd" color="danger" style={{ fontFamily: "Inter_700Bold" }}>{t("reminders.debts_banner", { count: toRemind })}</AppText>
+            <AppText variant="caption" color="danger">{t("reminders.debts_banner_hint")}</AppText>
+          </View>
+          <ChevronRight size={18} color={theme.colors.danger} />
+        </Tap>
+      ) : null}
       <SearchBar testID="debts-search" value={search} onChange={setSearch} placeholder={t("debts.search")} />
       <FilterPills<Filter>
         value={filter}

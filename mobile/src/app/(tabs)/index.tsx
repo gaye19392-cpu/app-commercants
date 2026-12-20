@@ -30,6 +30,7 @@ import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useExpiryAlerts } from "@/data/expiry";
 import { useMarginAlerts } from "@/data/priceChanges";
+import { useDebtReminders } from "@/data/debtReminders";
 import { useSalesGoal } from "@/data/salesGoal";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
@@ -43,6 +44,7 @@ import { monthKey, monthLabel } from "@/domain/monthly";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { refreshDebtReminder } from "@/lib/debtReminder";
 import { refreshExpiryReminder } from "@/lib/expiryReminder";
 import { refreshMonthlyReminder } from "@/lib/monthlyReminder";
 import { refreshRestockReminder } from "@/lib/restockReminder";
@@ -98,6 +100,8 @@ function HomeContent() {
   const expiring = useExpiryAlerts(shop.id).length;
   // Patron et gérant : produits dont la marge a baissé (prix d'achat monté, prix de vente inchangé).
   const marginDrops = useMarginAlerts(shop.id).alerts.length;
+  // Clients en retard à relancer aujourd'hui (pas relancés depuis 3 jours).
+  const toRemind = useDebtReminders(shop.id).toRemind.length;
   // Patron et gérant : objectif de ventes du mois (fêté par BadgeWatcher quand il est atteint).
   const salesGoal = useSalesGoal(shop.id);
   useFocusEffect(
@@ -105,6 +109,7 @@ function HomeContent() {
       if (takesOrders) void useShopOrders.getState().refresh();
       if (canRestock) void refreshRestockReminder();
       if (canRestock) void refreshExpiryReminder();
+      void refreshDebtReminder();
       if (seesReports) void refreshMonthlyReminder();
     }, [takesOrders, canRestock, seesReports]),
   );
@@ -169,7 +174,7 @@ function HomeContent() {
     ) : null,
     profit,
     goal: seesReports ? <GoalHomeCard pace={salesGoal.pace} money={money} /> : null,
-    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} margins={canRestock ? marginDrops : 0} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={toRemind} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} margins={canRestock ? marginDrops : 0} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -462,7 +467,7 @@ function TodoCard({
   if (closingDue)
     items.push({ key: "closing", icon: Vault, tone: "primary", soft: "primarySoft", title: t("closing.home_reminder"), hint: t("closing.home_reminder_hint"), href: "/cash-closing" });
   if (late > 0)
-    items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/debts" });
+    items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/reminders" });
   if (expiring > 0)
     items.push({ key: "expiry", icon: CalendarClock, tone: "danger", soft: "dangerSoft", title: t("expiry.home_todo", { count: expiring }), hint: t("expiry.home_todo_hint"), href: "/expiry" });
   if (margins > 0)

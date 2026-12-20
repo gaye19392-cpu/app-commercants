@@ -46,6 +46,12 @@ type SettingsState = {
   goalCelebrated: string | null;
   /** Hausses de prix d'achat écartées (« Garder mon prix ») : identifiants des changements. */
   priceDismissed: string[];
+  /** Rappels de dettes : notification du matin, ton et langue du message, numéro de paiement. */
+  debtReminder: boolean;
+  debtTone: "gentle" | "firm";
+  debtLang: "fr" | "wo";
+  /** Numéro Wave / Orange Money ajouté au message (null : pas de numéro). */
+  debtPayNumber: string | null;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -63,6 +69,8 @@ type SettingsState = {
   setMonthlySeen: (month: string) => void;
   setGoalCelebrated: (month: string) => void;
   dismissPrice: (changeId: string) => void;
+  setDebtReminder: (value: boolean) => void;
+  setDebtMessage: (patch: Partial<{ debtTone: "gentle" | "firm"; debtLang: "fr" | "wo"; debtPayNumber: string | null }>) => void;
   reset: () => void;
 };
 
@@ -84,6 +92,10 @@ const initial = {
   monthlySeen: null as string | null,
   goalCelebrated: null as string | null,
   priceDismissed: [] as string[],
+  debtReminder: true,
+  debtTone: "gentle" as "gentle" | "firm",
+  debtLang: "fr" as "fr" | "wo",
+  debtPayNumber: null as string | null,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -106,6 +118,8 @@ export const useSettings = create<SettingsState>()(
       setExpiryReminder: (expiryReminder) => set({ expiryReminder }),
       setMonthlySeen: (monthlySeen) => set({ monthlySeen }),
       setGoalCelebrated: (goalCelebrated) => set({ goalCelebrated }),
+      setDebtReminder: (debtReminder) => set({ debtReminder }),
+      setDebtMessage: (patch) => set(patch),
       dismissPrice: (id) => set((s) => ({ priceDismissed: [...s.priceDismissed.filter((x) => x !== id), id].slice(-200) })),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
@@ -132,6 +146,10 @@ export const useSettings = create<SettingsState>()(
         monthlySeen: s.monthlySeen,
         goalCelebrated: s.goalCelebrated,
         priceDismissed: s.priceDismissed,
+        debtReminder: s.debtReminder,
+        debtTone: s.debtTone,
+        debtLang: s.debtLang,
+        debtPayNumber: s.debtPayNumber,
       }),
     },
   ),
