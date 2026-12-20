@@ -76,7 +76,7 @@ Pas de vidéo pour l'instant (champ facultatif). Les captures pour tablette sont
 | Tags | Comptabilité, Petites entreprises, Point de vente |
 | Adresse e-mail | `moncommerce.support@gmail.com` (la même que `SUPPORT_EMAIL` dans Render) |
 | Téléphone | facultatif : `+221751068842` (WhatsApp de support, déjà public sur la page de confidentialité) |
-| Site web | facultatif |
+| Site web | `https://moncommerce.sn` (une fois le domaine relié, voir [docs/site.md](../../docs/site.md)) |
 
 ## 3. Contenu de l'application (Règles › Contenu de l'application)
 

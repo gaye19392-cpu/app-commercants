@@ -43,7 +43,7 @@ Dans Render, cliquez sur **Verify** à côté de chaque domaine. Le changement d
 
 ## Après le domaine
 
-Dans `site/index.html`, remplacez `img/og.jpg` dans la balise `og:image` par l'adresse complète, par exemple `https://moncommerce.sn/img/og.jpg`. Ainsi, l'image apparaît quand le lien est partagé sur WhatsApp.
+Le site annonce déjà `https://moncommerce.sn` (image de partage WhatsApp, adresse officielle pour Google). Si vous prenez un autre nom, changez `og:image`, `og:url` et `canonical` en haut de `site/index.html`.
 
 Mettez aussi l'adresse du site :
 
