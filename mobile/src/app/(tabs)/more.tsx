@@ -26,6 +26,7 @@ import {
   Vault,
   CalendarCheck,
   CalendarClock,
+  Target,
 } from "lucide-react-native";
 import { Alert, Image, View } from "react-native";
 
@@ -146,6 +147,7 @@ export default function MoreScreen() {
           { key: "reports", icon: FileText, label: t("more.tile_reports"), tone: "blue", onPress: go("/reports"), hidden: !seesReports },
           { key: "closing", icon: Vault, label: t("more.tile_closing"), tone: "green", onPress: go("/cash-closing") },
           { key: "monthly", icon: CalendarCheck, label: t("more.tile_monthly"), tone: "orange", onPress: go("/monthly"), hidden: !seesReports },
+          { key: "goal", icon: Target, label: t("more.tile_goal"), tone: "green", onPress: go("/goal"), hidden: !seesReports },
           { key: "health", icon: HeartPulse, label: t("more.tile_health"), tone: "red", onPress: go("/health"), hidden: !seesReports },
           { key: "invoices", icon: ReceiptText, label: t("more.tile_invoices"), tone: "green", onPress: go("/invoices"), hidden: !seesReports },
           { key: "expiry", icon: CalendarClock, label: t("more.tile_expiry"), tone: "red", onPress: go("/expiry"), hidden: !seesReports, badge: expiring > 0 ? String(expiring) : undefined },

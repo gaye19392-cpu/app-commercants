@@ -76,7 +76,7 @@ export function BadgeTile({ badge }: { badge: BadgeState }) {
 const PIECES = 28;
 
 /** Confettis qui tombent une fois (désactivés si « réduire les animations » est activé). */
-function Confetti() {
+export function Confetti() {
   const theme = useTheme();
   const { width, height } = useWindowDimensions();
   const [fall] = useState(() => new Animated.Value(0));

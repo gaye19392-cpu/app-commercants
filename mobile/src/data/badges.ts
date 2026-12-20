@@ -7,7 +7,9 @@ import { db } from "@/db/client";
 import { deleteLocal, saveLocal } from "@/db/local";
 import { expenses, goals, payments, products, sales, tontines } from "@/db/schema";
 import { GOAL_PERIOD, type BadgeStats, type GoalType } from "@/domain/badges";
+import { monthKey } from "@/domain/monthly";
 import { periodRange } from "@/domain/periods";
+import { withHistory } from "@/domain/salesGoal";
 import { LESSONS, completedCount } from "@/domain/trainings";
 import { newId } from "@/lib/ids";
 import { useLearning } from "@/store/learning";
@@ -77,10 +79,14 @@ export function useGoals(shopId: string) {
 export function setGoal(shopId: string, type: GoalType, target: number): void {
   if (!Number.isInteger(target) || target < 1) throw new Error("target_required");
   const existing = goalsQuery(shopId).all().find((g) => g.type === type);
+  // Ventes du mois : on garde la cible de chaque mois (bilans des mois passés).
+  const month = monthKey();
   if (existing) {
-    saveLocal("goals", { ...existing, target }, { changedFields: ["target"], baseVersion: existing.version });
+    const note = type === "sales_amount" ? withHistory(existing.note, month, target) : existing.note;
+    saveLocal("goals", { ...existing, target, note }, { changedFields: ["target", "note"], baseVersion: existing.version });
   } else {
-    saveLocal("goals", { id: newId(), shopId, type, target, period: GOAL_PERIOD[type], progress: 0, deviceId: deviceId() });
+    const note = type === "sales_amount" ? withHistory(null, month, target) : null;
+    saveLocal("goals", { id: newId(), shopId, type, target, period: GOAL_PERIOD[type], progress: 0, note, deviceId: deviceId() });
   }
 }
 

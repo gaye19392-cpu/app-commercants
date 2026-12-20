@@ -25,10 +25,11 @@ import { useCallback, type ReactNode } from "react";
 import { Image, ScrollView, StyleSheet, View } from "react-native";
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 
-import { AppText, HEALTH_ACTION, HEALTH_ICON, healthMessage, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
+import { AppText, GoalHomeCard, HEALTH_ACTION, HEALTH_ICON, healthMessage, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
 import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useExpiryAlerts } from "@/data/expiry";
+import { useSalesGoal } from "@/data/salesGoal";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
 import { useRestock } from "@/data/restock";
@@ -94,6 +95,8 @@ function HomeContent() {
   const monthlyDue = seesReports && new Date().getUTCDate() <= 7 && monthlySeen !== lastMonth ? lastMonth : null;
   const restockCount = useRestock(shop.id).lines.length;
   const expiring = useExpiryAlerts(shop.id).length;
+  // Patron et gérant : objectif de ventes du mois (fêté par BadgeWatcher quand il est atteint).
+  const salesGoal = useSalesGoal(shop.id);
   useFocusEffect(
     useCallback(() => {
       if (takesOrders) void useShopOrders.getState().refresh();
@@ -162,6 +165,7 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
+    goal: seesReports ? <GoalHomeCard pace={salesGoal.pace} money={money} /> : null,
     todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
@@ -170,10 +174,10 @@ function HomeContent() {
   const order = [
     "suspended",
     ...(difficulty === "debts"
-      ? ["debts", "profit", "todo", "sales"]
+      ? ["debts", "profit", "goal", "todo", "sales"]
       : difficulty === "stock"
-        ? ["todo", "profit", "debts", "sales"]
-        : ["profit", "todo", "debts", "sales"]),
+        ? ["todo", "profit", "goal", "debts", "sales"]
+        : ["profit", "goal", "todo", "debts", "sales"]),
     "market",
   ];
 

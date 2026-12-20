@@ -116,11 +116,17 @@ export function monthLabel(month: string, t: T): string {
   return t("monthly.month_label", { month: t(`monthly.m${m}`), year: y });
 }
 
+export type MonthGoal = { target: number; percent: number; done: boolean };
+
+export function monthGoal(target: number, revenue: number): MonthGoal {
+  return { target, percent: Math.round((revenue / target) * 100), done: revenue >= target };
+}
+
 /**
  * Message WhatsApp du bilan. `withProfit` : bénéfice et marge (cachés si on partage avec
  * quelqu'un qui ne doit pas les voir).
  */
-export function recapText(r: MonthRecap, o: { shop: string; amount: (n: number) => string; day: (iso: string) => string; withProfit: boolean }, t: T): string {
+export function recapText(r: MonthRecap, o: { shop: string; amount: (n: number) => string; day: (iso: string) => string; withProfit: boolean; goal?: MonthGoal | null }, t: T): string {
   const pct = (c: Change) => (c ? ` (${c.up ? "+" : "−"}${c.percent} %)` : "");
   const lines = [
     `📊 *${t("monthly.text_title", { shop: o.shop, month: monthLabel(r.month, t) })}*`,
@@ -128,6 +134,9 @@ export function recapText(r: MonthRecap, o: { shop: string; amount: (n: number) 
     `💰 ${t("monthly.text_sales", { amount: o.amount(r.revenue) })}${pct(r.revenueChange)}`,
     `🧾 ${t("monthly.text_count", { count: r.salesCount, basket: o.amount(r.avgBasket) })}`,
   ];
+  if (o.goal) {
+    lines.push(`🎯 ${t(o.goal.done ? "monthly.text_goal_done" : "monthly.text_goal", { target: o.amount(o.goal.target), percent: o.goal.percent })}`);
+  }
   if (o.withProfit) {
     lines.push(`📈 ${t("monthly.text_profit", { amount: o.amount(r.profit) })}${pct(r.profitChange)}`);
     lines.push(`💸 ${t("monthly.text_expenses", { amount: o.amount(r.expenses) })}`);

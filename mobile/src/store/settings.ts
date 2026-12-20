@@ -42,6 +42,8 @@ type SettingsState = {
   expiryReminder: boolean;
   /** Dernier bilan ouvert (« AAAA-MM ») : l'accueil n'en parle plus ensuite. */
   monthlySeen: string | null;
+  /** Dernier mois (« AAAA-MM ») où l'objectif atteint a été fêté : une seule fois par mois. */
+  goalCelebrated: string | null;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -57,6 +59,7 @@ type SettingsState = {
   setMonthlyReminder: (value: boolean) => void;
   setExpiryReminder: (value: boolean) => void;
   setMonthlySeen: (month: string) => void;
+  setGoalCelebrated: (month: string) => void;
   reset: () => void;
 };
 
@@ -76,6 +79,7 @@ const initial = {
   monthlyReminder: true,
   expiryReminder: true,
   monthlySeen: null as string | null,
+  goalCelebrated: null as string | null,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -97,6 +101,7 @@ export const useSettings = create<SettingsState>()(
       setMonthlyReminder: (monthlyReminder) => set({ monthlyReminder }),
       setExpiryReminder: (expiryReminder) => set({ expiryReminder }),
       setMonthlySeen: (monthlySeen) => set({ monthlySeen }),
+      setGoalCelebrated: (goalCelebrated) => set({ goalCelebrated }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
     }),
@@ -120,6 +125,7 @@ export const useSettings = create<SettingsState>()(
         monthlyReminder: s.monthlyReminder,
         expiryReminder: s.expiryReminder,
         monthlySeen: s.monthlySeen,
+        goalCelebrated: s.goalCelebrated,
       }),
     },
   ),

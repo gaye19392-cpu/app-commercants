@@ -276,7 +276,8 @@
     "tile_invoices": "Devis ak facture",
     "tile_broadcast": "Bataaxal kiliyaan",
     "tile_monthly": "Mbindu weer",
-    "tile_expiry": "Bésu yàqu"
+    "tile_expiry": "Bésu yàqu",
+    "tile_goal": "Jubluwaay weer wi"
   },
   "privacy": {
     "title": "Sutura",
@@ -2016,7 +2017,12 @@
     "text_debts": "Bor yu war a dugg : {{amount}}",
     "text_debts_late": "Bor yu war a dugg : {{amount}} ({{late}} ci lu yéex)",
     "text_collected": "Fey yu dugg : {{amount}}",
-    "text_signature": "Yónnee ak Mon Commerce"
+    "text_signature": "Yónnee ak Mon Commerce",
+    "goal_done": "Jubluwaay {{target}} jot na ({{percent}} %)",
+    "goal_progress": "Jubluwaay {{target}} : {{percent}} % ba leegi",
+    "goal_missed": "Jubluwaay {{target}} : {{percent}} %, jotul",
+    "text_goal": "Jubluwaay {{target}} : {{percent}} %",
+    "text_goal_done": "Jubluwaay {{target}} jot na ({{percent}} %) !"
   },
   "expiry": {
     "title": "Li war a jaay gaaw",
@@ -2058,5 +2064,44 @@
     "home_todo_hint": "Def leen promo laata bés bi, walla bind leen ni lu réer",
     "loss_short": "Réer",
     "expired_hint": "Yàqu na : bul ko jaay. Bindal ko ni lu réer ngir sa stock jub."
+  },
+  "goal": {
+    "title": "Jubluwaay weer wi",
+    "speech": "Tannal ñaata nga bëgg a jaay ci weer wi. Appli bi dina la wax bés bu nekk lu des ngir nga ko jot.",
+    "home_title": "Jubluwaay weer wi",
+    "hero_title": "Jubluwaay {{month}}",
+    "of": "{{sold}} ci {{target}}",
+    "of_target": "jaay nga ko ci jubluwaay bu {{target}}",
+    "left_line_one": "Des na {{left}} : {{perDay}} nga war a jaay tey, bés bu mujj",
+    "left_line_other": "Des na {{left}} : {{perDay}} bés bu nekk ci {{count}} bés",
+    "last_day": "Bés bu mujj : des na {{left}} nga war a jaay tey",
+    "missed_line": "Weer wi jeex na : {{left}} moo desoon",
+    "done_line": "Jot nga sa jubluwaay, baraka ! {{extra}} ci kaw",
+    "done_exact": "Jot nga sa jubluwaay, baraka !",
+    "ahead": "Jiitu nga {{amount}}",
+    "behind": "Des nga {{amount}} ginaaw",
+    "on_track": "Yaa ngi ci yoon wi",
+    "prompt_title": "Tann sama jubluwaay weer wi",
+    "prompt_hint": "Xaalis bu nga bëgg a jaay, ak lu nga war a jaay bés bu nekk",
+    "why": "Tannal ñaata nga bëgg a jaay ci weer wii.",
+    "amount_label": "Lu ma bëgg a jaay ci weer wi (F)",
+    "suggest_hint": "Weer wi weesu, jaay nga {{amount}}. Ay xalaat :",
+    "suggest_hint_pace": "Ci sa jaay yu weer wii, ay xalaat :",
+    "save": "Denc jubluwaay bi",
+    "change": "Soppi jubluwaay bi",
+    "remove": "Far jubluwaay bi",
+    "remove_confirm": "Kër gi du wone barre bi ba noppi.",
+    "invalid": "Bindal xaalis bu tollu ci 1 000 F walla lu ko ëpp.",
+    "plan_title": "Ngir nga ko jot",
+    "per_day": "Lu war a jaay bés bu nekk",
+    "days_left": "Bés yi des",
+    "expected": "Su ngay dox ni mu ware, war nga tollu ci {{amount}} tey ci ngoon. Rëdd bu ñuul bi ci barre bi moo ko wone.",
+    "history_title": "Sama weer yi weesu",
+    "history_of": "{{sold}} ci {{target}}",
+    "history_reached": "Jot na",
+    "history_none": "Amul jubluwaay",
+    "celebrate_title": "Jot nga sa jubluwaay !",
+    "celebrate_text": "Jaay nga lu ëpp {{target}} ci weer wii. Baraka, kontine nii !",
+    "celebrate_ok": "Jërëjëf !"
   }
 }

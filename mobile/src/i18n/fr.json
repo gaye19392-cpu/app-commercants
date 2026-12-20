@@ -276,7 +276,8 @@
     "tile_invoices": "Devis et factures",
     "tile_broadcast": "Messages clients",
     "tile_monthly": "Bilan du mois",
-    "tile_expiry": "Péremption"
+    "tile_expiry": "Péremption",
+    "tile_goal": "Objectif du mois"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -2016,7 +2017,12 @@
     "text_debts": "Dettes à encaisser : {{amount}}",
     "text_debts_late": "Dettes à encaisser : {{amount}} (dont {{late}} en retard)",
     "text_collected": "Remboursements reçus : {{amount}}",
-    "text_signature": "Envoyé avec Mon Commerce"
+    "text_signature": "Envoyé avec Mon Commerce",
+    "goal_done": "Objectif de {{target}} atteint ({{percent}} %)",
+    "goal_progress": "Objectif de {{target}} : {{percent}} % pour l'instant",
+    "goal_missed": "Objectif de {{target}} : {{percent}} %, pas atteint",
+    "text_goal": "Objectif {{target}} : {{percent}} %",
+    "text_goal_done": "Objectif {{target}} atteint ({{percent}} %) !"
   },
   "expiry": {
     "title": "À écouler vite",
@@ -2058,5 +2064,44 @@
     "home_todo_hint": "À mettre en promo avant la date, ou en perte",
     "loss_short": "Perte",
     "expired_hint": "Déjà périmé : ne le vendez plus. Déclarez-le en perte pour garder un stock juste."
+  },
+  "goal": {
+    "title": "Objectif du mois",
+    "speech": "Fixez un montant de ventes pour le mois. L'application vous dit chaque jour combien il reste à vendre pour y arriver.",
+    "home_title": "Objectif du mois",
+    "hero_title": "Objectif de {{month}}",
+    "of": "{{sold}} sur {{target}}",
+    "of_target": "vendus sur un objectif de {{target}}",
+    "left_line_one": "Encore {{left}} : {{perDay}} à vendre aujourd'hui, dernier jour",
+    "left_line_other": "Encore {{left}} : {{perDay}} par jour pendant {{count}} jours",
+    "last_day": "Dernier jour : encore {{left}} à vendre aujourd'hui",
+    "missed_line": "Mois terminé : il manquait {{left}}",
+    "done_line": "Objectif atteint, bravo ! {{extra}} de plus que prévu",
+    "done_exact": "Objectif atteint, bravo !",
+    "ahead": "En avance de {{amount}}",
+    "behind": "En retard de {{amount}}",
+    "on_track": "Dans les temps",
+    "prompt_title": "Fixer mon objectif du mois",
+    "prompt_hint": "Un montant de ventes à atteindre, et ce qu'il faut vendre chaque jour",
+    "why": "Choisissez le montant de ventes à atteindre ce mois-ci.",
+    "amount_label": "Ventes à atteindre ce mois (F)",
+    "suggest_hint": "Le mois dernier, vous avez vendu {{amount}}. Quelques idées :",
+    "suggest_hint_pace": "D'après vos ventes de ce mois, quelques idées :",
+    "save": "Enregistrer l'objectif",
+    "change": "Changer l'objectif",
+    "remove": "Retirer l'objectif",
+    "remove_confirm": "L'accueil n'affichera plus la barre de progression.",
+    "invalid": "Indiquez un montant d'au moins 1 000 F.",
+    "plan_title": "Pour y arriver",
+    "per_day": "À vendre par jour",
+    "days_left": "Jours restants",
+    "expected": "À rythme régulier, vous devriez être à {{amount}} ce soir. Le trait noir sur la barre montre ce point.",
+    "history_title": "Mes derniers mois",
+    "history_of": "{{sold}} sur {{target}}",
+    "history_reached": "Atteint",
+    "history_none": "Sans objectif",
+    "celebrate_title": "Objectif atteint !",
+    "celebrate_text": "Vous avez vendu plus de {{target}} ce mois-ci. Bravo, continuez comme ça !",
+    "celebrate_ok": "Merci !"
   }
 }

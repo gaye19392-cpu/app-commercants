@@ -1,5 +1,5 @@
 import { useLocalSearchParams } from "expo-router";
-import { CalendarDays, ChevronLeft, ChevronRight, FileDown, TrendingDown, TrendingUp, Trophy } from "lucide-react-native";
+import { CalendarDays, ChevronLeft, ChevronRight, FileDown, Target, TrendingDown, TrendingUp, Trophy } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Alert, Linking, Share, StyleSheet, View } from "react-native";
 
@@ -28,7 +28,7 @@ export default function MonthlyScreen() {
   const [month, setMonth] = useState(() => (params.month && /^\d{4}-\d{2}$/.test(params.month) && params.month <= current ? params.month : defaultMonth()));
   const [withProfit, setWithProfit] = useState(true);
   const reminder = useSettings((s) => s.monthlyReminder);
-  const { recap, report } = useMemo(() => loadMonthly(shop.id, month), [shop.id, month]);
+  const { recap, report, goal } = useMemo(() => loadMonthly(shop.id, month), [shop.id, month]);
   const label = monthLabel(month, tt);
   const prevLabel = monthLabel(shiftMonth(month, -1), tt);
 
@@ -42,7 +42,7 @@ export default function MonthlyScreen() {
 
   const whatsapp = async () => {
     haptic.tap();
-    const text = recapText(recap, { shop: shop.name, amount: formatAmount, day: dayLabel, withProfit }, tt);
+    const text = recapText(recap, { shop: shop.name, amount: formatAmount, day: dayLabel, withProfit, goal }, tt);
     try {
       await Linking.openURL(`whatsapp://send?text=${encodeURIComponent(text)}`);
     } catch {
@@ -106,6 +106,14 @@ export default function MonthlyScreen() {
             <AppText variant="bodySm" color="onPrimary" style={{ opacity: 0.9 }}>
               {t("monthly.count", { count: recap.salesCount, basket: formatAmount(recap.avgBasket) })}
             </AppText>
+            {goal ? (
+              <View testID="monthly-goal" style={[styles.goal, { backgroundColor: "rgba(255,255,255,0.16)" }]}>
+                <Target size={16} color={theme.colors.onPrimary} />
+                <AppText variant="bodySm" color="onPrimary" style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
+                  {t(goal.done ? "monthly.goal_done" : month === current ? "monthly.goal_progress" : "monthly.goal_missed", { target: formatAmount(goal.target), percent: goal.percent })}
+                </AppText>
+              </View>
+            ) : null}
           </Card>
 
           <View style={styles.grid}>
@@ -215,6 +223,7 @@ function Stat({ label, value, tone, children, testID }: { label: string; value: 
 }
 
 const styles = StyleSheet.create({
+  goal: { flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 10, paddingVertical: 8, borderRadius: 12, marginTop: 4 },
   switcher: { flexDirection: "row", alignItems: "center", gap: 12 },
   round: { width: 40, height: 40, borderRadius: 20, alignItems: "center", justifyContent: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },

@@ -6,6 +6,7 @@
 import { db } from "@/db/client";
 import { campaigns, contributions, productLots, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
+import { monthKey } from "@/domain/monthly";
 import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
 import { useSession } from "@/store/session";
@@ -213,10 +214,19 @@ export function seedDemo(): void {
           .run();
       }
     }
-    // Objectifs du mois et de la semaine.
+    // Objectif du mois : ventes des mois passés (un total par mois) et du début de ce mois,
+    // et l'objectif fixé il y a trois mois (400 000 F), relevé à 500 000 F le mois dernier.
+    const month = (offset: number) => monthKey(new Date(), offset);
+    tx.insert(sales)
+      .values([
+        ...[[-3, 360000], [-2, 415000], [-1, 470000]].map(([offset, total]) => ({ ...base, id: `sm${-offset!}`, total: total!, paymentMethod: "cash" as const, soldAt: `${month(offset!)}-15T10:00:00.000Z` })),
+        { ...base, id: "sm0", total: 80000, paymentMethod: "cash" as const, soldAt: today(10, Math.max(0, new Date().getUTCDate() - 2)) },
+      ])
+      .onConflictDoNothing()
+      .run();
     tx.insert(goals)
       .values([
-        { ...base, id: "goal1", type: "sales_amount", target: 600000, period: "month" },
+        { ...base, id: "goal1", type: "sales_amount", target: 500000, period: "month", note: JSON.stringify({ [month(-3)]: 400000, [month(-1)]: 500000 }) },
         { ...base, id: "goal2", type: "record_days", target: 5, period: "week" },
       ])
       .onConflictDoNothing()

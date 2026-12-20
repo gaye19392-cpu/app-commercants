@@ -65,6 +65,7 @@ const ROUTE_ACTIONS: [prefix: string, action: Action][] = [
   ["/invoices", "reports"],
   ["/broadcast", "reports"],
   ["/monthly", "reports"],
+  ["/goal", "reports"],
   // Le vendeur voit la liste du stock, pas les fiches (prix d'achat, réassort, modification).
   ["/product", "products"],
 ];

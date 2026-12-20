@@ -89,7 +89,7 @@ describe("chiffres SQLite", () => {
     const rows = db.select().from(goals).all();
     expect(rows).toHaveLength(1);
     expect(rows[0]).toMatchObject({ type: "sales_amount", target: 650000, period: "month" });
-    expect(db.select().from(outbox).all().at(-1)!.fields).toEqual(["target"]);
+    expect(db.select().from(outbox).all().at(-1)!.fields).toEqual(["target", "note"]);
     expect(() => setGoal("s1", "record_days", 0)).toThrow("target_required");
     removeGoal(rows[0]!.id);
     expect(db.select().from(goals).get()!.deletedAt).not.toBeNull();
