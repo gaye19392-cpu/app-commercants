@@ -3,7 +3,7 @@ import { Clock, Megaphone, Plus, UserCheck } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import { AppText, Button, CampaignCard, Card, EmptyState, Notice, Screen } from "@/components";
-import { useBroadcastCustomers, useCampaigns } from "@/data/broadcast";
+import { useBroadcastCustomers, useCampaignEffects, useCampaigns } from "@/data/broadcast";
 import { audienceOf, daysSinceLast, MIN_DAYS_BETWEEN, withoutConsent } from "@/domain/broadcast";
 import { todayIso } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
@@ -17,6 +17,7 @@ export default function BroadcastScreen() {
   const shop = useSession((s) => s.shop!);
   const people = useBroadcastCustomers(shop.id);
   const list = useCampaigns(shop.id);
+  const effects = useCampaignEffects(shop.id, list);
   const today = todayIso();
   const consenting = audienceOf(people, "all", today).length;
   const missing = withoutConsent(people);
@@ -52,7 +53,7 @@ export default function BroadcastScreen() {
         <>
           <AppText variant="h2">{t("broadcast.history")}</AppText>
           {list.map((c) => (
-            <CampaignCard key={c.id} campaign={c} onPress={() => router.push({ pathname: "/broadcast/[id]", params: { id: c.id } })} />
+            <CampaignCard key={c.id} campaign={c} effect={effects.get(c.id)} onPress={() => router.push({ pathname: "/broadcast/[id]", params: { id: c.id } })} />
           ))}
         </>
       )}

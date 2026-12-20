@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { Check, Megaphone, Share2, Trash2 } from "lucide-react-native";
+import { Check, Megaphone, Share2, Trash2, TrendingUp } from "lucide-react-native";
 import { useState } from "react";
 import { Linking, Platform, Share, StyleSheet, View } from "react-native";
 
 import { AppText, Avatar, BrandIcon, Button, Card, EmptyState, MessageBubble, Notice, ProgressBar, Screen, Tap, TEMPLATE_ICONS } from "@/components";
-import { deleteCampaign, markSent, useCampaign } from "@/data/broadcast";
+import { deleteCampaign, markSent, useCampaign, useCampaignEffects } from "@/data/broadcast";
 import { greetingName, nextRecipient, parseRecipients, parseSent, personalMessage, smsText, smsUrl, whatsappUrl, type Recipient } from "@/domain/broadcast";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
-import { formatDay, formatPhone } from "@/lib/format";
+import { formatAmount, formatDay, formatPhone } from "@/lib/format";
+import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
 /** Envoi d'un message groupé : WhatsApp ou SMS ouvert pour chaque client, l'un après l'autre. */
@@ -17,6 +18,8 @@ export default function BroadcastSendScreen() {
   const { t } = useTranslation();
   const { id } = useLocalSearchParams<{ id: string }>();
   const campaign = useCampaign(id);
+  const shopId = useSession((s) => s.shop!.id);
+  const effect = useCampaignEffects(shopId, campaign ? [campaign] : []).get(id) ?? null;
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   if (!campaign) {
@@ -89,6 +92,33 @@ export default function BroadcastSendScreen() {
           {done ? t("broadcast.send_all_done") : t("broadcast.progress", { sent: String(sent.length), total: String(recipients.length) })}
         </AppText>
       </Card>
+
+      {effect && effect.reached > 0 ? (
+        <Card testID="broadcast-effect" style={{ gap: 10 }}>
+          <View style={styles.row}>
+            <View style={[styles.icon, { backgroundColor: theme.colors.primarySoft }]}>
+              <TrendingUp size={20} color={theme.colors.primary} />
+            </View>
+            <AppText variant="bodyLg" style={{ flex: 1, fontFamily: "Inter_700Bold" }}>{t("broadcast.effect_title")}</AppText>
+            <View style={[styles.pill, { backgroundColor: effect.came > 0 ? theme.colors.primarySoft : theme.colors.surfaceMuted }]}>
+              <AppText variant="caption" color={effect.came > 0 ? "primary" : "textSecondary"} style={{ fontFamily: "Inter_700Bold" }}>{`${effect.rate} %`}</AppText>
+            </View>
+          </View>
+          <View style={{ gap: 2 }}>
+            <AppText variant="caption" color="textSecondary">{t("broadcast.effect_amount")}</AppText>
+            <AppText testID="broadcast-effect-total" variant="amountLg" color={effect.total > 0 ? "primary" : "text"}>{formatAmount(effect.total)}</AppText>
+            {effect.salesCount > 0 ? <AppText variant="caption" color="textSecondary">{t("broadcast.effect_sales", { count: effect.salesCount })}</AppText> : null}
+          </View>
+          <AppText testID="broadcast-effect-came" variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>
+            {t("broadcast.effect_came", { count: effect.came, reached: effect.reached })}
+          </AppText>
+          <ProgressBar value={effect.came / effect.reached} />
+          <AppText variant="caption" color="textSecondary">
+            {effect.ended ? t("broadcast.effect_ended") : t("broadcast.effect_counting", { count: effect.daysLeft })}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">{t(effect.came === 0 ? "broadcast.effect_none_yet" : "broadcast.effect_hint")}</AppText>
+        </Card>
+      ) : null}
 
       <MessageBubble testID="broadcast-send-preview" text={textFor(next ?? recipients[0] ?? null)} />
       {done ? null : <Notice>{t(campaign.channel === "sms" ? "broadcast.send_hint_sms" : "broadcast.send_hint_whatsapp")}</Notice>}

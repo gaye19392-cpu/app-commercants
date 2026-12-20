@@ -1924,7 +1924,20 @@
     "consent_search": "Chercher un client",
     "consent_no_phone": "Les clients sans numéro de téléphone n'apparaissent pas ici.",
     "consent_empty": "Aucun client avec un numéro pour l'instant.",
-    "announce_promo": "Annoncer cette promo à mes clients"
+    "announce_promo": "Annoncer cette promo à mes clients",
+    "effect_title": "Effet du message",
+    "effect_amount": "Achats de ces clients",
+    "effect_came_one": "{{count}} client sur {{reached}} est revenu acheter",
+    "effect_came_other": "{{count}} clients sur {{reached}} sont revenus acheter",
+    "effect_sales_one": "{{count}} achat",
+    "effect_sales_other": "{{count}} achats",
+    "effect_counting_one": "Comptage en cours : encore {{count}} jour",
+    "effect_counting_other": "Comptage en cours : encore {{count}} jours",
+    "effect_ended": "Résultat sur les 7 jours après le message",
+    "effect_hint": "Sont comptés les achats enregistrés au nom de ces clients : client choisi à la vente ou vente à crédit.",
+    "effect_none_yet": "Personne n'est encore revenu. Pensez à choisir le client au moment de la vente pour le compter.",
+    "effect_card_one": "{{count}} revenu · {{amount}}",
+    "effect_card_other": "{{count}} revenus · {{amount}}"
   },
   "monthly": {
     "title": "Bilan du mois",

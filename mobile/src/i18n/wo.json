@@ -1924,7 +1924,20 @@
     "consent_search": "Seet benn kiliyaan",
     "consent_no_phone": "Kiliyaan yu amul nimero feeñuñu fii.",
     "consent_empty": "Amul kiliyaan bu am nimero ba leegi.",
-    "announce_promo": "Xamal sama kiliyaan promo bii"
+    "announce_promo": "Xamal sama kiliyaan promo bii",
+    "effect_title": "Li message bi jur",
+    "effect_amount": "Li kiliyaan yii jënd",
+    "effect_came_one": "{{count}} kiliyaan ci {{reached}} dellusi na jënd",
+    "effect_came_other": "{{count}} kiliyaan ci {{reached}} dellusi nañu jënd",
+    "effect_sales_one": "{{count}} jënd",
+    "effect_sales_other": "{{count}} jënd",
+    "effect_counting_one": "Ñu ngi ciy waññ : {{count}} fan rekk a des",
+    "effect_counting_other": "Ñu ngi ciy waññ : {{count}} fan a des",
+    "effect_ended": "Ci 7 fan yi topp message bi",
+    "effect_hint": "Li ñu waññ : jënd yi ñu bind ci turu kiliyaan yii, kiliyaan bi ñu tànn ci jaay bi walla jaay ci bor.",
+    "effect_none_yet": "Kenn dellusiwul ba leegi. Tànnal kiliyaan bi ci jaay bi ngir ñu ko waññ.",
+    "effect_card_one": "{{count}} dellusi · {{amount}}",
+    "effect_card_other": "{{count}} dellusi · {{amount}}"
   },
   "monthly": {
     "title": "Mbind mu weer wi",

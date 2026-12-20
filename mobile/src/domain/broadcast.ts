@@ -165,3 +165,56 @@ export function templateBody(template: Template, v: TemplateVars, t: T): string 
   })();
   return v.url ? `${base}\n${t("broadcast.tpl_link", { url: v.url })}` : base;
 }
+
+/** Jours pendant lesquels on compte les clients revenus acheter après un message. */
+export const EFFECT_DAYS = 7;
+
+export type CampaignEffect = {
+  /** Clients à qui le message a été envoyé. */
+  reached: number;
+  /** Parmi eux, ceux revenus acheter dans les 7 jours. */
+  came: number;
+  salesCount: number;
+  total: number;
+  /** Part des clients revenus, en %. */
+  rate: number;
+  /** Les 7 jours sont passés : le chiffre ne bougera plus. */
+  ended: boolean;
+  /** Jours restants avant la fin du comptage (0 si fini). */
+  daysLeft: number;
+};
+
+/**
+ * Effet d'un message : achats enregistrés au nom des clients qui l'ont reçu, du jour du message
+ * à 7 jours après (vente comptant avec le client choisi, ou vente à crédit).
+ */
+export function campaignEffect(
+  campaign: { createdAt: string; sent: string[] },
+  sales: { customerId: string | null; total: number; soldAt: string }[],
+  now = new Date(),
+): CampaignEffect {
+  const start = Date.parse(campaign.createdAt);
+  const end = start + EFFECT_DAYS * 86_400_000;
+  const reached = new Set(campaign.sent);
+  const came = new Set<string>();
+  let salesCount = 0;
+  let total = 0;
+  for (const s of sales) {
+    if (!s.customerId || !reached.has(s.customerId)) continue;
+    const at = Date.parse(s.soldAt);
+    if (at < start || at >= end) continue;
+    came.add(s.customerId);
+    salesCount += 1;
+    total += s.total;
+  }
+  const left = end - now.getTime();
+  return {
+    reached: reached.size,
+    came: came.size,
+    salesCount,
+    total,
+    rate: reached.size ? Math.round((came.size / reached.size) * 100) : 0,
+    ended: left <= 0,
+    daysLeft: left > 0 ? Math.ceil(left / 86_400_000) : 0,
+  };
+}

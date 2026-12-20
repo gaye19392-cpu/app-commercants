@@ -2,7 +2,7 @@
  * Messages groupés : préparés sur le téléphone (hors ligne), envoyés client par client par
  * WhatsApp ou SMS, chaque envoi noté (« sent ») et synchronisé pour le patron et le gérant.
  */
-import { and, asc, desc, eq, isNotNull, isNull, max } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, isNull, max, sql } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useMemo } from "react";
 
@@ -10,8 +10,10 @@ import { db } from "@/db/client";
 import { saveLocal } from "@/db/local";
 import { campaigns, customers, products, sales, shops } from "@/db/schema";
 import {
+  campaignEffect,
   messageError,
   parseSent,
+  type CampaignEffect,
   type Channel,
   type CustomerForBroadcast,
   type Recipient,
@@ -130,4 +132,31 @@ export function startProduct(shopId: string, productId: string | null, template:
       .all()
       .find((p) => promoActive(p, today)) ?? null
   );
+}
+
+/**
+ * Effet de chaque message (clients revenus acheter dans les 7 jours), recalculé à chaque vente.
+ * Une seule lecture des ventes au nom d'un client depuis le plus ancien message.
+ */
+export function useCampaignEffects(shopId: string, list: Campaign[]): Map<string, CampaignEffect> {
+  const since = list.reduce((min, c) => (c.createdAt < min ? c.createdAt : min), list[0]?.createdAt ?? "9999");
+  const rows = useLiveQuery(
+    db
+      .select({ customerId: sales.customerId, total: sales.total, soldAt: sales.soldAt })
+      .from(sales)
+      .where(
+        and(
+          eq(sales.shopId, shopId),
+          isNotNull(sales.customerId),
+          gte(sales.soldAt, since),
+          isNull(sales.reversesId),
+          sql`${sales.id} NOT IN (SELECT reverses_id FROM ${sales} WHERE reverses_id IS NOT NULL)`,
+        ),
+      ),
+    [shopId, since],
+  ).data;
+  return useMemo(() => {
+    const now = new Date();
+    return new Map(list.map((c) => [c.id, campaignEffect({ createdAt: c.createdAt, sent: parseSent(c.sent) }, rows, now)]));
+  }, [list, rows]);
 }

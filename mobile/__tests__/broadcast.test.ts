@@ -8,6 +8,7 @@ import { createCampaign, deleteCampaign, markSent, shopLink, startProduct } from
 import { setPromoConsent } from "@/data/debts";
 import {
   audienceOf,
+  campaignEffect,
   daysSinceLast,
   greetingName,
   messageError,
@@ -164,5 +165,36 @@ describe("données", () => {
     expect(shopLink(SHOP)).toMatch(/\/s\/boutique-moussa$/);
     db.update(shops).set({ isPublic: false }).run();
     expect(shopLink(SHOP)).toBeNull();
+  });
+});
+
+describe("effet d'un message", () => {
+  const campaign = { createdAt: "2026-12-10T10:00:00.000Z", sent: ["a", "b", "c", "d"] };
+  const sales = [
+    { customerId: "a", total: 3000, soldAt: "2026-12-11T09:00:00.000Z" },
+    { customerId: "a", total: 2000, soldAt: "2026-12-15T09:00:00.000Z" },
+    { customerId: "b", total: 1500, soldAt: "2026-12-17T09:59:00.000Z" },
+    // Avant le message, après les 7 jours, client sans message, vente sans client : pas comptés.
+    { customerId: "c", total: 9000, soldAt: "2026-12-10T09:00:00.000Z" },
+    { customerId: "d", total: 9000, soldAt: "2026-12-17T10:00:00.000Z" },
+    { customerId: "z", total: 9000, soldAt: "2026-12-12T10:00:00.000Z" },
+    { customerId: null, total: 9000, soldAt: "2026-12-12T10:00:00.000Z" },
+  ];
+
+  it("compte les clients revenus acheter dans les 7 jours et leur montant", () => {
+    expect(campaignEffect(campaign, sales, new Date("2026-12-20T10:00:00Z"))).toEqual({
+      reached: 4,
+      came: 2,
+      salesCount: 3,
+      total: 6500,
+      rate: 50,
+      ended: true,
+      daysLeft: 0,
+    });
+  });
+
+  it("pendant la semaine : jours restants ; sans envoi : rien", () => {
+    expect(campaignEffect(campaign, sales, new Date("2026-12-12T12:00:00Z"))).toMatchObject({ ended: false, daysLeft: 5 });
+    expect(campaignEffect({ ...campaign, sent: [] }, sales)).toMatchObject({ reached: 0, came: 0, total: 0, rate: 0 });
   });
 });

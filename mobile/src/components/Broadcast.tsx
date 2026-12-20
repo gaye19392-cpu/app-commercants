@@ -1,12 +1,12 @@
 /** Messages groupés : carte d'un message préparé et bulle d'aperçu façon messagerie. */
-import { BadgePercent, PackageCheck, PartyPopper, PenLine, Sparkles, type LucideIcon } from "lucide-react-native";
+import { BadgePercent, PackageCheck, PartyPopper, PenLine, Sparkles, TrendingUp, type LucideIcon } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
 
 import type { Campaign } from "@/data/broadcast";
-import { parseRecipients, parseSent, TEMPLATES, type Template } from "@/domain/broadcast";
+import { parseRecipients, parseSent, TEMPLATES, type CampaignEffect, type Template } from "@/domain/broadcast";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
-import { formatDay } from "@/lib/format";
+import { formatAmount, formatDay } from "@/lib/format";
 import { useTheme } from "@/theme";
 
 import { AppText } from "./AppText";
@@ -23,7 +23,7 @@ export const TEMPLATE_ICONS: Record<Template, LucideIcon> = {
   free: PenLine,
 };
 
-export function CampaignCard({ campaign, onPress }: { campaign: Campaign; onPress: () => void }) {
+export function CampaignCard({ campaign, effect, onPress }: { campaign: Campaign; effect?: CampaignEffect | null; onPress: () => void }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const total = parseRecipients(campaign.recipients).length;
@@ -44,9 +44,19 @@ export function CampaignCard({ campaign, onPress }: { campaign: Campaign; onPres
       </View>
       <AppText variant="bodySm" color="textSecondary" numberOfLines={2}>{campaign.message}</AppText>
       <ProgressBar value={total ? sent / total : 0} height={6} />
-      <AppText variant="caption" color={done ? "primary" : "textSecondary"} style={{ fontFamily: "Inter_600SemiBold" }}>
-        {done ? t("broadcast.done") : t("broadcast.progress", { sent: String(sent), total: String(total) })}
-      </AppText>
+      <View style={styles.row}>
+        <AppText variant="caption" color={done ? "primary" : "textSecondary"} style={{ flex: 1, fontFamily: "Inter_600SemiBold" }}>
+          {done ? t("broadcast.done") : t("broadcast.progress", { sent: String(sent), total: String(total) })}
+        </AppText>
+        {effect && effect.came > 0 ? (
+          <View testID={`campaign-effect-${campaign.id}`} style={[styles.effect, { backgroundColor: theme.colors.primarySoft }]}>
+            <TrendingUp size={12} color={theme.colors.primary} />
+            <AppText variant="caption" color="primary" style={{ fontFamily: "Inter_700Bold" }}>
+              {t("broadcast.effect_card", { count: effect.came, amount: formatAmount(effect.total) })}
+            </AppText>
+          </View>
+        ) : null}
+      </View>
     </Card>
   );
 }
@@ -106,6 +116,7 @@ export function MessageBubble({ text, testID }: { text: string; testID?: string 
 }
 
 const styles = StyleSheet.create({
+  effect: { flexDirection: "row", alignItems: "center", gap: 4, paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
   row: { flexDirection: "row", alignItems: "center", gap: 12 },
   tiles: { flexDirection: "row", gap: 8 },
   tile: { flex: 1, alignItems: "center", justifyContent: "center", gap: 4, paddingVertical: 10, paddingHorizontal: 6, borderWidth: 1.5 },

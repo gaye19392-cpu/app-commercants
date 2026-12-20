@@ -105,7 +105,7 @@ export function seedDemo(): void {
           { id: "c7", name: "Mame Diarra Ba", phone: "+221776543210" },
         ]),
         sent: JSON.stringify(["c1", "c8"]),
-        createdAt: today(11, 9),
+        createdAt: today(10, 4),
       })
       .onConflictDoNothing()
       .run();
@@ -115,6 +115,11 @@ export function seedDemo(): void {
     ];
     tx.insert(sales)
       .values(loyal.map(({ customerId, n }) => ({ ...base, id: `sl-${customerId}-${n}`, customerId, total: 1500 + 500 * (n % 3), paymentMethod: "cash" as const, soldAt: today(11, 3 + n * 2) })))
+      .onConflictDoNothing()
+      .run();
+    // Effet du message : Awa Ndiaye est revenue deux fois depuis l'arrivage annoncé.
+    tx.insert(sales)
+      .values({ ...base, id: "sl-camp1", customerId: "c1", total: 5000, paymentMethod: "wave", soldAt: today(15, 1) })
       .onConflictDoNothing()
       .run();
     tx.insert(products)
