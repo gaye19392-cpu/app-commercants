@@ -108,6 +108,7 @@ function Navigator() {
           <Stack.Screen name="broadcast/consent" />
           <Stack.Screen name="broadcast/[id]" />
           <Stack.Screen name="monthly" />
+          <Stack.Screen name="expiry" />
           <Stack.Screen name="orders/index" />
           <Stack.Screen name="orders/[id]" />
           <Stack.Screen name="trainings/index" />

@@ -45,3 +45,4 @@ export { ProductPickerSheet, type PickedProduct } from "./ProductPickerSheet";
 export { OrderCard, OrderStatusPill } from "./Orders";
 export { InvoiceCard, InvoiceStatePill } from "./Invoices";
 export { CampaignCard, MessageBubble, TEMPLATE_ICONS, TemplatePicker } from "./Broadcast";
+export { ExpiryDateField, ExpiryPill, ProductLotsCard, maskDate, useWhen } from "./Expiry";

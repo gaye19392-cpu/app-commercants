@@ -18,7 +18,10 @@ import {
   Tap,
   TextField,
   type PaidNow,
+  ExpiryDateField,
+  ProductLotsCard,
 } from "@/components";
+import { addLot } from "@/data/expiry";
 import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -28,6 +31,7 @@ import { useProductMovements } from "@/data/stockMovements";
 import { recordRestockPurchase, takePickedSupplier, useSupplierBook, type PaidMethod } from "@/data/suppliers";
 import { eanChecksumOk, normalizeBarcode } from "@/domain/barcode";
 import { todayIso } from "@/domain/debts";
+import { parseDateInput } from "@/domain/expiry";
 import { PROMO_LENGTHS, promoActive, promoEnded, promoError, promoPercent, promoUntilFor, type PromoLength } from "@/domain/promo";
 import { WHOLESALE_MIN_QTY, wholesaleError } from "@/domain/wholesale";
 import { useScan } from "@/store/scan";
@@ -94,6 +98,9 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   const purchaseAmount = amountEdit !== null ? toInt(amountEdit) : qty * toInt(buy);
   const paidNow = paidNowAmount(paid, purchaseAmount, partDigits);
   const [error, setError] = useState<string | null>(null);
+  // Date de péremption du stock ajouté (JJ/MM/AAAA, facultatif).
+  const [expiry, setExpiry] = useState("");
+  const [expiryError, setExpiryError] = useState<string | null>(null);
   const margin = unitMargin(toInt(buy), toInt(sell));
 
   const choosePhoto = async (source: PhotoSource) => {
@@ -115,6 +122,15 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       localPhotoUri: photo,
       supplierId: usual,
     };
+    const expiresOn = qty > 0 && expiry.trim() ? parseDateInput(expiry) : null;
+    if (qty > 0 && expiry.trim()) {
+      const problem = !expiresOn ? "expiry.field_invalid" : expiresOn < todayIso() ? "expiry.field_past" : null;
+      if (problem) {
+        haptic.error();
+        setExpiryError(t(problem));
+        return setError(t(problem));
+      }
+    }
     if (buying && purchaseAmount <= 0) return setError(t("suppliers.amount_required"));
     if (buying && paid === "part" && (paidNow <= 0 || paidNow >= purchaseAmount)) return setError(t("suppliers.part_invalid"));
     const purchase = (productId: string, stockAlreadySet: boolean) =>
@@ -124,9 +140,11 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
         updateProduct(product.id, input);
         if (buying) purchase(product.id, false);
         else if (qty !== 0) restock(product.id, qty);
+        if (expiresOn) addLot(shopId, product.id, qty, expiresOn);
       } else {
         const newId = createProduct(shopId, { ...input, stockQty: qty });
         if (buying) purchase(newId, true);
+        if (expiresOn) addLot(shopId, newId, qty, expiresOn);
         if (addToSale) useScan.getState().addToSale(newId);
       }
       haptic.success();
@@ -289,7 +307,23 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
             </View>
           ))}
         </View>
+        {qty > 0 ? (
+          <View style={{ marginTop: 12 }}>
+            <ExpiryDateField
+              testID="product-expiry"
+              value={expiry}
+              onChange={(v) => {
+                setExpiry(v);
+                setExpiryError(null);
+                setError(null);
+              }}
+              error={expiryError}
+            />
+          </View>
+        ) : null}
       </Card>
+
+      {product ? <ProductLotsCard productId={product.id} stockQty={product.stockQty} /> : null}
 
       {qty > 0 ? (
         <RestockSupplier

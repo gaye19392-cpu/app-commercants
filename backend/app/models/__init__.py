@@ -21,6 +21,7 @@ from app.models.commerce import (
     Invoice,
     Payment,
     Product,
+    ProductLot,
     Receipt,
     Reminder,
     Sale,
@@ -71,6 +72,7 @@ SYNCED_MODELS = [
     Payment,
     CashClosing,
     StockMovement,
+    ProductLot,
     Reminder,
     Receipt,
     Invoice,
@@ -83,6 +85,7 @@ SYNCED_MODELS = [
 
 __all__ = [
     "Campaign",
+    "ProductLot",
     "Invoice",
     "OnlinePayment",
     "ShopOrder",

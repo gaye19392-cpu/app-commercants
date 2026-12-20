@@ -25,10 +25,12 @@ import {
   Users,
   Vault,
   CalendarCheck,
+  CalendarClock,
 } from "lucide-react-native";
 import { Alert, Image, View } from "react-native";
 
 import { AppText, Card, ListRow, MenuGrid, MenuList, Screen, Tap } from "@/components";
+import { useExpiryAlerts } from "@/data/expiry";
 import { useShops } from "@/data/shops";
 import { isPremium } from "@/domain/subscription";
 import { useTranslation } from "@/i18n";
@@ -57,6 +59,7 @@ export default function MoreScreen() {
   const owner = role === "owner";
   const seesReports = useCan("reports");
   const newOrders = useNewOrdersCount();
+  const expiring = useExpiryAlerts(shop?.id ?? "").length;
   const go = (href: Parameters<typeof router.push>[0]) => () => router.push(href);
 
   const provider = profile?.authProviders[0] ?? "phone";
@@ -145,6 +148,7 @@ export default function MoreScreen() {
           { key: "monthly", icon: CalendarCheck, label: t("more.tile_monthly"), tone: "orange", onPress: go("/monthly"), hidden: !seesReports },
           { key: "health", icon: HeartPulse, label: t("more.tile_health"), tone: "red", onPress: go("/health"), hidden: !seesReports },
           { key: "invoices", icon: ReceiptText, label: t("more.tile_invoices"), tone: "green", onPress: go("/invoices"), hidden: !seesReports },
+          { key: "expiry", icon: CalendarClock, label: t("more.tile_expiry"), tone: "red", onPress: go("/expiry"), hidden: !seesReports, badge: expiring > 0 ? String(expiring) : undefined },
           { key: "restock", icon: PackageSearch, label: t("more.tile_restock"), tone: "blue", onPress: go("/restock"), hidden: !seesReports },
           { key: "suppliers", icon: Truck, label: t("more.suppliers"), tone: "orange", onPress: go("/supplier"), hidden: !seesReports },
           {

@@ -294,6 +294,30 @@ class StockMovement(SyncMixin, Base):
     note: Mapped[str | None] = mapped_column(String(200))
 
 
+class ProductLot(SyncMixin, Base):
+    """Lot d'un produit avec sa date de péremption (lait, yaourt, conserves…).
+
+    Le téléphone ne tient pas de stock par lot : il attribue le stock restant du produit aux
+    lots dont la date est la plus lointaine (on vend d'abord ce qui périme en premier) et
+    prévient 7 jours avant la date. Un lot retiré (vendu, jeté) est supprimé (deleted_at).
+    Patron et gérant écrivent ; le vendeur voit les dates.
+    """
+
+    __tablename__ = "product_lots"
+    __table_args__ = (
+        CheckConstraint("qty > 0 AND qty <= 1000000", name="qty_range"),
+        Index("ix_product_lots_shop_seq", "shop_id", "server_seq"),
+        Index("ix_product_lots_product", "product_id", "expires_on"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    # Quantité reçue dans ce lot.
+    qty: Mapped[int] = mapped_column(Integer, nullable=False)
+    expires_on: Mapped[date] = mapped_column(Date, nullable=False)
+
+
 class Expense(SyncMixin, Base):
     __tablename__ = "expenses"
     __table_args__ = (

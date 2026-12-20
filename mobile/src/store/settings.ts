@@ -38,6 +38,8 @@ type SettingsState = {
   restockReminder: boolean;
   /** Bilan du mois : notification le 1er (patron et gérant). */
   monthlyReminder: boolean;
+  /** Alerte des dates de péremption à 8 h. */
+  expiryReminder: boolean;
   /** Dernier bilan ouvert (« AAAA-MM ») : l'accueil n'en parle plus ensuite. */
   monthlySeen: string | null;
   setLanguage: (language: Language) => void;
@@ -53,6 +55,7 @@ type SettingsState = {
   setStaffReminder: (value: boolean) => void;
   setRestockReminder: (value: boolean) => void;
   setMonthlyReminder: (value: boolean) => void;
+  setExpiryReminder: (value: boolean) => void;
   setMonthlySeen: (month: string) => void;
   reset: () => void;
 };
@@ -71,6 +74,7 @@ const initial = {
   staffReminder: false,
   restockReminder: true,
   monthlyReminder: true,
+  expiryReminder: true,
   monthlySeen: null as string | null,
 };
 
@@ -91,6 +95,7 @@ export const useSettings = create<SettingsState>()(
       setStaffReminder: (staffReminder) => set({ staffReminder }),
       setRestockReminder: (restockReminder) => set({ restockReminder }),
       setMonthlyReminder: (monthlyReminder) => set({ monthlyReminder }),
+      setExpiryReminder: (expiryReminder) => set({ expiryReminder }),
       setMonthlySeen: (monthlySeen) => set({ monthlySeen }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
@@ -113,6 +118,7 @@ export const useSettings = create<SettingsState>()(
         staffReminder: s.staffReminder,
         restockReminder: s.restockReminder,
         monthlyReminder: s.monthlyReminder,
+        expiryReminder: s.expiryReminder,
         monthlySeen: s.monthlySeen,
       }),
     },

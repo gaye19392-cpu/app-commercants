@@ -1,6 +1,7 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import {
   CalendarCheck,
+  CalendarClock,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -27,6 +28,7 @@ import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from "react-native-svg"
 import { AppText, HEALTH_ACTION, HEALTH_ICON, healthMessage, ListingMini, PaymentIcon, Screen, Tap, useCountUp } from "@/components";
 import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
+import { useExpiryAlerts } from "@/data/expiry";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
 import { useRestock } from "@/data/restock";
@@ -39,6 +41,7 @@ import { monthKey, monthLabel } from "@/domain/monthly";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { refreshExpiryReminder } from "@/lib/expiryReminder";
 import { refreshMonthlyReminder } from "@/lib/monthlyReminder";
 import { refreshRestockReminder } from "@/lib/restockReminder";
 import { useCan, useRole } from "@/store/role";
@@ -90,10 +93,12 @@ function HomeContent() {
   const monthlySeen = useSettings((s) => s.monthlySeen);
   const monthlyDue = seesReports && new Date().getUTCDate() <= 7 && monthlySeen !== lastMonth ? lastMonth : null;
   const restockCount = useRestock(shop.id).lines.length;
+  const expiring = useExpiryAlerts(shop.id).length;
   useFocusEffect(
     useCallback(() => {
       if (takesOrders) void useShopOrders.getState().refresh();
       if (canRestock) void refreshRestockReminder();
+      if (canRestock) void refreshExpiryReminder();
       if (seesReports) void refreshMonthlyReminder();
     }, [takesOrders, canRestock, seesReports]),
   );
@@ -157,7 +162,7 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
-    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -424,6 +429,7 @@ function TodoCard({
   restock,
   health,
   monthly,
+  expiring,
 }: {
   orders: number;
   closingDue: boolean;
@@ -434,6 +440,8 @@ function TodoCard({
   health: Health | null;
   /** Mois dont le bilan est prêt et pas encore vu (du 1er au 7). */
   monthly: string | null;
+  /** Produits qui périment bientôt (patron et gérant). */
+  expiring: number;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -446,6 +454,8 @@ function TodoCard({
     items.push({ key: "closing", icon: Vault, tone: "primary", soft: "primarySoft", title: t("closing.home_reminder"), hint: t("closing.home_reminder_hint"), href: "/cash-closing" });
   if (late > 0)
     items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/debts" });
+  if (expiring > 0)
+    items.push({ key: "expiry", icon: CalendarClock, tone: "danger", soft: "dangerSoft", title: t("expiry.home_todo", { count: expiring }), hint: t("expiry.home_todo_hint"), href: "/expiry" });
   if (restock !== null && restock > 0)
     items.push({ key: "restock", icon: CircleAlert, tone: "accentText", soft: "accentSoft", title: t("home.todo_restock", { count: restock }), hint: t("home.todo_restock_hint"), href: "/restock" });
   else if (restock === null && lowStock > 0)

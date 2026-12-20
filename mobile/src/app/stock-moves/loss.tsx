@@ -18,11 +18,13 @@ import { useTheme } from "@/theme";
  * offert, autre) et détail. Le stock baisse tout de suite ; la valeur perdue est au prix d'achat.
  */
 export default function LossScreen() {
-  const { productId } = useLocalSearchParams<{ productId?: string }>();
+  // Depuis « À écouler vite » : produit, quantité et motif « périmé » déjà remplis.
+  const { productId, qty, reason } = useLocalSearchParams<{ productId?: string; qty?: string; reason?: string }>();
   const [picked, setPicked] = useState<string | null>(productId ?? null);
   const product = useProduct(picked ?? "");
   if (!picked || !product) return <ProductPicker onPick={setPicked} />;
-  return <LossForm key={product.id} product={product} onChange={() => setPicked(null)} />;
+  const preset = picked === productId ? { qty: Number(qty) || undefined, reason: LOSS_REASONS.find((r) => r === reason) } : {};
+  return <LossForm key={product.id} product={product} onChange={() => setPicked(null)} {...preset} />;
 }
 
 function ProductPicker({ onPick }: { onPick: (id: string) => void }) {
@@ -75,12 +77,12 @@ function Thumb({ product, size = 40 }: { product: Product; size?: number }) {
   );
 }
 
-function LossForm({ product, onChange }: { product: Product; onChange: () => void }) {
+function LossForm({ product, onChange, qty: initialQty, reason: initialReason }: { product: Product; onChange: () => void; qty?: number; reason?: LossReason }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const shopId = useSession((s) => s.shop!.id);
-  const [qty, setQty] = useState(1);
-  const [reason, setReason] = useState<LossReason | null>(null);
+  const [qty, setQty] = useState(initialQty && initialQty > 0 ? initialQty : 1);
+  const [reason, setReason] = useState<LossReason | null>(initialReason ?? null);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
   const value = qty * product.buyPrice;

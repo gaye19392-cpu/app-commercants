@@ -283,6 +283,18 @@ export const stockMovements = sqliteTable(
   (t) => [index("ix_stock_movements_shop_moved_at").on(t.shopId, t.movedAt), index("ix_stock_movements_product").on(t.productId, t.movedAt)],
 );
 
+/** Lot d'un produit et sa date de péremption (AAAA-MM-JJ) ; qty : quantité reçue. */
+export const productLots = sqliteTable(
+  "product_lots",
+  {
+    ...syncColumns,
+    productId: text("product_id").notNull(),
+    qty: integer("qty").notNull(),
+    expiresOn: text("expires_on").notNull(),
+  },
+  (t) => [index("ix_product_lots_product").on(t.productId, t.expiresOn), index("ix_product_lots_shop").on(t.shopId, t.deletedAt)],
+);
+
 export const debts = sqliteTable(
   "debts",
   {
@@ -471,6 +483,7 @@ export const SYNCED_TABLES = {
   payments,
   cash_closings: cashClosings,
   stock_movements: stockMovements,
+  product_lots: productLots,
   suppliers,
   supplier_purchases: supplierPurchases,
   reminders,

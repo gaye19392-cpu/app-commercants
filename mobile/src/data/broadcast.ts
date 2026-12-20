@@ -7,7 +7,7 @@ import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 import { useMemo } from "react";
 
 import { db } from "@/db/client";
-import { saveLocal } from "@/db/local";
+import { deleteLocal, saveLocal } from "@/db/local";
 import { campaigns, customers, products, sales, shops } from "@/db/schema";
 import {
   campaignEffect,
@@ -69,7 +69,7 @@ export function markSent(campaignId: string, customerId: string): void {
 export function deleteCampaign(campaignId: string): void {
   const c = db.select().from(campaigns).where(eq(campaigns.id, campaignId)).get();
   if (!c) return;
-  saveLocal("campaigns", { ...c, deletedAt: new Date().toISOString() }, { changedFields: ["deletedAt"], baseVersion: c.version });
+  deleteLocal("campaigns", c.id);
 }
 
 /** Clients de la boutique avec leur dernier achat (pour choisir à qui écrire). */

@@ -1483,5 +1483,45 @@ DO $$
 
 UPDATE alembic_version SET version_num='0021' WHERE alembic_version.version_num = '0020';
 
+-- Running upgrade 0021 -> 0022
+
+CREATE TABLE product_lots (
+    product_id UUID NOT NULL, 
+    qty INTEGER NOT NULL, 
+    expires_on DATE NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_product_lots PRIMARY KEY (id), 
+    CONSTRAINT ck_product_lots_qty_range CHECK (qty > 0 AND qty <= 1000000), 
+    CONSTRAINT fk_product_lots_product_id_products FOREIGN KEY(product_id) REFERENCES products (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_product_lots_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_product_lots_shop_seq ON product_lots (shop_id, server_seq);
+
+CREATE INDEX ix_product_lots_product ON product_lots (product_id, expires_on);
+
+CREATE TRIGGER trg_product_lots_sync_seq BEFORE UPDATE ON product_lots FOR EACH ROW EXECUTE FUNCTION bump_sync_seq();
+
+ALTER TABLE product_lots ENABLE ROW LEVEL SECURITY;
+
+DO $$
+        DECLARE r text;
+        BEGIN
+            FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE 'REVOKE ALL ON TABLE product_lots FROM ' || quote_ident(r);
+                END IF;
+            END LOOP;
+        END $$;;
+
+UPDATE alembic_version SET version_num='0022' WHERE alembic_version.version_num = '0021';
+
 COMMIT;
 

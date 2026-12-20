@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { campaigns, contributions, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
+import { campaigns, contributions, productLots, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { promoUntilFor } from "@/domain/promo";
 import { contributionId, dueDates } from "@/domain/tontine";
@@ -129,6 +129,19 @@ export function seedDemo(): void {
         { ...base, id: "p3", supplierId: "f1", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3, wholesalePrice: 2400, wholesaleMinQty: 5, barcode: "6111245591234" },
         { ...base, id: "p4", supplierId: "f1", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781", promoPrice: 1350, promoUntil: promoUntilFor("1w", todayIso()) },
         { ...base, id: "p5", name: "Savon de Marseille", buyPrice: 400, sellPrice: 500, stockQty: 0, lowStockThreshold: 6 },
+        { ...base, id: "p6", name: "Lait caillé 500 g", buyPrice: 350, sellPrice: 500, stockQty: 9, lowStockThreshold: 2 },
+        { ...base, id: "p7", name: "Yaourt nature", buyPrice: 200, sellPrice: 300, stockQty: 4, lowStockThreshold: 2 },
+      ])
+      .onConflictDoNothing()
+      .run();
+    // Péremption : lait caillé (2 lots, le plus ancien périme dans 3 jours), yaourt périmé hier.
+    const inDays = (n: number) => addDays(todayIso(), n);
+    tx.insert(productLots)
+      .values([
+        { ...base, id: "lot1", productId: "p6", qty: 6, expiresOn: inDays(3) },
+        { ...base, id: "lot2", productId: "p6", qty: 5, expiresOn: inDays(20) },
+        { ...base, id: "lot3", productId: "p7", qty: 6, expiresOn: inDays(-1) },
+        { ...base, id: "lot4", productId: "p3", qty: 12, expiresOn: inDays(240) },
       ])
       .onConflictDoNothing()
       .run();
