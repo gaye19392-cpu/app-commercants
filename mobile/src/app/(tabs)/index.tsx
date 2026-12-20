@@ -1,5 +1,6 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import {
+  CalendarCheck,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -34,9 +35,11 @@ import { useShops } from "@/data/shops";
 import type { RecentSale } from "@/data/reports";
 import { todayClosing } from "@/domain/cashClosing";
 import type { Health } from "@/domain/health";
+import { monthKey, monthLabel } from "@/domain/monthly";
 import { initials, profitChange } from "@/domain/periods";
 import { useBilingual, useTranslation } from "@/i18n";
 import { formatAmount } from "@/lib/format";
+import { refreshMonthlyReminder } from "@/lib/monthlyReminder";
 import { refreshRestockReminder } from "@/lib/restockReminder";
 import { useCan, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
@@ -81,12 +84,18 @@ function HomeContent() {
   const takesOrders = shop.acceptsOrders && shop.isPublic;
   // Patron et gérant : produits à racheter (ventes des 14 derniers jours) et rappel du matin.
   const canRestock = useCan("products");
+  // Patron et gérant, du 1er au 7 : le bilan du mois passé attend tant qu'il n'a pas été ouvert.
+  const seesReports = useCan("reports");
+  const lastMonth = monthKey(new Date(), -1);
+  const monthlySeen = useSettings((s) => s.monthlySeen);
+  const monthlyDue = seesReports && new Date().getUTCDate() <= 7 && monthlySeen !== lastMonth ? lastMonth : null;
   const restockCount = useRestock(shop.id).lines.length;
   useFocusEffect(
     useCallback(() => {
       if (takesOrders) void useShopOrders.getState().refresh();
       if (canRestock) void refreshRestockReminder();
-    }, [takesOrders, canRestock]),
+      if (seesReports) void refreshMonthlyReminder();
+    }, [takesOrders, canRestock, seesReports]),
   );
   // Le soir (à partir de 17 h, heure de Dakar), s'il y a eu des ventes : rappel de compter la caisse.
   const closingDue = new Date().getUTCHours() >= 17 && today.count > 0 && !todayClosing(closings, dayStartIso());
@@ -148,7 +157,7 @@ function HomeContent() {
       </View>
     ) : null,
     profit,
-    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -414,6 +423,7 @@ function TodoCard({
   lowStock,
   restock,
   health,
+  monthly,
 }: {
   orders: number;
   closingDue: boolean;
@@ -422,10 +432,14 @@ function TodoCard({
   /** null : le vendeur (pas de liste de réassort) ; l'alerte de stock bas reste. */
   restock: number | null;
   health: Health | null;
+  /** Mois dont le bilan est prêt et pas encore vu (du 1er au 7). */
+  monthly: string | null;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
   const items: Todo[] = [];
+  if (monthly)
+    items.push({ key: "monthly", icon: CalendarCheck, tone: "primary", soft: "primarySoft", title: t("monthly.home_todo", { month: monthLabel(monthly, (k, v) => t(k, v ?? {})) }), hint: t("monthly.home_todo_hint"), href: "/monthly" });
   if (orders > 0)
     items.push({ key: "orders", icon: ShoppingBag, tone: "danger", soft: "dangerSoft", title: t("home.todo_orders", { count: orders }), hint: t("home.todo_orders_hint"), href: "/orders" });
   if (closingDue)

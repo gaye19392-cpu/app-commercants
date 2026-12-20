@@ -36,6 +36,10 @@ type SettingsState = {
   staffReminder: boolean;
   /** Rappel du matin : produits à racheter (patron et gérant). */
   restockReminder: boolean;
+  /** Bilan du mois : notification le 1er (patron et gérant). */
+  monthlyReminder: boolean;
+  /** Dernier bilan ouvert (« AAAA-MM ») : l'accueil n'en parle plus ensuite. */
+  monthlySeen: string | null;
   setLanguage: (language: Language) => void;
   setUsageMode: (mode: UsageMode) => void;
   setMainDifficulty: (difficulty: MainDifficulty) => void;
@@ -48,6 +52,8 @@ type SettingsState = {
   setActiveShopId: (id: string | null) => void;
   setStaffReminder: (value: boolean) => void;
   setRestockReminder: (value: boolean) => void;
+  setMonthlyReminder: (value: boolean) => void;
+  setMonthlySeen: (month: string) => void;
   reset: () => void;
 };
 
@@ -64,6 +70,8 @@ const initial = {
   activeShopId: null as string | null,
   staffReminder: false,
   restockReminder: true,
+  monthlyReminder: true,
+  monthlySeen: null as string | null,
 };
 
 export const useSettings = create<SettingsState>()(
@@ -82,6 +90,8 @@ export const useSettings = create<SettingsState>()(
       setActiveShopId: (activeShopId) => set({ activeShopId }),
       setStaffReminder: (staffReminder) => set({ staffReminder }),
       setRestockReminder: (restockReminder) => set({ restockReminder }),
+      setMonthlyReminder: (monthlyReminder) => set({ monthlyReminder }),
+      setMonthlySeen: (monthlySeen) => set({ monthlySeen }),
       // Déconnexion : on garde la langue (l'écran de connexion reste dans sa langue).
       reset: () => set((s) => ({ ...initial, language: s.language, deviceId: s.deviceId })),
     }),
@@ -102,6 +112,8 @@ export const useSettings = create<SettingsState>()(
         activeShopId: s.activeShopId,
         staffReminder: s.staffReminder,
         restockReminder: s.restockReminder,
+        monthlyReminder: s.monthlyReminder,
+        monthlySeen: s.monthlySeen,
       }),
     },
   ),
