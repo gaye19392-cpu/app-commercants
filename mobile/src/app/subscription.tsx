@@ -118,7 +118,7 @@ export default function SubscriptionScreen() {
         <Feature premium label={t("subscription.p_sms_reminders")} />
         <Feature premium label={t("subscription.p_multi_shop")} />
         <Feature premium label={t("subscription.p_staff")} />
-        {sub ? (
+        {sub && outsideStores ? (
           <AppText variant="bodySm" color="textSecondary" style={{ marginTop: 8 }}>
             {t("subscription.price", { month: formatAmount(sub.prices.month), year: formatAmount(sub.prices.year), saving: formatAmount(yearlySaving(sub.prices)) })}
           </AppText>
@@ -144,7 +144,7 @@ export default function SubscriptionScreen() {
           onPress={() => void Linking.openURL(whatsappLink(sub!.support_whatsapp!, t("subscription.pay_message", { phone: profile?.phone ?? "" })))}
         />
       ) : null}
-      {!premium && sub && !sub.trial_available && !canPayHere && !canPayOnline ? <Notice>{t("subscription.pay_soon")}</Notice> : null}
+      {!premium && sub && Platform.OS !== "ios" && !sub.trial_available && !canPayHere && !canPayOnline ? <Notice>{t("subscription.pay_soon")}</Notice> : null}
       <ErrorText>{error}</ErrorText>
     </Screen>
   );

@@ -56,23 +56,87 @@ npx eas-cli@latest submit --platform android --profile production
 
 **Production › Créer une release** : reprenez la même version, pays **Sénégal**, puis **Envoyer pour examen**. L'examen de Google prend en général de quelques heures à quelques jours. Vous recevez un e-mail quand l'application est en ligne.
 
-## App Store (iPhone)
+## App Store (iPhone), pas à pas
 
-| Quoi | Où | Coût |
+Textes à copier et réponses aux formulaires : **[store/app-store/fiche.md](../store/app-store/fiche.md)** (captures 1290 × 2796 dans le même dossier). **Pas besoin de Mac** : EAS construit l'application dans le cloud, depuis votre PC Windows.
+
+### Avant de commencer
+
+Les points 1 à 3 du tableau Google Play (SMS, numéro de revue, `SUPPORT_EMAIL`) valent aussi pour Apple. En plus :
+
+| # | Quoi | Où |
 |---|---|---|
-| Compte Apple Developer | developer.apple.com/programs | 99 $ par an |
+| 1 | Activer **Apple** dans Supabase, Client IDs = `sn.moncommerce.app` | Supabase › Authentication › Sign In / Providers ([connexion-google-apple.md](connexion-google-apple.md), § 3) |
+| 2 | Vérifier que `moncommerce://auth/callback` est dans **Redirect URLs** | Supabase › Authentication › URL Configuration (connexion Google sur iPhone, par la page sécurisée) |
 
-Construire et envoyer :
+### Étape 1 : compte Apple Developer (99 $ par an)
+
+1. Sur votre iPhone, installez l'application **Apple Developer**, connectez-vous avec votre identifiant Apple, puis **Compte › Rejoindre l'Apple Developer Program**. Apple vérifie votre identité avec votre pièce d'identité, et vous payez par carte dans l'application. C'est le chemin le plus simple.
+2. Autre possibilité : https://developer.apple.com/programs/enroll depuis le PC.
+3. **Particulier** ou **organisation** : comme pour Google, une organisation demande un numéro **D-U-N-S**. En particulier, c'est votre nom qui apparaît comme vendeur sur l'App Store.
+4. L'activation prend de quelques heures à 2 jours. Vous recevez un e-mail « Welcome to the Apple Developer Program ».
+
+L'identifiant Apple doit avoir la **double authentification** activée (Réglages de l'iPhone › votre nom › Connexion et sécurité).
+
+### Étape 2 : construire l'application
+
+Dans `mobile/`, sur votre PC :
 
 ```bash
 npx eas-cli@latest build --platform ios --profile production
 ```
 
+EAS pose quelques questions la première fois. Répondez **oui** à chacune :
+
+- « Do you want to log in to your Apple account? » : **oui**, puis tapez **vous-même** votre identifiant Apple, votre mot de passe et le code à 6 chiffres reçu sur l'iPhone. Ils restent sur votre PC, ne les écrivez nulle part ailleurs.
+- Création de l'identifiant `sn.moncommerce.app`, du certificat de distribution et du profil : **oui** (EAS active aussi « Sign In with Apple » sur l'identifiant).
+- « Set up Push Notifications? » : **oui** (EAS crée la clé de notifications et la garde).
+
+La construction prend 15 à 30 minutes. Le résultat est un fichier `.ipa`.
+
+### Étape 3 : créer l'app dans App Store Connect
+
+https://appstoreconnect.apple.com › **Apps** › **+** › **Nouvelle app**. Remplissez avec la fiche, § 1 (le Bundle ID `sn.moncommerce.app` apparaît dans la liste après l'étape 2).
+
+### Étape 4 : envoyer la version et la tester avec TestFlight
+
 ```bash
 npx eas-cli@latest submit --platform ios --profile production
 ```
 
-La version arrive dans App Store Connect › TestFlight. Textes : les mêmes que pour Google Play (catégorie **Économie et entreprise**, 17+ à cause des discussions entre utilisateurs). Formulaire « Confidentialité » : mêmes données que la sécurité des données de Google, et « Data Not Used to Track You ».
+Choisissez le build de l'étape 2. EAS se connecte à votre compte Apple (identifiant, mot de passe et code tapés par vous) et crée une clé d'API App Store Connect qu'il garde pour les fois suivantes.
+
+Après 10 à 30 minutes, la version apparaît dans **App Store Connect › votre app › TestFlight**. Installez l'application **TestFlight** sur votre iPhone, ajoutez-vous dans **Test interne**, et essayez l'application : connexion par téléphone, Apple et Google, mode démonstration, notifications.
+
+### Étape 5 : remplir la fiche et envoyer à Apple
+
+Dans App Store Connect, remplissez avec la fiche, § 2 à 8 :
+
+1. **Informations sur l'app** : sous-titre, catégorie.
+2. **Confidentialité de l'app** : URL et types de données (§ 5), puis **Publier**.
+3. **Prix et disponibilité** : gratuit, Sénégal.
+4. **Page de la version 1.0** : captures, texte promotionnel, description, mots-clés, URL, puis **Build › +** pour choisir la version envoyée à l'étape 4.
+5. **Classification par âge** et **Informations pour la vérification** (numéro de revue, notes en anglais).
+6. **Ajouter pour vérification**, puis **Envoyer pour vérification**.
+
+Apple répond en général en 1 à 3 jours. S'il refuse, le message dans **Centre de résolution** dit exactement quoi corriger : répondez-y ou envoyez une nouvelle version.
+
+### Versions suivantes
+
+```bash
+npx eas-cli@latest build --platform ios --profile production --auto-submit
+```
+
+Le numéro de build augmente tout seul. Pour une nouvelle version visible des utilisateurs, changez aussi `version` dans `mobile/app.config.ts` (par exemple `1.0.1`).
+
+### Ce qui est déjà prêt dans l'application
+
+- **Connexion avec Apple** : présente (obligatoire quand on propose Google).
+- **Connexion Google** : passe par la page sécurisée de Google. Pour la fenêtre native de Google, créez un client OAuth **iOS** (Google Cloud › Identifiants, Bundle ID `sn.moncommerce.app`), puis ajoutez dans `mobile/eas.json` › `production` › `env` son Client ID (`EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`) et son schéma `com.googleusercontent.apps.…` (`EXPO_PUBLIC_GOOGLE_IOS_URL_SCHEME`). Ajoutez aussi ce Client ID dans Supabase › Google › Client IDs. C'est facultatif.
+- **Suppression du compte** dans l'application (Plus › Réglages).
+- **Aucun achat dans l'application sur iPhone** : ni prix ni bouton de paiement du Premium (règle 3.1.1 d'Apple). Le Premium payé ailleurs reste actif sur iPhone.
+- **Chiffrement** : déclaré (pas de question à chaque version).
+- **iPhone seulement** : pas de version iPad, donc pas de captures iPad à fournir.
 
 ## Revue Apple et Google : points d'attention
 

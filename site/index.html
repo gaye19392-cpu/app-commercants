@@ -59,6 +59,7 @@ header { position: sticky; top: 0; z-index: 5; background: rgba(243, 245, 244, 0
 .nav nav a { color: var(--muted); text-decoration: none; font-weight: 500; font-size: 15px; }
 .nav nav a:hover { color: var(--ink); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 999px; font-weight: 700; font-size: 16px; text-decoration: none; border: 0; cursor: pointer; transition: transform .15s ease, background .15s ease; }
+[hidden] { display: none !important; }
 .btn:active { transform: scale(0.98); }
 .btn-primary { background: var(--green); color: #fff; }
 .btn-primary:hover { background: var(--green-dark); }
@@ -213,6 +214,10 @@ footer { padding: 48px 0 56px; color: var(--muted); font-size: 15px; }
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3.6 2.2c-.3.3-.5.8-.5 1.4v16.8c0 .6.2 1.1.5 1.4l9.5-9.8L3.6 2.2zm10.9 8.4 2.7-2.8L5.6 1.2c-.4-.2-.8-.3-1.1-.2l10 9.6zm0 2.8-10 9.6c.3.1.7 0 1.1-.2l11.6-6.6-2.7-2.8zm5.9-3.3-2.5-1.4-3 3.1 3 3.1 2.5-1.4c.9-.5.9-2.9 0-3.4z"/></svg>
             <span data-play-label>Bientôt sur Google Play</span>
           </a>
+          <a class="btn btn-primary" href="#" data-ios hidden>
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM13.9 4.9c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.3 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>
+            <span>Télécharger sur l'App Store</span>
+          </a>
           <a class="btn btn-ghost" href="#fonctions">Voir ce qu'elle fait</a>
         </div>
         <p class="soon" data-soon>L'application arrive sur Google Play. Écrivez-nous pour l'essayer dès maintenant.</p>
@@ -353,7 +358,7 @@ footer { padding: 48px 0 56px; color: var(--muted); font-size: 15px; }
         <h2>Prête en 3 minutes</h2>
       </div>
       <div class="steps">
-        <div class="step"><h3>Installez l'application</h3><p>Gratuite sur Google Play. Essayez d'abord la boutique d'exemple, sans compte.</p></div>
+        <div class="step"><h3>Installez l'application</h3><p>Gratuite, sur Android et sur iPhone. Essayez d'abord la boutique d'exemple, sans compte.</p></div>
         <div class="step"><h3>Créez votre boutique</h3><p>Votre numéro de téléphone, le nom de la boutique, c'est tout. Ajoutez vos produits si vous voulez.</p></div>
         <div class="step"><h3>Notez votre première vente</h3><p>Deux touches. Le soir, regardez ce que vous avez gagné.</p></div>
       </div>
@@ -418,7 +423,7 @@ footer { padding: 48px 0 56px; color: var(--muted); font-size: 15px; }
       </details>
       <details>
         <summary>Comment payer Premium ?</summary>
-        <p>Dans l'application, par Wave, Orange Money, Free Money ou carte, sur une page de paiement sécurisée. Essayez d'abord gratuitement pendant 30 jours.</p>
+        <p>Essayez d'abord Premium gratuitement pendant 30 jours. Pour continuer, écrivez-nous : nous vous envoyons un lien de paiement sécurisé (Wave, Orange Money, Free Money ou carte).</p>
       </details>
       <details>
         <summary>Puis-je supprimer mon compte ?</summary>
@@ -457,8 +462,12 @@ footer { padding: 48px 0 56px; color: var(--muted); font-size: 15px; }
 </footer>
 
 <script>
-  // Lien Google Play : à remplir le jour où l'application est publiée (voir docs/site.md).
+  // Liens des stores : à remplir le jour où l'application est publiée (voir docs/site.md).
   var PLAY_URL = "";
+  var APP_STORE_URL = "";
+  if (APP_STORE_URL) {
+    document.querySelectorAll("[data-ios]").forEach(function (a) { a.href = APP_STORE_URL; a.hidden = false; });
+  }
   if (PLAY_URL) {
     document.querySelectorAll("[data-play]").forEach(function (a) { a.href = PLAY_URL; });
     document.querySelectorAll("[data-play-label]").forEach(function (s) { s.textContent = "Télécharger sur Google Play"; });

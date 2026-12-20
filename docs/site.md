@@ -60,6 +60,16 @@ var PLAY_URL = "https://play.google.com/store/apps/details?id=…";
 
 Le bouton devient alors « Télécharger sur Google Play », et la phrase « arrive bientôt » disparaît.
 
+## Le jour où l'application est sur l'App Store
+
+Au même endroit, remplissez le lien de la fiche (App Store Connect › votre app › Informations sur l'app › « Afficher sur l'App Store ») :
+
+```js
+var APP_STORE_URL = "https://apps.apple.com/app/id…";
+```
+
+Le bouton « Télécharger sur l'App Store » apparaît alors à côté de celui de Google Play.
+
 ## Modifier le site
 
 Ouvrez `site/index.html` dans le navigateur pour voir le résultat, puis faites `git push`.

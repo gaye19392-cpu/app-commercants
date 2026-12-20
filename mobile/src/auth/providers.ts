@@ -96,7 +96,10 @@ export function parseAuthRedirect(url: string): { access_token: string; refresh_
 }
 
 export async function signInWithGoogle(): Promise<void> {
-  const google = config.googleWebClientId ? loadGoogle() : null;
+  // Sur iPhone, le module natif exige l'identifiant iOS (sinon l'application se ferme) :
+  // sans lui, on passe par la page sécurisée.
+  const native = Boolean(config.googleWebClientId) && (Platform.OS !== "ios" || Boolean(config.googleIosClientId));
+  const google = native ? loadGoogle() : null;
   // Expo Go (pas de module natif) ou identifiant Google absent : page sécurisée.
   if (!google) return signInWithGoogleBrowser();
   const { GoogleSignin, isErrorWithCode, isSuccessResponse, statusCodes } = google;

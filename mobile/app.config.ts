@@ -28,7 +28,8 @@ export default ({ config }: ConfigContext): ExpoConfig => ({
   backgroundColor: "#F3F5F4",
   ios: {
     bundleIdentifier: IOS_BUNDLE_ID,
-    supportsTablet: true,
+    // Téléphone seulement : pas de captures iPad à fournir à l'App Store.
+    supportsTablet: false,
     usesAppleSignIn: true,
     infoPlist: {
       NSFaceIDUsageDescription: "Pour ouvrir l'application avec votre visage.",
