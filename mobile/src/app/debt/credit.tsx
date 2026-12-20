@@ -1,14 +1,15 @@
 import { router, useLocalSearchParams } from "expo-router";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { View } from "react-native";
 
-import { AmountCard, AppText, Button, Card, ChipGroup, CreditLimitNotice, CustomerPicker, NewCustomerForm, NumPad, Screen } from "@/components";
-import { customerName, customerRemaining, recordCreditSale } from "@/data/debts";
+import { AmountCard, AppText, Button, Card, ChipGroup, CreditLimitNotice, CustomerCreditNotice, CustomerPicker, NewCustomerForm, NumPad, Screen } from "@/components";
+import { customerCredit, customerName, customerRemaining, recordCreditSale } from "@/data/debts";
+import { creditAllowed, customerCreditCheck } from "@/domain/customerCredit";
 import { addDays, todayIso } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits } from "@/lib/format";
-import { useCreditCheck } from "@/store/role";
+import { useCreditCheck, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 
 type Due = "1w" | "2w" | "1m" | "none";
@@ -29,6 +30,12 @@ export default function CreditSaleScreen() {
   const [due, setDue] = useState<Due>("1w");
   const amount = Number(digits || 0);
   const credit = useCreditCheck(amount);
+  // Plafond et retard de ce client (lu une fois le client choisi).
+  const role = useRole();
+  const situation = useMemo(() => (customer ? customerCredit(customer.id) : null), [customer]);
+  const check = situation ? customerCreditCheck(situation, amount, role) : null;
+  const [confirmed, setConfirmed] = useState(false);
+  const allowed = !check || creditAllowed(check.status, confirmed);
 
   if (!customer) {
     return (
@@ -66,13 +73,14 @@ export default function CreditSaleScreen() {
       title={t("credit.title")}
       back
       speech={t("credit.speech")}
-      footer={<Button testID="credit-save" label={t("credit.save")} disabled={amount <= 0 || credit.status === "block"} onPress={save} />}
+      footer={<Button testID="credit-save" label={t("credit.save")} disabled={amount <= 0 || credit.status === "block" || !allowed} onPress={save} />}
     >
       <Card tone="surfaceMuted">
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{customer.name}</AppText>
       </Card>
       <AmountCard testID="credit-amount" label={t("credit.amount_label")} amount={amount} />
       <CreditLimitNotice status={credit.status} limit={credit.limit} />
+      {situation && check ? <CustomerCreditNotice name={customer.name} credit={situation} check={check} confirmed={confirmed} onConfirm={setConfirmed} /> : null}
       <NumPad backLabel={t("common.back")} onKey={(key) => setDigits((d) => appendDigits(d, key))} />
       <View style={{ gap: 8 }}>
         <AppText variant="bodyMd" style={{ fontFamily: "Inter_600SemiBold" }}>{t("credit.due")}</AppText>

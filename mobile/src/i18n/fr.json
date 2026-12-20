@@ -2194,5 +2194,27 @@
     "debts_banner_one": "{{count}} client à relancer aujourd'hui",
     "debts_banner_other": "{{count}} clients à relancer aujourd'hui",
     "debts_banner_hint": "Envoyez un rappel poli par WhatsApp."
+  },
+  "limit": {
+    "title": "Plafond de crédit",
+    "hint": "Au-delà, le téléphone vous prévient.",
+    "none_hint": "Fixez un montant maximum que ce client peut devoir.",
+    "set_by_owner": "Fixé par le patron.",
+    "none": "Aucun",
+    "set": "Fixer un plafond",
+    "change": "Changer le plafond",
+    "other": "Autre montant",
+    "amount": "Montant du plafond (F)",
+    "card_room": "Doit {{owed}} · peut encore prendre {{amount}} à crédit",
+    "card_over": "Doit {{owed}} · {{amount}} au-dessus du plafond",
+    "suggest": "Conseillé : {{amount}}",
+    "suggest_why": "{{name}} a déjà remboursé une dette de {{amount}} en entier. Toucher pour choisir.",
+    "room": "{{name}} peut encore prendre {{amount}} à crédit (plafond {{limit}}).",
+    "over_title": "Plafond dépassé de {{amount}}",
+    "over_text": "{{name}} doit déjà {{owed}}. Avec cette vente : {{after}}, pour un plafond de {{limit}}.",
+    "late_one": "{{name}} a {{count}} jour de retard sur {{amount}}.",
+    "late_other": "{{name}} a {{count}} jours de retard sur {{amount}}.",
+    "blocked": "Crédit refusé : demandez au patron ou au gérant.",
+    "confirm": "Vendre quand même à crédit"
   }
 }

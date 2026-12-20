@@ -8,13 +8,15 @@ import {
   Card,
   ChipGroup,
   CreditLimitNotice,
+  CustomerCreditNotice,
   CustomerPicker,
   NewCustomerForm,
   NumPad,
   PaymentIcon,
   Screen,
 } from "@/components";
-import { customerRemaining, recordSplitSale } from "@/data/debts";
+import { customerCredit, customerRemaining, recordSplitSale } from "@/data/debts";
+import { creditAllowed, customerCreditCheck } from "@/domain/customerCredit";
 import { cartTotal, type CartLine } from "@/data/sales";
 import { addDays, todayIso } from "@/domain/debts";
 import { emptySplit, fillRest, SPLIT_METHODS, splitState, type SplitMethod } from "@/domain/split";
@@ -22,7 +24,7 @@ import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { appendDigits, formatAmount } from "@/lib/format";
 import { useLastSale } from "@/store/lastSale";
-import { useCreditCheck } from "@/store/role";
+import { useCreditCheck, useRole } from "@/store/role";
 import { useSession } from "@/store/session";
 import { useTheme } from "@/theme";
 
@@ -74,7 +76,13 @@ export default function SplitPaymentScreen() {
   const [due, setDue] = useState<Due>("1w");
   const state = splitState(total, amounts);
   const credit = useCreditCheck(state.credit);
+  // Plafond et retard du client qui prend la part à crédit.
+  const role = useRole();
+  const situation = useMemo(() => (customer ? customerCredit(customer.id) : null), [customer]);
+  const check = situation && state.credit > 0 ? customerCreditCheck(situation, state.credit, role) : null;
+  const [confirmed, setConfirmed] = useState(false);
   const blocked = credit.status === "block";
+  const customerOk = check === null || creditAllowed(check.status, confirmed);
 
   const type = (key: Parameters<typeof appendDigits>[1]) =>
     setAmounts((a) => ({ ...a, [active]: Number(appendDigits(a[active] ? String(a[active]) : "", key) || 0) }));
@@ -102,7 +110,7 @@ export default function SplitPaymentScreen() {
         title={t("split.title")}
         back
         speech={t("split.speech_customer")}
-        footer={customer ? <Button testID="split-save" label={t("split.save")} disabled={blocked} onPress={save} /> : undefined}
+        footer={customer ? <Button testID="split-save" label={t("split.save")} disabled={blocked || !customerOk} onPress={save} /> : undefined}
       >
         <Card tone="surfaceMuted">
           <AppText variant="bodyMd">{t("split.credit_part", { amount: formatAmount(state.credit) })}</AppText>
@@ -115,6 +123,9 @@ export default function SplitPaymentScreen() {
                 <AppText variant="bodyMd" style={styles.semi}>{customer.name}</AppText>
               </Card>
             </Pressable>
+            {situation && check ? (
+              <CustomerCreditNotice name={customer.name} credit={situation} check={check} confirmed={confirmed} onConfirm={setConfirmed} />
+            ) : null}
             <View style={{ gap: 8 }}>
               <AppText variant="bodyMd" style={styles.semi}>{t("credit.due")}</AppText>
               <ChipGroup<Due>

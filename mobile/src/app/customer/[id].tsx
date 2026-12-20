@@ -3,16 +3,19 @@ import { BellRing, ChevronRight, Crown, HandCoins, MessageSquareText, Plus, Shop
 import { useState } from "react";
 import { Linking, StyleSheet, View } from "react-native";
 
-import { AppText, Avatar, BrandIcon, Button, Card, ListRow, LoyaltyCardView, Notice, ProgressBar, Screen, Tap } from "@/components";
+import { AppText, Avatar, BrandIcon, Button, Card, CustomerLimitCard, ListRow, LoyaltyCardView, Notice, ProgressBar, Screen, Tap } from "@/components";
 import { useLoyaltyCard } from "@/data/loyalty";
-import { logWhatsAppReminder, requestSmsReminder, setPromoConsent, setSmsConsent } from "@/data/debts";
+import { customerCredit, logWhatsAppReminder, requestSmsReminder, setPromoConsent, setSmsConsent } from "@/data/debts";
 import { useCustomerCard, type HistoryItem } from "@/data/debtsQueries";
-import { reminderText, whatsappLink } from "@/domain/debts";
+import { reminderMessage } from "@/domain/debtReminders";
+import { whatsappLink } from "@/domain/debts";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
 import { formatAmount, formatDay, formatPhone } from "@/lib/format";
 import { isPremium } from "@/domain/subscription";
+import { useRole } from "@/store/role";
 import { useSession } from "@/store/session";
+import { useSettings } from "@/store/settings";
 import { useSubscription } from "@/store/subscription";
 import { useTheme, type Colors } from "@/theme";
 
@@ -35,15 +38,33 @@ export default function CustomerScreen() {
   const loyalty = useLoyaltyCard(id);
   const [smsRequested, setSmsRequested] = useState(false);
   const premium = useSubscription((st) => isPremium(st.sub));
+  const role = useRole();
+  // Même message que l'écran « Rappels de dettes » (ton, langue, numéro pour payer).
+  const tone = useSettings((s) => s.debtTone);
+  const lang = useSettings((s) => s.debtLang);
+  const payNumber = useSettings((s) => s.debtPayNumber);
   const c = card.customer;
   if (!c) return <Screen title="" back>{null}</Screen>;
 
   const pct = card.initial > 0 ? card.paid / card.initial : 0;
+  const credit = { ...customerCredit(c.id), limit: c.creditLimit, owed: card.remaining };
   const canRemind = card.remaining > 0 && card.mainDebtId;
 
   const whatsapp = async () => {
     if (!c.phone || !card.mainDebtId) return;
-    await Linking.openURL(whatsappLink(c.phone, reminderText(c.name, shop.name, card.remaining)));
+    const late = credit.daysLate > 0;
+    const text = reminderMessage({
+      name: c.name,
+      shop: shop.name,
+      remaining: card.remaining,
+      dueDate: late ? card.lateSince : null,
+      daysLate: credit.daysLate,
+      kind: late ? "late" : "soon",
+      payNumber: payNumber?.trim() || null,
+      tone,
+      lang,
+    });
+    await Linking.openURL(whatsappLink(c.phone, text));
     logWhatsAppReminder(shop.id, card.mainDebtId);
   };
 
@@ -92,6 +113,13 @@ export default function CustomerScreen() {
           {t("customer.paid_progress", { paid: formatAmount(card.paid), percent: Math.round(pct * 100) })}
         </AppText>
       </Card>
+
+      <CustomerLimitCard
+        customerId={c.id}
+        name={c.name}
+        credit={credit}
+        canEdit={role !== "seller"}
+      />
 
       {canRemind ? (
         <Button

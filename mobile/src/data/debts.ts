@@ -12,6 +12,7 @@ import { and, asc, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { saveLocal, saveManyLocal, type LocalWrite } from "@/db/local";
 import { customers, debts, payments } from "@/db/schema";
+import { creditOf, type CustomerCredit } from "@/domain/customerCredit";
 import { allocatePayment, computeDebtState, todayIso } from "@/domain/debts";
 import { splitParts, splitState, type SplitAmounts } from "@/domain/split";
 import { newId, nowIso } from "@/lib/ids";
@@ -209,6 +210,26 @@ export function customerName(customerId: string): string | null {
 
 export function customerRemaining(customerId: string): number {
   return openDebtsOf(customerId).reduce((s, d) => s + d.amountRemaining, 0);
+}
+
+/** Plafond, reste à payer, retard et plus grosse dette remboursée d'un client. */
+export function customerCredit(customerId: string, today = todayIso()): CustomerCredit {
+  const limit = db.select({ l: customers.creditLimit }).from(customers).where(eq(customers.id, customerId)).get()?.l ?? null;
+  const rows = db
+    .select({ amountInitial: debts.amountInitial, amountRemaining: debts.amountRemaining, dueDate: debts.dueDate })
+    .from(debts)
+    .where(and(eq(debts.customerId, customerId), isNull(debts.deletedAt)))
+    .all();
+  return creditOf(limit, rows, today);
+}
+
+/** Plafond de crédit du client (null : pas de plafond). Réservé au patron et au gérant. */
+export function setCustomerCreditLimit(customerId: string, limit: number | null): void {
+  const c = db.select().from(customers).where(eq(customers.id, customerId)).get();
+  if (!c) return;
+  const value = limit !== null && limit > 0 ? Math.round(limit) : null;
+  if (value === c.creditLimit) return;
+  saveLocal("customers", { ...c, creditLimit: value }, { changedFields: ["creditLimit"], baseVersion: c.version });
 }
 
 /**

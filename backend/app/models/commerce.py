@@ -104,6 +104,9 @@ class Customer(SyncMixin, Base):
     )
     promo_consent_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     notes: Mapped[str | None] = mapped_column(Text)
+    # Plafond de crédit de ce client (F CFA) : au-delà, le téléphone prévient avant une
+    # vente à crédit. Réglé par le patron ou le gérant, jamais par un vendeur.
+    credit_limit: Mapped[int | None] = mapped_column(BigInteger)
 
 
 class Supplier(SyncMixin, Base):

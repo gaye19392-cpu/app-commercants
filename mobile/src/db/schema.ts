@@ -127,6 +127,8 @@ export const customers = sqliteTable(
     promoConsent: integer("promo_consent", { mode: "boolean" }).notNull().default(false),
     promoConsentAt: text("promo_consent_at"),
     notes: text("notes"),
+    /** Plafond de crédit du client (F CFA, null : pas de plafond). Patron ou gérant. */
+    creditLimit: integer("credit_limit"),
   },
   (t) => [index("ix_customers_shop").on(t.shopId, t.deletedAt)],
 );

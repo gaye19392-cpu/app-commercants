@@ -1571,5 +1571,13 @@ DO $$
 
 UPDATE alembic_version SET version_num='0023' WHERE alembic_version.version_num = '0022';
 
+-- Running upgrade 0023 -> 0024
+
+ALTER TABLE customers ADD COLUMN credit_limit BIGINT;
+
+ALTER TABLE customers ADD CONSTRAINT ck_customers_credit_limit CHECK (credit_limit IS NULL OR credit_limit >= 0);
+
+UPDATE alembic_version SET version_num='0024' WHERE alembic_version.version_num = '0023';
+
 COMMIT;
 

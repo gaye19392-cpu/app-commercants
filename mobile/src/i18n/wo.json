@@ -2194,5 +2194,27 @@
     "debts_banner_one": "{{count}} kiliyaan ngay fàttali tey",
     "debts_banner_other": "{{count}} kiliyaan ngay fàttali tey",
     "debts_banner_hint": "Yónnee fàttali bu teey ci WhatsApp."
+  },
+  "limit": {
+    "title": "Kemu bor",
+    "hint": "Su ko weesee, telefon bi dina la artu.",
+    "none_hint": "Tànn xaalis bu ëpp bi kiliyaan bii mën a ameel bor.",
+    "set_by_owner": "Boroom bitig bi moo ko tànn.",
+    "none": "Amul",
+    "set": "Tànn kemu bor",
+    "change": "Soppi kemu bor bi",
+    "other": "Beneen xaalis",
+    "amount": "Kemu bor bi (F)",
+    "card_room": "Amna bor bu {{owed}} · mën na jël ci bor {{amount}} ba tey",
+    "card_over": "Amna bor bu {{owed}} · weesu na kem bi {{amount}}",
+    "suggest": "Li gën : {{amount}}",
+    "suggest_why": "{{name}} fey na bor bu {{amount}} bépp. Bësal ngir tànn.",
+    "room": "{{name}} mën na jël ci bor {{amount}} ba tey (kem bi : {{limit}}).",
+    "over_title": "Weesu na kem bi {{amount}}",
+    "over_text": "{{name}} amna bor bu {{owed}}. Ak jaay bii : {{after}}, kem bi : {{limit}}.",
+    "late_one": "{{name}} yàgg na {{count}} fan ci {{amount}}.",
+    "late_other": "{{name}} yàgg na {{count}} fan ci {{amount}}.",
+    "blocked": "Bor bi mënul : laajal boroom bitig bi walla njiit li.",
+    "confirm": "Jaay ko ci bor rekk"
   }
 }

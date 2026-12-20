@@ -99,6 +99,10 @@ SELLER_MASKED: dict[str, dict[str, Any]] = {
     "products": {"buy_price": 0, "supplier_id": None},
     "sale_items": {"unit_cost": 0},
 }
+# Vendeur : colonnes qu'il ne peut ni fixer ni changer (ignorées s'il les envoie).
+SELLER_READONLY = {
+    "customers": {"credit_limit"},
+}
 # Colonnes calculées par le serveur : acceptées à la création seulement (ou jamais).
 DERIVED_ON_UPDATE = {
     "products": {"stock_qty"},
@@ -347,6 +351,8 @@ async def _apply_mutable(
     shop_id: uuid.UUID,
     device_id: str,
     created: list[uuid.UUID] | None = None,
+    *,
+    seller: bool = False,
 ) -> Conflict | None:
     table = TABLES[change.table]
     row = (
@@ -367,6 +373,9 @@ async def _apply_mutable(
 
     values = _clean(change)
     stock_delta = values.pop("stock_delta", None)
+    if seller:
+        for column in SELLER_READONLY.get(change.table, ()):
+            values.pop(column, None)
 
     if row is None:
         await _check_references(session, change.table, shop_id, values)
@@ -535,7 +544,12 @@ async def push(
                     )
                 else:
                     conflict = await _apply_mutable(
-                        session, change, payload.shop_id, payload.device_id, new_debts
+                        session,
+                        change,
+                        payload.shop_id,
+                        payload.device_id,
+                        new_debts,
+                        seller=role == "seller",
                     )
                     if conflict:
                         conflicts.append(conflict)

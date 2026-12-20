@@ -64,9 +64,11 @@ export function seedDemo(): void {
       ["c4", "Moussa Diop", 30000, 10000, "partial", due(1), "+221701112233", false],
       ["c5", "Omar Sow", 10000, 0, "open", "2099-06-28", null, false],
     ] as const;
+    // Plafonds de crédit : Awa a encore de la marge, Fatou est déjà au-dessus.
+    const limits: Record<string, number> = { c1: 30_000, c2: 10_000 };
     for (const [id, name, initial, paid, status, due, phone, consent] of people) {
       tx.insert(customers)
-        .values({ ...base, id, name, phone, smsConsent: consent, smsConsentAt: consent ? today(7) : null, promoConsent: phone !== null, promoConsentAt: phone ? today(7, 20) : null })
+        .values({ ...base, id, name, phone, creditLimit: limits[id] ?? null, smsConsent: consent, smsConsentAt: consent ? today(7) : null, promoConsent: phone !== null, promoConsentAt: phone ? today(7, 20) : null })
         .onConflictDoNothing()
         .run();
       tx.insert(debts)
