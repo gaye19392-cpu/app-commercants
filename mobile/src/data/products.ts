@@ -7,7 +7,7 @@ import { and, asc, eq, isNull, like, ne, or, sql } from "drizzle-orm";
 import { useLiveQuery } from "drizzle-orm/expo-sqlite";
 
 import { db } from "@/db/client";
-import { deleteLocal, saveLocal } from "@/db/local";
+import { deleteLocal, saveLocal, saveManyLocal, type LocalWrite } from "@/db/local";
 import { products } from "@/db/schema";
 import { normalizeBarcode } from "@/domain/barcode";
 import { promoError } from "@/domain/promo";
@@ -16,6 +16,7 @@ import { newId } from "@/lib/ids";
 import { deletePhoto } from "@/lib/photos";
 import { deviceId } from "@/store/session";
 
+import { priceChangeWrite, type PriceContext } from "./priceChanges";
 import { recordMovements } from "./stockMovements";
 
 export type Product = typeof products.$inferSelect;
@@ -88,7 +89,11 @@ export function createProduct(shopId: string, input: ProductInput): string {
 }
 
 /** Modification (nom, prix, seuil, photo). Le stock se change avec restock(). */
-export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "stockQty">>): void {
+/**
+ * Modifie la fiche. Si le prix d'achat ou de vente change, le changement est gardé dans
+ * l'historique des prix (même transaction), avec son origine (fiche, arrivage, fournisseur).
+ */
+export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "stockQty">>, price: PriceContext = { source: "edit" }): void {
   const current = db.select().from(products).where(eq(products.id, id)).get();
   if (!current) return;
   if (patch.barcode !== undefined) patch = { ...patch, barcode: normalizeBarcode(patch.barcode) };
@@ -110,7 +115,10 @@ export function updateProduct(id: string, patch: Partial<Omit<ProductInput, "sto
     db.update(products).set({ localPhotoUri: next.localPhotoUri }).where(eq(products.id, id)).run();
     return;
   }
-  saveLocal("products", { ...next, deviceId: deviceId() }, { changedFields: changed, baseVersion: current.version });
+  const writes: LocalWrite[] = [{ table: "products", row: { ...next, deviceId: deviceId() }, changedFields: changed, baseVersion: current.version }];
+  const history = priceChangeWrite(current.shopId, id, current, next, price);
+  if (history) writes.push(history);
+  saveManyLocal(writes);
 }
 
 /**

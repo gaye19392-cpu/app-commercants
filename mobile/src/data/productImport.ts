@@ -15,6 +15,7 @@ import { newId } from "@/lib/ids";
 import { readSheet } from "@/lib/sheetRead";
 import { buildXlsx } from "@/lib/xlsx";
 
+import { priceChangeWrite } from "./priceChanges";
 import { prepareMovements } from "./stockMovements";
 import { deviceId } from "@/store/session";
 
@@ -97,12 +98,11 @@ export function applyImport(shopId: string, plan: ImportPlan): { created: number
       changed.push(changed.includes("wholesalePrice") ? "wholesaleMinQty" : "wholesalePrice");
     }
     if (changed.length) {
-      writes.push({
-        table: "products",
-        row: { ...row, ...u.patch, deviceId: device },
-        changedFields: changed,
-        baseVersion: row.version,
-      });
+      const next = { ...row, ...u.patch, deviceId: device };
+      writes.push({ table: "products", row: next, changedFields: changed, baseVersion: row.version });
+      // Nouveaux prix du fichier : gardés dans l'historique des prix.
+      const history = priceChangeWrite(shopId, row.id, row, next, { source: "import" });
+      if (history) writes.push(history);
     }
     if (u.stockDelta) deltas.push({ id: u.id, delta: u.stockDelta });
   }

@@ -283,6 +283,26 @@ export const stockMovements = sqliteTable(
   (t) => [index("ix_stock_movements_shop_moved_at").on(t.shopId, t.movedAt), index("ix_stock_movements_product").on(t.productId, t.movedAt)],
 );
 
+/**
+ * Changement du prix d'achat ou de vente d'un produit (historique des prix). Immuable ;
+ * jamais reçu par le vendeur. source : fiche produit, arrivage ou import Excel.
+ */
+export const priceChanges = sqliteTable(
+  "price_changes",
+  {
+    ...syncColumns,
+    productId: text("product_id").notNull(),
+    oldBuy: integer("old_buy").notNull(),
+    newBuy: integer("new_buy").notNull(),
+    oldSell: integer("old_sell").notNull(),
+    newSell: integer("new_sell").notNull(),
+    source: text("source", { enum: ["edit", "restock", "import"] }).notNull(),
+    supplierId: text("supplier_id"),
+    changedAt: text("changed_at").notNull(),
+  },
+  (t) => [index("ix_price_changes_product").on(t.productId, t.changedAt), index("ix_price_changes_shop").on(t.shopId, t.changedAt)],
+);
+
 /** Lot d'un produit et sa date de péremption (AAAA-MM-JJ) ; qty : quantité reçue. */
 export const productLots = sqliteTable(
   "product_lots",
@@ -484,6 +504,7 @@ export const SYNCED_TABLES = {
   cash_closings: cashClosings,
   stock_movements: stockMovements,
   product_lots: productLots,
+  price_changes: priceChanges,
   suppliers,
   supplier_purchases: supplierPurchases,
   reminders,

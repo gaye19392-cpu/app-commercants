@@ -52,6 +52,7 @@ IMMUTABLE = {
     "cash_closings",
     "stock_movements",
     "supplier_purchases",
+    "price_changes",
 }
 
 # Colonnes gérées uniquement par le serveur.
@@ -84,6 +85,8 @@ SELLER_HIDDEN_TABLES = {
     "suppliers",
     "supplier_purchases",
     "stock_movements",
+    # Historique des prix d'achat.
+    "price_changes",
     # La tontine est l'affaire du patron, pas celle de la boutique.
     "tontines",
     "tontine_members",

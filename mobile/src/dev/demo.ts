@@ -4,7 +4,7 @@
  * les captures d'écran. N'envoie rien au serveur et n'est jamais actif par défaut.
  */
 import { db } from "@/db/client";
-import { campaigns, contributions, productLots, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
+import { campaigns, contributions, priceChanges, productLots, customers, debts, expenses, goals, invoices, payments, products, profile, saleItems, sales, shops, suppliers, tontineMembers, tontines } from "@/db/schema";
 import { addDays, todayIso } from "@/domain/debts";
 import { monthKey } from "@/domain/monthly";
 import { promoUntilFor } from "@/domain/promo";
@@ -125,7 +125,7 @@ export function seedDemo(): void {
       .run();
     tx.insert(products)
       .values([
-        { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1200, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5, supplierId: "f1" },
+        { ...base, id: "p1", name: "Sucre 1 kg", buyPrice: 1350, sellPrice: 1500, stockQty: 2, lowStockThreshold: 5, supplierId: "f1" },
         { ...base, id: "p2", name: "Huile 2 L", buyPrice: 3000, sellPrice: 3500, stockQty: 1, lowStockThreshold: 3, supplierId: "f2" },
         { ...base, id: "p3", supplierId: "f1", name: "Riz parfumé 5 kg", buyPrice: 2350, sellPrice: 2500, stockQty: 12, lowStockThreshold: 3, wholesalePrice: 2400, wholesaleMinQty: 5, barcode: "6111245591234" },
         { ...base, id: "p4", supplierId: "f1", name: "Thé vert", buyPrice: 1100, sellPrice: 1500, stockQty: 24, lowStockThreshold: 5, wholesalePrice: 1300, wholesaleMinQty: 10, barcode: "6111000456781", promoPrice: 1350, promoUntil: promoUntilFor("1w", todayIso()) },
@@ -169,6 +169,18 @@ export function seedDemo(): void {
         .onConflictDoNothing()
         .run();
     }
+    // Prix d'achat : le sucre a augmenté chez le grossiste (marge en baisse), l'huile aussi
+    // mais son prix de vente a suivi, le thé a baissé.
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+    tx.insert(priceChanges)
+      .values([
+        { ...base, id: "pc1", productId: "p1", oldBuy: 1100, newBuy: 1200, oldSell: 1400, newSell: 1500, source: "edit" as const, changedAt: daysAgo(40) },
+        { ...base, id: "pc2", productId: "p1", oldBuy: 1200, newBuy: 1350, oldSell: 1500, newSell: 1500, source: "restock" as const, supplierId: "f1", changedAt: daysAgo(3) },
+        { ...base, id: "pc3", productId: "p2", oldBuy: 2800, newBuy: 3000, oldSell: 3300, newSell: 3500, source: "restock" as const, supplierId: "f2", changedAt: daysAgo(10) },
+        { ...base, id: "pc4", productId: "p4", oldBuy: 1200, newBuy: 1100, oldSell: 1500, newSell: 1500, source: "restock" as const, supplierId: "f1", changedAt: daysAgo(6) },
+      ])
+      .onConflictDoNothing()
+      .run();
     // Devis et factures : un devis en attente, un devis expiré, une facture en retard.
     const day = todayIso();
     const items = (rows: [string | null, string, number, number][]) =>

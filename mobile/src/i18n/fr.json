@@ -277,7 +277,8 @@
     "tile_broadcast": "Messages clients",
     "tile_monthly": "Bilan du mois",
     "tile_expiry": "Péremption",
-    "tile_goal": "Objectif du mois"
+    "tile_goal": "Objectif du mois",
+    "tile_prices": "Prix d'achat"
   },
   "privacy": {
     "title": "Confidentialité",
@@ -2103,5 +2104,40 @@
     "celebrate_title": "Objectif atteint !",
     "celebrate_text": "Vous avez vendu plus de {{target}} ce mois-ci. Bravo, continuez comme ça !",
     "celebrate_ok": "Merci !"
+  },
+  "prices": {
+    "title": "Prix d'achat",
+    "speech": "Quand votre fournisseur augmente ses prix, votre marge baisse. Ici, vous voyez les produits touchés et un nouveau prix de vente pour garder votre bénéfice.",
+    "buy_up": "Prix d'achat en hausse : {{from}} → {{to}}",
+    "buy_down": "Prix d'achat en baisse : {{from}} → {{to}}",
+    "margin_moves": "Votre marge par unité passe de {{from}} à {{to}}.",
+    "margin_kept": "Votre marge est gardée : {{amount}} par unité.",
+    "suggest_title": "Nouveau prix de vente proposé, touchez pour l'appliquer",
+    "keep_margin": "Garder {{margin}} de marge",
+    "keep_percent": "Garder {{percent}} % de marge",
+    "history_title": "Historique des prix",
+    "buy": "Achat",
+    "sell": "Vente",
+    "buy_price": "Prix d'achat",
+    "unit_margin": "Marge par unité",
+    "source_edit": "Fiche produit",
+    "source_restock": "Arrivage",
+    "source_import": "Import Excel",
+    "source_supplier": "Arrivage · {{name}}",
+    "alerts_title_one": "{{count}} produit : marge en baisse",
+    "alerts_title_other": "{{count}} produits : marge en baisse",
+    "alerts_hint": "Le prix d'achat a monté, le prix de vente est resté le même.",
+    "alert_when": "Hausse du {{date}}",
+    "alert_when_supplier": "Hausse du {{date}} · {{name}}",
+    "alert_sell": "Vous vendez encore à {{price}}.",
+    "apply": "Vendre à {{price}}",
+    "keep": "Garder mon prix ({{price}})",
+    "ok_title": "Vos marges tiennent",
+    "ok_text": "Aucune hausse de prix d'achat sans nouveau prix de vente.",
+    "recent_title": "Derniers changements de prix",
+    "recent_none": "Aucun changement de prix ces 60 derniers jours. Ils s'affichent quand vous modifiez un prix sur la fiche d'un produit.",
+    "home_todo_one": "{{count}} produit : marge en baisse",
+    "home_todo_other": "{{count}} produits : marge en baisse",
+    "home_todo_hint": "Prix d'achat en hausse : revoyez le prix de vente"
   }
 }

@@ -13,7 +13,7 @@ export function createMemoryDb() {
 }
 
 export function clearTables(sqlite: { exec: (s: string) => void }) {
-  for (const t of ["sales", "sale_items", "sale_payments", "expenses", "products", "customers", "debts", "payments", "cash_closings", "stock_movements", "product_lots", "suppliers", "supplier_purchases", "reminders", "invoices", "campaigns", "outbox"]) {
+  for (const t of ["sales", "sale_items", "sale_payments", "expenses", "products", "customers", "debts", "payments", "cash_closings", "stock_movements", "product_lots", "price_changes", "suppliers", "supplier_purchases", "reminders", "invoices", "campaigns", "outbox"]) {
     sqlite.exec(`DELETE FROM ${t}`);
   }
 }

@@ -1523,5 +1523,53 @@ DO $$
 
 UPDATE alembic_version SET version_num='0022' WHERE alembic_version.version_num = '0021';
 
+-- Running upgrade 0022 -> 0023
+
+CREATE TABLE price_changes (
+    product_id UUID NOT NULL, 
+    old_buy BIGINT NOT NULL, 
+    new_buy BIGINT NOT NULL, 
+    old_sell BIGINT NOT NULL, 
+    new_sell BIGINT NOT NULL, 
+    source VARCHAR(8) NOT NULL, 
+    supplier_id UUID, 
+    changed_at TIMESTAMP WITH TIME ZONE NOT NULL, 
+    id UUID NOT NULL, 
+    deleted_at TIMESTAMP WITH TIME ZONE, 
+    version INTEGER DEFAULT 1 NOT NULL, 
+    device_id VARCHAR(64), 
+    server_seq BIGINT DEFAULT nextval('sync_seq') NOT NULL, 
+    shop_id UUID NOT NULL, 
+    created_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT now() NOT NULL, 
+    CONSTRAINT pk_price_changes PRIMARY KEY (id), 
+    CONSTRAINT ck_price_changes_something_changed CHECK (old_buy <> new_buy OR old_sell <> new_sell), 
+    CONSTRAINT ck_price_changes_prices_positive CHECK (old_buy >= 0 AND new_buy >= 0 AND old_sell >= 0 AND new_sell >= 0), 
+    CONSTRAINT ck_price_changes_source_valid CHECK (source IN ('edit', 'restock', 'import')), 
+    CONSTRAINT fk_price_changes_product_id_products FOREIGN KEY(product_id) REFERENCES products (id) ON DELETE CASCADE, 
+    CONSTRAINT fk_price_changes_supplier_id_suppliers FOREIGN KEY(supplier_id) REFERENCES suppliers (id) ON DELETE SET NULL, 
+    CONSTRAINT fk_price_changes_shop_id_shops FOREIGN KEY(shop_id) REFERENCES shops (id) ON DELETE CASCADE
+);
+
+CREATE INDEX ix_price_changes_shop_seq ON price_changes (shop_id, server_seq);
+
+CREATE INDEX ix_price_changes_product ON price_changes (product_id, changed_at);
+
+CREATE TRIGGER trg_price_changes_immutable BEFORE UPDATE ON price_changes FOR EACH ROW EXECUTE FUNCTION forbid_financial_update();
+
+ALTER TABLE price_changes ENABLE ROW LEVEL SECURITY;
+
+DO $$
+        DECLARE r text;
+        BEGIN
+            FOREACH r IN ARRAY ARRAY['anon', 'authenticated'] LOOP
+                IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) THEN
+                    EXECUTE 'REVOKE ALL ON TABLE price_changes FROM ' || quote_ident(r);
+                END IF;
+            END LOOP;
+        END $$;;
+
+UPDATE alembic_version SET version_num='0023' WHERE alembic_version.version_num = '0022';
+
 COMMIT;
 

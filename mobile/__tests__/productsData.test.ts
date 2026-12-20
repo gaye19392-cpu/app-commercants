@@ -36,7 +36,10 @@ describe("produits", () => {
   it("modification : seuls les champs changés sont signalés (fusion champ par champ)", () => {
     const id = createProduct(SHOP, base);
     updateProduct(id, { sellPrice: 2700, name: "Riz parfumé 5 kg" });
-    const last = db.select().from(outbox).all().at(-1)!;
+    // Le changement de prix part aussi dans l'historique des prix (price_changes).
+    const sent = db.select().from(outbox).all();
+    expect(sent.at(-1)!.tableName).toBe("price_changes");
+    const last = sent.filter((o) => o.tableName === "products").at(-1)!;
     expect(last.fields).toEqual(["sell_price"]);
     expect(last.baseVersion).toBe(1);
     expect(product(id).sellPrice).toBe(2700);

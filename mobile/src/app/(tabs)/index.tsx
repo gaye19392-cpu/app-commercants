@@ -29,6 +29,7 @@ import { AppText, GoalHomeCard, HEALTH_ACTION, HEALTH_ICON, healthMessage, Listi
 import { dayStartIso, useClosings } from "@/data/cashClosing";
 import { useShopHealth } from "@/data/health";
 import { useExpiryAlerts } from "@/data/expiry";
+import { useMarginAlerts } from "@/data/priceChanges";
 import { useSalesGoal } from "@/data/salesGoal";
 import { useDebtsSummary, useLowStockCount, useSummary, useTodaySales, useYesterdayProfit } from "@/data/home";
 import { useMarketPreview } from "@/data/market";
@@ -95,6 +96,8 @@ function HomeContent() {
   const monthlyDue = seesReports && new Date().getUTCDate() <= 7 && monthlySeen !== lastMonth ? lastMonth : null;
   const restockCount = useRestock(shop.id).lines.length;
   const expiring = useExpiryAlerts(shop.id).length;
+  // Patron et gérant : produits dont la marge a baissé (prix d'achat monté, prix de vente inchangé).
+  const marginDrops = useMarginAlerts(shop.id).alerts.length;
   // Patron et gérant : objectif de ventes du mois (fêté par BadgeWatcher quand il est atteint).
   const salesGoal = useSalesGoal(shop.id);
   useFocusEffect(
@@ -166,7 +169,7 @@ function HomeContent() {
     ) : null,
     profit,
     goal: seesReports ? <GoalHomeCard pace={salesGoal.pace} money={money} /> : null,
-    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} />,
+    todo: <TodoCard orders={newOrders} closingDue={closingDue} late={debts.late} lowStock={lowStock} restock={canRestock ? restockCount : null} health={seesProfit ? health : null} monthly={monthlyDue} expiring={canRestock ? expiring : 0} margins={canRestock ? marginDrops : 0} />,
     debts: <Debtors total={debts.total} customers={debts.byCustomer} />,
     sales: <TodaySales sales={sales} />,
     market,
@@ -434,6 +437,7 @@ function TodoCard({
   health,
   monthly,
   expiring,
+  margins,
 }: {
   orders: number;
   closingDue: boolean;
@@ -446,6 +450,7 @@ function TodoCard({
   monthly: string | null;
   /** Produits qui périment bientôt (patron et gérant). */
   expiring: number;
+  margins: number;
 }) {
   const theme = useTheme();
   const { t } = useTranslation();
@@ -460,6 +465,8 @@ function TodoCard({
     items.push({ key: "late", icon: HandCoins, tone: "danger", soft: "dangerSoft", title: t("home.todo_late", { count: late }), hint: t("home.todo_late_hint"), href: "/debts" });
   if (expiring > 0)
     items.push({ key: "expiry", icon: CalendarClock, tone: "danger", soft: "dangerSoft", title: t("expiry.home_todo", { count: expiring }), hint: t("expiry.home_todo_hint"), href: "/expiry" });
+  if (margins > 0)
+    items.push({ key: "margins", icon: TrendingDown, tone: "danger", soft: "dangerSoft", title: t("prices.home_todo", { count: margins }), hint: t("prices.home_todo_hint"), href: "/prices" });
   if (restock !== null && restock > 0)
     items.push({ key: "restock", icon: CircleAlert, tone: "accentText", soft: "accentSoft", title: t("home.todo_restock", { count: restock }), hint: t("home.todo_restock_hint"), href: "/restock" });
   else if (restock === null && lowStock > 0)

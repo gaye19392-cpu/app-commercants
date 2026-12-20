@@ -61,6 +61,7 @@ const ROUTE_ACTIONS: [prefix: string, action: Action][] = [
   ["/group-orders", "groupOrders"],
   ["/stock-moves", "stockMoves"],
   ["/restock", "products"],
+  ["/prices", "products"],
   ["/expiry", "products"],
   ["/invoices", "reports"],
   ["/broadcast", "reports"],

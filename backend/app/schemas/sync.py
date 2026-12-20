@@ -18,6 +18,7 @@ SyncedTable = Literal[
     "cash_closings",
     "stock_movements",
     "product_lots",
+    "price_changes",
     "suppliers",
     "supplier_purchases",
     "reminders",

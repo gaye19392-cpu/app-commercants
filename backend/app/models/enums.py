@@ -86,6 +86,12 @@ class StockMovementKind(StrEnum):
     ADJUST = "adjust"  # correction depuis la fiche produit
 
 
+class PriceChangeSource(StrEnum):
+    EDIT = "edit"  # fiche produit, sans arrivage
+    RESTOCK = "restock"  # fiche produit, avec un arrivage (souvent chez un fournisseur)
+    IMPORT = "import"  # import Excel
+
+
 class LossReason(StrEnum):
     BROKEN = "broken"  # cassé, abîmé
     EXPIRED = "expired"  # périmé, pourri

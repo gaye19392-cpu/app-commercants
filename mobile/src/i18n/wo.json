@@ -277,7 +277,8 @@
     "tile_broadcast": "Bataaxal kiliyaan",
     "tile_monthly": "Mbindu weer",
     "tile_expiry": "Bésu yàqu",
-    "tile_goal": "Jubluwaay weer wi"
+    "tile_goal": "Jubluwaay weer wi",
+    "tile_prices": "Njëgu jënd"
   },
   "privacy": {
     "title": "Sutura",
@@ -2103,5 +2104,40 @@
     "celebrate_title": "Jot nga sa jubluwaay !",
     "celebrate_text": "Jaay nga lu ëpp {{target}} ci weer wii. Baraka, kontine nii !",
     "celebrate_ok": "Jërëjëf !"
+  },
+  "prices": {
+    "title": "Njëgu jënd",
+    "speech": "Bu sa jaaykat yokkee njëg yi, sa tono dina wàññiku. Fii, dinga gis njaay yi ko laal ak njëgu jaay bu bees ngir denc sa tono.",
+    "buy_up": "Njëgu jënd yokku na : {{from}} → {{to}}",
+    "buy_down": "Njëgu jënd wàññiku na : {{from}} → {{to}}",
+    "margin_moves": "Sa tono ci benn bi dafa jóge {{from}} dem {{to}}.",
+    "margin_kept": "Sa tono des na : {{amount}} ci benn bi.",
+    "suggest_title": "Njëgu jaay bu bees, laal ko ngir jël ko",
+    "keep_margin": "Denc {{margin}} tono",
+    "keep_percent": "Denc {{percent}} % tono",
+    "history_title": "Njëg yi weesu",
+    "buy": "Jënd",
+    "sell": "Jaay",
+    "buy_price": "Njëgu jënd",
+    "unit_margin": "Tono ci benn bi",
+    "source_edit": "Kayitu njaay bi",
+    "source_restock": "Njaay yu dikk",
+    "source_import": "Import Excel",
+    "source_supplier": "Njaay yu dikk · {{name}}",
+    "alerts_title_one": "{{count}} njaay : tono bi wàññiku na",
+    "alerts_title_other": "{{count}} njaay : tono bi wàññiku na",
+    "alerts_hint": "Njëgu jënd bi yokku na, njëgu jaay bi soppiku wul.",
+    "alert_when": "Yokku na ci {{date}}",
+    "alert_when_supplier": "Yokku na ci {{date}} · {{name}}",
+    "alert_sell": "Yaa ngi jaay ci {{price}} ba leegi.",
+    "apply": "Jaay ko {{price}}",
+    "keep": "Denc sama njëg ({{price}})",
+    "ok_title": "Sa tono yi dañoo dëgër",
+    "ok_text": "Amul njëgu jënd bu yokku te njëgu jaay bi soppikuwul.",
+    "recent_title": "Njëg yi mujj a soppiku",
+    "recent_none": "Amul njëg bu soppiku ci 60 fan yii. Dinañu feeñ bu nga soppee njëg ci kayitu benn njaay.",
+    "home_todo_one": "{{count}} njaay : tono bi wàññiku na",
+    "home_todo_other": "{{count}} njaay : tono bi wàññiku na",
+    "home_todo_hint": "Njëgu jënd yokku na : xoolaatal njëgu jaay bi"
   }
 }

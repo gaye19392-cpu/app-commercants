@@ -31,6 +31,7 @@ from app.models.enums import (
     ExpenseCategory,
     LossReason,
     PaymentMethod,
+    PriceChangeSource,
     ReminderChannel,
     ReminderStatus,
     StockMovementKind,
@@ -316,6 +317,41 @@ class ProductLot(SyncMixin, Base):
     # Quantité reçue dans ce lot.
     qty: Mapped[int] = mapped_column(Integer, nullable=False)
     expires_on: Mapped[date] = mapped_column(Date, nullable=False)
+
+
+class PriceChange(SyncMixin, Base):
+    """Changement du prix d'achat ou de vente d'un produit (historique des prix).
+
+    Le téléphone l'écrit quand on modifie la fiche produit (avec ou sans arrivage) ou qu'on
+    importe un fichier Excel. Il sert à voir l'évolution des prix chez le fournisseur et à
+    prévenir quand la marge baisse. Immuable ; patron et gérant seulement (prix d'achat).
+    """
+
+    __tablename__ = "price_changes"
+    __table_args__ = (
+        check_in("source", PriceChangeSource),
+        CheckConstraint(
+            "old_buy >= 0 AND new_buy >= 0 AND old_sell >= 0 AND new_sell >= 0",
+            name="prices_positive",
+        ),
+        CheckConstraint("old_buy <> new_buy OR old_sell <> new_sell", name="something_changed"),
+        Index("ix_price_changes_shop_seq", "shop_id", "server_seq"),
+        Index("ix_price_changes_product", "product_id", "changed_at"),
+    )
+
+    product_id: Mapped[uuid.UUID] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("products.id", ondelete="CASCADE"), nullable=False
+    )
+    old_buy: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    new_buy: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    old_sell: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    new_sell: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    source: Mapped[str] = mapped_column(String(8), nullable=False)
+    # Fournisseur de l'arrivage, s'il y en a un.
+    supplier_id: Mapped[uuid.UUID | None] = mapped_column(
+        UUID(as_uuid=True), ForeignKey("suppliers.id", ondelete="SET NULL")
+    )
+    changed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class Expense(SyncMixin, Base):

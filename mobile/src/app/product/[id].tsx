@@ -20,8 +20,11 @@ import {
   type PaidNow,
   ExpiryDateField,
   ProductLotsCard,
+  BuyPriceChange,
+  PriceHistoryCard,
 } from "@/components";
 import { addLot } from "@/data/expiry";
+import { useProductPrices, useSupplierNames } from "@/data/priceChanges";
 import { barcodeOwner, createProduct, deleteProduct, restock, unitMargin, updateProduct, useProduct, type Product } from "@/data/products";
 import { useTranslation } from "@/i18n";
 import { haptic } from "@/lib/feedback";
@@ -102,6 +105,10 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
   const [expiry, setExpiry] = useState("");
   const [expiryError, setExpiryError] = useState<string | null>(null);
   const margin = unitMargin(toInt(buy), toInt(sell));
+  // Prix d'achat changé sur une fiche existante : l'encadré des prix remplace la ligne de marge.
+  const buyChanged = !!product && product.buyPrice > 0 && toInt(buy) > 0 && toInt(buy) !== product.buyPrice;
+  const priceHistory = useProductPrices(product?.id);
+  const supplierNames = useSupplierNames(shopId);
 
   const choosePhoto = async (source: PhotoSource) => {
     const uri = await pickProductPhoto(source).catch(() => null);
@@ -137,7 +144,8 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       recordRestockPurchase({ shopId, productId, qty, supplierId: supplierId!, amount: purchaseAmount, paidNow, method, stockAlreadySet });
     try {
       if (product) {
-        updateProduct(product.id, input);
+        // Arrivage (avec ou sans fournisseur) : le nouveau prix d'achat est noté comme tel.
+        updateProduct(product.id, input, { source: qty > 0 ? "restock" : "edit", supplierId: buying ? supplierId : null });
         if (buying) purchase(product.id, false);
         else if (qty !== 0) restock(product.id, qty);
         if (expiresOn) addLot(shopId, product.id, qty, expiresOn);
@@ -221,7 +229,8 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
           <TextField testID="product-sell" label={t("product.sell_price")} value={sell} onChangeText={(v) => setSell(v.replace(/\D/g, ""))} keyboardType="number-pad" placeholder="2 500" />
         </View>
       </View>
-      {toInt(sell) > 0 ? (
+      {product ? <BuyPriceChange oldBuy={product.buyPrice} oldSell={product.sellPrice} newBuy={toInt(buy)} sell={toInt(sell)} onPick={(p) => setSell(String(p))} /> : null}
+      {toInt(sell) > 0 && !buyChanged ? (
         margin >= 0 ? (
           <Notice>{t("product.margin", { amount: formatAmount(margin) })}</Notice>
         ) : (
@@ -324,6 +333,7 @@ function ProductForm({ product, initialBarcode, addToSale }: { product: Product 
       </Card>
 
       {product ? <ProductLotsCard productId={product.id} stockQty={product.stockQty} /> : null}
+      {product ? <PriceHistoryCard changes={priceHistory} suppliers={supplierNames} /> : null}
 
       {qty > 0 ? (
         <RestockSupplier
