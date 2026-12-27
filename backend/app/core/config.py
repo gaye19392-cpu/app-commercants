@@ -84,6 +84,9 @@ class Settings(BaseSettings):
 
     # Paiement en ligne. PayTech (prioritaire si ses clés sont présentes) ou PayDunya.
     # Clés dans Render uniquement. Mode test tant que le compte n'est pas activé.
+    # ONLINE_PAYMENTS_ENABLED=false coupe le paiement en ligne sans effacer les clés
+    # (les commandes se paient alors à la livraison).
+    online_payments_enabled: bool = True
     paytech_api_key: str | None = None
     paytech_api_secret: str | None = None
     paytech_env: str = "test"  # test | prod
@@ -98,11 +101,15 @@ class Settings(BaseSettings):
 
     @property
     def paytech_enabled(self) -> bool:
-        return bool(self.paytech_api_key and self.paytech_api_secret)
+        return self.online_payments_enabled and bool(
+            self.paytech_api_key and self.paytech_api_secret
+        )
 
     @property
     def paydunya_enabled(self) -> bool:
-        return bool(self.paydunya_master_key and self.paydunya_private_key and self.paydunya_token)
+        return self.online_payments_enabled and bool(
+            self.paydunya_master_key and self.paydunya_private_key and self.paydunya_token
+        )
 
     @property
     def payments_enabled(self) -> bool:

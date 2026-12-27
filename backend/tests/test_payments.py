@@ -396,3 +396,19 @@ async def test_paytech_test_mode_accepts_small_debit(
         headers={"Content-Type": "application/x-www-form-urlencoded"},
     )
     assert (await client.get("/me/subscription")).json()["plan"] == "premium"
+
+
+def test_switch_turns_online_payments_off_without_removing_keys() -> None:
+    """ONLINE_PAYMENTS_ENABLED=false : paiement coupé, clés gardées (paiement à la livraison)."""
+    from app.core.config import Settings
+
+    on = Settings(supabase_url="http://x", paytech_api_key=KEY, paytech_api_secret=SECRET)
+    off = Settings(
+        supabase_url="http://x",
+        paytech_api_key=KEY,
+        paytech_api_secret=SECRET,
+        online_payments_enabled=False,
+    )
+    assert on.payments_enabled and on.paytech_enabled
+    assert not off.payments_enabled and not off.paytech_enabled and not off.paydunya_enabled
+    assert off.paytech_api_key == KEY
