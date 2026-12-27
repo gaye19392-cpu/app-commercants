@@ -123,13 +123,13 @@ Dans Expo Go, la connexion Google n'est pas disponible (module natif) : utilisez
 
 ## Étape 3 : tester
 
-Prérequis : le numéro de test `221771234567=123456` est enregistré dans Supabase (**Authentication**, puis **Sign In / Providers**, puis **Phone**).
+Prérequis : le numéro de test réservé à la revue (privé, voir [publication.md](publication.md)) est enregistré dans Supabase (**Authentication**, puis **Sign In / Providers**, puis **Phone**).
 
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Ouvrir l'application, choisir « Français », puis « Continuer » | Écran de connexion |
 | 2 | « Continuer avec mon numéro », taper `77 123 45 67`, puis « Recevoir le code » | Écran du code (aucun SMS n'arrive, c'est normal) |
-| 3 | Taper `123456` | Création du code secret |
+| 3 | Taper le code de ce numéro de test | Création du code secret |
 | 4 | Choisir un code secret, le confirmer, puis choisir le mode, la priorité, suivre le tutoriel et créer la boutique | Accueil de la boutique |
 | 5 | Supabase, **Table Editor**, tables `users` et `shops` | Votre profil et votre boutique sont là |
 | 6 | « Nouvelle vente », `2500`, « Enregistrer la vente » | Bandeau « Vente enregistrée » ; « Synchronisé » s'affiche sous le titre peu après |

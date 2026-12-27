@@ -13,7 +13,7 @@ Ce guide suit l'ordre à respecter. Prévoyez environ 1 heure. Aucune clé secr�
 
 1. Supabase → **Authentication** → **Sign In / Providers** → **Phone** → activer.
 2. Choisir un fournisseur de SMS (Twilio, MessageBird, Vonage, Textlocal) et coller ses identifiants. **Les SMS sont payants.**
-3. **Pour la démonstration, sans payer de SMS** : dans la même page, renseignez des **numéros de test**, par exemple `221771234567=123456`. Ce numéro recevra toujours le code `123456`, sans aucun SMS envoyé.
+3. **Pour la démonstration, sans payer de SMS** : dans la même page, renseignez **un** numéro de test au format `221XXXXXXXXX=CODE` (numéro inutilisé, code de 6 chiffres au hasard). Ce numéro recevra toujours ce code, sans aucun SMS envoyé. Ne l'écrivez pas dans le dépôt, qui est public : il sert aussi aux testeurs de Google et d'Apple ([publication.md](publication.md)).
 
 ## 2. Connexion Google
 
@@ -84,7 +84,7 @@ Pour un iPhone, même chose avec `--platform ios` (compte Apple Developer requis
 
 ## 6. Vérifications
 
-- [ ] « Continuer avec mon numéro » avec le numéro de test reçoit le code `123456` et ouvre la création du code secret.
+- [ ] « Continuer avec mon numéro » avec le numéro de test accepte son code et ouvre la création du code secret.
 - [ ] « Continuer avec Google » ouvre la liste des comptes Google du téléphone.
 - [ ] Sur iPhone, « Se connecter avec Apple » apparaît et fonctionne.
 - [ ] Dans Supabase → **Authentication** → **Users**, l'utilisateur apparaît. Dans **Table Editor** → `users`, son profil apparaît aussi.

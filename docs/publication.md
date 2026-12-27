@@ -9,7 +9,7 @@ Textes à copier, réponses aux formulaires et visuels : **[store/google-play/fi
 | # | Quoi | Où | Pourquoi | État au 27/12 |
 |---|---|---|---|---|
 | 1 | Vrais SMS de connexion | Orange + Supabase ([sms.md](sms.md)) | Sans eux, personne ne peut créer de compte par téléphone (Google reste possible) | En attente d'Orange (nom « MonCommerce » chez Free et Expresso) |
-| 2 | Ne garder qu'**un** numéro de test, réservé à la revue, avec un code au hasard | Supabase › Phone | `77 123 45 67 / 123456` est connu de tous (fiche, § 6) | À faire |
+| 2 | Ne garder qu'**un** numéro de test, réservé à la revue, avec un code au hasard | Supabase › Phone | L'ancien numéro de démonstration était connu de tous (fiche, § 6) | Fait (27/12) : ancien numéro supprimé, un seul numéro de revue avec un code au hasard. Il n'est écrit nulle part dans le dépôt : à recopier seulement dans la Play Console (et chez Apple) |
 | 3 | `SUPPORT_EMAIL` (et `SUPPORT_WHATSAPP`) | Render › Environment | Affichés sur les pages confidentialité et suppression du compte, exigées par Google | Pages en ligne (vérifiées) |
 | 4 | Base Supabase à jour | Supabase | Toutes les fonctions de l'application | Fait (version 0024) |
 | 5 | Paiement en ligne : **PayTech en production** (`PAYTECH_ENV=prod`), **ou** retirer les clés PayTech de Render | Render | En mode test, PayTech ne débite que 100 à 150 F : de vraies commandes seraient payées à ce prix | Fait : paiement en ligne coupé (`ONLINE_PAYMENTS_ENABLED=false`, clés gardées), commandes payées à la livraison. Pour le rallumer : compte PayTech activé, `PAYTECH_ENV=prod`, puis `ONLINE_PAYMENTS_ENABLED=true` |
