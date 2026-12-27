@@ -14,7 +14,7 @@ Textes à copier, réponses aux formulaires et visuels : **[store/google-play/fi
 | 4 | Base Supabase à jour | Supabase | Toutes les fonctions de l'application | Fait (version 0024) |
 | 5 | Paiement en ligne : **PayTech en production** (`PAYTECH_ENV=prod`), **ou** retirer les clés PayTech de Render | Render | En mode test, PayTech ne débite que 100 à 150 F : de vraies commandes seraient payées à ce prix | Fait : paiement en ligne coupé (`ONLINE_PAYMENTS_ENABLED=false`, clés gardées), commandes payées à la livraison. Pour le rallumer : compte PayTech activé, `PAYTECH_ENV=prod`, puis `ONLINE_PAYMENTS_ENABLED=true` |
 | 6 | Firebase pour les notifications Android (fichier `GOOGLE_SERVICES_JSON` dans EAS) | [notifications.md](notifications.md) | Sinon les notifications n'arrivent pas sur Android | Fait (fichier et clé FCM V1 dans EAS, clé de signature Android créée) |
-| 7 | Offre payante de Render (Starter, environ 7 $ par mois) | Render › mon-commerce-api › Settings › Instance Type | Le serveur gratuit s'endort après 15 minutes : la première connexion prend près d'une minute et le premier SMS de connexion peut échouer | **À faire** (le serveur est encore en offre gratuite) |
+| 7 | Offre payante de Render (Starter, environ 7 $ par mois) | Render › mon-commerce-api › Settings › Instance Type | Le serveur gratuit s'endort après 15 minutes : la première connexion prend près d'une minute et le premier SMS de connexion peut échouer | Fait (offre Starter 0.5c-512mb depuis le 27/12) |
 
 ### Étape 1 : créer le compte développeur (25 $, une seule fois)
 
