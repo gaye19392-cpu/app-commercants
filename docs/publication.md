@@ -6,15 +6,15 @@ Textes à copier, réponses aux formulaires et visuels : **[store/google-play/fi
 
 ### Avant de commencer (à faire une seule fois)
 
-| # | Quoi | Où | Pourquoi |
-|---|---|---|---|
-| 1 | Vrais SMS de connexion | Orange + Supabase ([sms.md](sms.md)) | Sans eux, personne ne peut créer de compte |
-| 2 | Ne garder qu'**un** numéro de test, réservé à la revue, avec un code au hasard | Supabase › Phone | `77 123 45 67 / 123456` est connu de tous (fiche, § 6) |
-| 3 | `SUPPORT_EMAIL` (et `SUPPORT_WHATSAPP`) | Render › Environment | Affichés sur les pages confidentialité et suppression du compte, exigées par Google |
-| 4 | Base Supabase à jour (`migration_0006_moderation.sql`) | Supabase › SQL Editor | Bloquer et signaler une personne |
-| 5 | Paiement en ligne : **PayTech en production** (`PAYTECH_ENV=prod`), **ou** retirer les clés PayTech de Render | Render | En mode test, PayTech ne débite que 100 à 150 F : de vraies commandes seraient payées à ce prix |
-| 6 | Firebase pour les notifications Android | [notifications.md](notifications.md) | Sinon les notifications n'arrivent pas sur Android |
-| 7 | Offre payante de Render (environ 7 $ par mois) | Render | Le serveur gratuit s'endort, et le premier SMS de connexion échoue |
+| # | Quoi | Où | Pourquoi | État au 27/12 |
+|---|---|---|---|---|
+| 1 | Vrais SMS de connexion | Orange + Supabase ([sms.md](sms.md)) | Sans eux, personne ne peut créer de compte par téléphone (Google reste possible) | En attente d'Orange (nom « MonCommerce » chez Free et Expresso) |
+| 2 | Ne garder qu'**un** numéro de test, réservé à la revue, avec un code au hasard | Supabase › Phone | `77 123 45 67 / 123456` est connu de tous (fiche, § 6) | À faire |
+| 3 | `SUPPORT_EMAIL` (et `SUPPORT_WHATSAPP`) | Render › Environment | Affichés sur les pages confidentialité et suppression du compte, exigées par Google | Pages en ligne (vérifiées) |
+| 4 | Base Supabase à jour | Supabase | Toutes les fonctions de l'application | Fait (version 0024) |
+| 5 | Paiement en ligne : **PayTech en production** (`PAYTECH_ENV=prod`), **ou** retirer les clés PayTech de Render | Render | En mode test, PayTech ne débite que 100 à 150 F : de vraies commandes seraient payées à ce prix | À vérifier |
+| 6 | Firebase pour les notifications Android (fichier `GOOGLE_SERVICES_JSON` dans EAS) | [notifications.md](notifications.md) | Sinon les notifications n'arrivent pas sur Android | À vérifier |
+| 7 | Offre payante de Render (Starter, environ 7 $ par mois) | Render › mon-commerce-api › Settings › Instance Type | Le serveur gratuit s'endort après 15 minutes : la première connexion prend près d'une minute et le premier SMS de connexion peut échouer | **À faire** (le serveur est encore en offre gratuite) |
 
 ### Étape 1 : créer le compte développeur (25 $, une seule fois)
 
@@ -38,7 +38,9 @@ Dans `mobile/`, sur votre PC :
 npx eas-cli@latest build --platform android --profile production
 ```
 
-EAS produit un fichier **`.aab`** (15 à 30 minutes). Téléchargez-le depuis le lien affiché.
+Si EAS demande « Generate a new Android Keystore? », répondez **oui** : EAS garde cette clé de signature (ne la supprimez jamais, elle sert à toutes les mises à jour). Si vos versions de test (`preview`) en ont déjà une, EAS réutilise la même.
+
+EAS produit un fichier **`.aab`** (15 à 30 minutes). Téléchargez-le depuis le lien affiché. Le numéro de version (versionCode) augmente tout seul à chaque construction.
 
 Dans la Play Console : **Tester et publier › Tests › Test interne › Créer une release**, acceptez la **signature des applications par Google Play**, déposez le fichier `.aab`, collez les notes de version (fiche, § 5), puis **Enregistrer**, **Examiner la release**, **Lancer le déploiement**. Ajoutez votre adresse dans l'onglet **Testeurs** et installez l'application depuis le lien de test.
 

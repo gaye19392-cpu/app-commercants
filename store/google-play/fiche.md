@@ -28,13 +28,13 @@ VENTES ET BÉNÉFICE
 CARNET DE DETTES
 • Qui vous doit combien, et depuis quand.
 • Paiements partiels, retards signalés automatiquement.
-• Rappels polis à envoyer par WhatsApp.
+• Rappels polis à envoyer par WhatsApp, et un plafond de crédit par client.
 
 STOCK
-• Alerte avant la rupture, marge gagnée sur chaque produit.
+• Alerte avant la rupture, marge gagnée sur chaque produit, dates de péremption.
 
 REÇUS ET BOUTIQUE EN LIGNE
-• Reçus PDF à partager sur WhatsApp.
+• Reçus, factures et devis en PDF à partager sur WhatsApp.
 • Une page pour votre boutique, avec vos produits et un bouton « Commander sur WhatsApp ».
 • Annuaire des commerces proches.
 
@@ -63,7 +63,7 @@ Essayez sans créer de compte : le mode démonstration montre une boutique d'exe
 |---|---|---|
 | Icône de l'application | `icon-512.png` | 512 × 512, PNG, 1 Mo au plus |
 | Image de présentation | `feature-graphic.png` | 1 024 × 500, PNG ou JPEG |
-| Captures d'écran du téléphone | `screenshots/01-accueil.png` à `07-wolof.png` | 2 à 8 images, 9:16 |
+| Captures d'écran du téléphone | `screenshots/01-home.png` à `06-wolof.png` (1080 × 1920) | 2 à 8 images, 9:16 |
 
 Pas de vidéo pour l'instant (champ facultatif). Les captures pour tablette sont facultatives.
 

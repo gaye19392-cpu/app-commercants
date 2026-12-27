@@ -1,6 +1,6 @@
 /**
- * Visuels de la fiche Google Play à partir de captures brutes 1080x1920 de l'application
- * (mode démonstration, version web) :
+ * Visuels de la fiche Google Play à partir de captures brutes 1170x2532 de l'application
+ * (mode démonstration, version web, 390x844 en x3 ; les mêmes que build-appstore.js) :
  *
  *   node design/brand/build-store.js <dossier-des-captures>
  *
@@ -25,23 +25,22 @@ const CREAM = "#FBF8F3";
 const ORANGE = "#E8870E";
 
 const SCREENS = [
-  ["01-accueil", "Votre bénéfice du jour, d'un coup d'œil", "Ventes et dépenses calculées pour vous"],
-  ["02-vente", "Une vente notée en 2 touches", "Espèces, Wave, Orange Money ou crédit"],
-  ["03-dettes", "Sachez qui vous doit combien", "Rappels polis par WhatsApp"],
-  ["04-stock", "Plus de rupture de stock", "Alertes et marge par produit"],
-  ["05-ventes", "Vos chiffres du jour, de la semaine, du mois", "Même sans internet"],
-  ["07-marketplace", "Achetez et vendez près de chez vous", "Discutez, commandez, payez à la livraison"],
-  ["10-wolof", "En français et en wolof", "Faranse ak wolof"],
+  ["home", "Votre bénéfice du jour, d'un coup d'œil", "Ventes et dépenses calculées pour vous"],
+  ["sale", "Une vente notée en 2 touches", "Espèces, Wave, Orange Money ou crédit"],
+  ["debts", "Sachez qui vous doit combien", "Les retards en premier"],
+  ["reminders", "Relancez poliment par WhatsApp", "Le téléphone vous dit qui relancer"],
+  ["stock", "Plus de rupture de stock", "Alertes et valeur de votre stock"],
+  ["wolof", "En français et en wolof", "Faranse ak wolof"],
 ];
 
 function screenshotPage(shot, title, subtitle) {
   return `<!doctype html><html><head><style>${FONTS}
     html,body{margin:0;width:1080px;height:1920px;overflow:hidden;font-family:I}
-    body{background:linear-gradient(${GREEN} 0 600px, ${CREAM} 600px)}
-    h1{margin:0;padding:110px 90px 0;color:#fff;font-weight:800;font-size:76px;line-height:1.12;text-align:center;letter-spacing:-1px}
-    p{margin:26px 90px 0;color:#DDF0E4;font-weight:500;font-size:40px;text-align:center}
-    .phone{position:absolute;left:50%;top:${subtitle ? 500 : 460}px;transform:translateX(-50%);width:760px;
-      border:14px solid #1F2421;border-radius:72px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.25);background:#fff}
+    body{background:linear-gradient(${GREEN} 0 700px, ${CREAM} 700px)}
+    h1{margin:0;padding:90px 80px 0;color:#fff;font-weight:800;font-size:70px;line-height:1.1;text-align:center;letter-spacing:-1px}
+    p{margin:22px 80px 0;color:#DDF0E4;font-weight:500;font-size:38px;text-align:center}
+    .phone{position:absolute;left:50%;top:450px;transform:translateX(-50%);width:640px;
+      border:12px solid #1F2421;border-radius:64px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.25);background:#fff}
     .phone img{display:block;width:100%}
   </style></head><body>
     <h1>${title}</h1>${subtitle ? `<p>${subtitle}</p>` : ""}
@@ -65,7 +64,7 @@ function featurePage() {
     <h1>Mon Commerce</h1>
     <p>Ventes, dettes et stock de votre boutique, même sans internet.</p>
     <div class="bar"></div>
-    <div class="phone"><img src="${img(path.join(RAW, "01-accueil.png"))}"></div>
+    <div class="phone"><img src="${img(path.join(RAW, "home.png"))}"></div>
   </body></html>`;
 }
 
@@ -76,7 +75,7 @@ function featurePage() {
     const p = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     await p.setContent(screenshotPage(shot, title, subtitle));
     await p.evaluate(() => document.fonts.ready);
-    const file = `screenshots/${String(i + 1).padStart(2, "0")}-${shot.replace(/^\d+-/, "")}.png`;
+    const file = `screenshots/${String(i + 1).padStart(2, "0")}-${shot}.png`;
     await p.screenshot({ path: path.join(OUT, file) });
     await p.close();
     console.log(file);

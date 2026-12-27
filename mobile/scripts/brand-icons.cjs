@@ -18,6 +18,8 @@ const GREEN_BG = "radial-gradient(circle at 30% 20%, #23A563 0%, #1B7F4C 45%, #0
 /** [fichier, taille, fond (null = transparent), largeur du logo en %, coins arrondis en %, logo blanc] */
 const OUT = [
   ["assets/icon.png", 1024, GREEN_BG, 74, 0, false],
+  // Icône de la fiche Google Play (512 x 512, carré plein : Google arrondit lui-même).
+  ["../store/google-play/icon-512.png", 512, GREEN_BG, 74, 0, false],
   ["assets/android-icon-foreground.png", 512, null, 54, 0, false],
   ["assets/android-icon-background.png", 512, GREEN_BG, 0, 0, false],
   ["assets/android-icon-monochrome.png", 432, null, 54, 0, true],
