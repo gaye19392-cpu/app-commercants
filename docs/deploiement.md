@@ -128,7 +128,7 @@ Prérequis : le numéro de test réservé à la revue (privé, voir [publication
 | # | Action | Résultat attendu |
 |---|---|---|
 | 1 | Ouvrir l'application, choisir « Français », puis « Continuer » | Écran de connexion |
-| 2 | « Continuer avec mon numéro », taper `77 123 45 67`, puis « Recevoir le code » | Écran du code (aucun SMS n'arrive, c'est normal) |
+| 2 | « Continuer avec mon numéro », taper le numéro de test, puis « Recevoir le code » | Écran du code (aucun SMS n'arrive, c'est normal) |
 | 3 | Taper le code de ce numéro de test | Création du code secret |
 | 4 | Choisir un code secret, le confirmer, puis choisir le mode, la priorité, suivre le tutoriel et créer la boutique | Accueil de la boutique |
 | 5 | Supabase, **Table Editor**, tables `users` et `shops` | Votre profil et votre boutique sont là |
